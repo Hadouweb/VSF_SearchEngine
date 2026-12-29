@@ -5,6 +5,7 @@ import re
 
 from matching.identite import archived_fields, SERVICES, SERVICE_TAGS
 from matching.tarifs import source_for
+from matching.exploration import supplement
 
 WEB = {"gestionnaire":25, "office":23, "organisme":20, "specialiste":16, "blog":9, "commentaire":4}
 CAMPER = r"(?:campings?[ -]?cars?|vans? aménagés?|camper ?vans?|motorhomes?|reisemobile?)"
@@ -188,7 +189,7 @@ def score(point, proofs, today):
                 origines=len(families), sources=proofs)
 
 
-def evaluate(group, objects, today):
+def evaluate(group, objects, today, index=None):
     direct = {f["metier"]["cible"]["id"] for f in group["facts"]
               if f["metier"]["cible"]["type"]=="service" and f["tag"] not in ("near","delete","history")}
     points = [s for s in group["services"] if s["linked"] or s["id"] in direct]
@@ -198,7 +199,14 @@ def evaluate(group, objects, today):
     for p in points:
         proofs = [osm_proof(p,obj,group["spot"]) for obj in objects.get((p["kind"],p["id"]),[])]
         proofs.extend(web_proofs(group,p))
-        results.append(score(p,proofs,today))
+        status, evidence = supplement(group,p,index or {})
+        result = score(p,proofs,today)
+        if status:
+            status["avant"] = result["score"]
+            if evidence:
+                result = score(p,[evidence,*proofs],today)
+            result["exploration"] = status
+        results.append(result)
     return results
 
 

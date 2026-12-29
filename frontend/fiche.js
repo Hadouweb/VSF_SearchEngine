@@ -2,7 +2,7 @@ import {titles,titleFor,decisionTarget,decisionButton,sourceScores,decisionDetai
 import {showArea} from "./voisinage.js";
 import {showAI,loadAI} from "./ia.js?v=4";
 import {pictos} from "./pictos.js";
-import {scoreCard,scoreBadge,scoreProofs} from "./fiabilite.js";
+import {scoreCard,scoreBadge,scoreProofs} from "./fiabilite.js?v=collecte1";
 
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

@@ -4,7 +4,7 @@ from datetime import date
 import json
 
 from fastapi import HTTPException
-from matching import fiabilite
+from matching import fiabilite, exploration
 from matching.tarifs import analyse_group
 from osm_bretagne.routes import connect, meta
 
@@ -34,11 +34,12 @@ def with_decisions(review, as_of=None):
             raise
         return {**review, "meta": {**review["meta"], "moteur_indisponible": exc.detail}}
     as_of = as_of or date.today()
+    index = exploration.read_index()
     enriched = []
     for group in groups:
         targets = analyse_group(group, objects, as_of, practical=True, identity=True)["cibles"]
         supported = [target for target in targets if any(
             decision["valeurs"] for decision in target["decisions"].values())]
-        enriched.append({**group, "moteur": supported, "fiabilite": fiabilite.evaluate(group, objects, as_of)})
+        enriched.append({**group, "moteur": supported, "fiabilite": fiabilite.evaluate(group, objects, as_of, index)})
     return {**review, "groups": enriched, "meta": {**review["meta"],
             "date_moteur": as_of.isoformat(), "date_osm": stamp, "fiabilite": fiabilite.compare(enriched)}}

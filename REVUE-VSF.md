@@ -83,6 +83,16 @@ La meilleure preuve par valeur cumule autorité (35), identification (20), actua
 
 Le benchmark compare uniquement les décisions `charge` et `pricing` émises pour la même cible dans les archives locales `data/essais/luna20-v4-20261229`. Les archives sont lues après le calcul. Les liens du rapport renvoient à Découvertes sur le port 8017. Lancer les tests ciblés avec `.\.venv\Scripts\python.exe -B -m unittest tests.test_tarifs`.
 
+## Exploration ciblée de Fiabilité
+
+Les URL de départ, la commune et les équipements recherchés figurent dans [sources_fiabilite.json](config/sources_fiabilite.json). Les numéros de groupe correspondent à la campagne des 205 dossiers. Vérifier cette correspondance avant de changer de campagne.
+
+1. Lancer `.\.venv\Scripts\python.exe -B -m crawler.fiabilite` pour archiver les pages HTML et PDF. Ajouter `--groupes 372 624 --limite 8` pour limiter la collecte. Les rapports locaux sous `data/explorations/` conservent les textes, empreintes, URL et erreurs. Les pages nécessitant JavaScript peuvent rester vides.
+2. Exécuter `.\.venv\Scripts\python.exe -B -m matching.exploration` pour reconstruire les preuves à partir de la dernière exploration non vide de chaque URL. Recharger Découvertes. Le score avant exploration est recalculé à la même date, sur les mêmes archives initiales.
+3. Dans Fiabilité, choisir [les services confirmés](http://127.0.0.1:8017/vsf/revue?section=fiabilite&cible=service&niveau=retenu) ou [les pistes sur les spots](http://127.0.0.1:8017/vsf/revue?section=fiabilite&niveau=piste). Ouvrir « Calcul et preuves ».
+
+Une mention explicite sur le site du gestionnaire peut conforter une fiche déjà rapprochée. Les repères des guides multi-sites servent uniquement à isoler la bonne ligne pour la revue. Les pistes incertaines et les absences de résultat ne changent aucun score. Cette collecte locale ne met à jour ni les champs VSF, ni les anciens exports, ni les benchmarks.
+
 ## Contrôles
 
 Exécuter `.\.venv\Scripts\python.exe -B -m unittest tests.test_revue tests.test_vsf_snapshot tests.test_osm_bretagne` puis `node --test tests/propositions.test.mjs`.

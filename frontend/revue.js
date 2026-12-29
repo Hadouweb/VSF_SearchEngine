@@ -1,6 +1,6 @@
 import {serviceTypes as types,proposals,serviceView} from "./propositions.js";
-import {mountSheet} from "./fiche.js?v=fiabilite1";
-import {addReliability,levels,sorts,rankItems,scoreBadge} from "./fiabilite.js";
+import {mountSheet} from "./fiche.js?v=collecte1";
+import {addReliability,levels,matchLevel,sorts,rankItems,scoreBadge} from "./fiabilite.js?v=collecte1";
 import {matchesDecision,titles,titleFor} from "./tarifs.js?v=identite1";
 "use strict";
 const $ = id => document.getElementById(id);
@@ -155,13 +155,13 @@ function updateFilters(){
         const available=base.filter(x=>(!category||x.serviceType===category)&&matches(x,fold($("query").value.trim())));
         facets.insertAdjacentHTML("beforeend",`<select id="level" aria-label="Niveau de fiabilité">
             <option value="">Tous les niveaux · ${available.length}</option>
-            ${Object.entries(levels).map(([k,name])=>`<option value="${k}" ${k===level?"selected":""}>${name} · ${available.filter(x=>x.reliability.niveau===k).length}</option>`).join("")}</select>
+            ${Object.entries(levels).map(([k,name])=>`<option value="${k}" ${k===level?"selected":""}>${name} · ${available.filter(x=>matchLevel(x.reliability,k)).length}</option>`).join("")}</select>
             <select id="sort-score" aria-label="Tri des scores">${Object.entries(sorts).map(([k,name])=>
                 `<option value="${k}" ${k===sort?"selected":""}>${name}</option>`).join("")}</select>
             <span class="trust-coverage">${meta.fiabilite.rapproches} dossiers avec fiche sur ${meta.fiabilite.dossiers}</span>`);
         $("level").onchange=e=>{level=e.target.value;current=null;refresh(true,true);};
         $("sort-score").onchange=e=>{sort=e.target.value;current=null;refresh(true,true);};
-        return rankItems(available.filter(x=>!level||level===x.reliability.niveau),sort);
+        return rankItems(available.filter(x=>matchLevel(x.reliability,level)),sort);
     }
     if(action==="remove"){
         facets.insertAdjacentHTML("beforeend",'<button id="registry">Historique des retraits et fusions →</button>');

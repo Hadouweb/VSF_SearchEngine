@@ -1,6 +1,16 @@
 import {serviceView} from "./propositions.js";
 
-export const levels={fiable:"Fiables",probable:"Probables",documenter:"À documenter",contradictoire:"Contradictoires",suppression:"Suppressions à étudier"};
+export const levels={fiable:"Fiables",probable:"Probables",documenter:"À documenter",contradictoire:"Contradictoires",suppression:"Suppressions à étudier",
+    retenu:"Exploration · preuve retenue",piste:"Exploration · piste à vérifier",sans_preuve:"Exploration · sans preuve nouvelle"};
+export function matchLevel(r,level){
+    return !level||r.niveau===level||r.exploration?.etat===level;
+}
+function exploration(r){
+    const e=r.exploration;
+    if(!e)return "";
+    const status=e.documents?levels[e.etat]:"Exploration · aucun texte exploitable";
+    return `<p class="price-note"><b>${status}</b> · V2 ${e.avant} → ${r.score}/100 · ${e.documents} document${e.documents>1?"s":""} exploitable${e.documents>1?"s":""}</p>`;
+}
 const labels={fiable:"Fiable",probable:"Probable",documenter:"À documenter",contradictoire:"Contradictoire",suppression:"Suppression à étudier"};
 export const sorts={asc:"V2 croissant",desc:"V2 décroissant",historique:"Historique décroissant"};
 const criteria={osm:["Qualité OSM",20],web:["Sources web",25],usage:["Usage",30],confirmation:["Confirmation",15],actualite:["Fraîcheur",10]};
@@ -32,6 +42,7 @@ export function scoreCard(r,summary){
             <div class="trust-explain"><b>${esc(r.motif)}</b>${r.alerte?`<small>${esc(r.alerte)}</small>`:""}
             <button data-panel="fiabilite" aria-haspopup="dialog">Calcul et preuves · ${sourceCount} →</button></div>
         </div>
+        ${exploration(r)}
         <div class="trust-bars">${Object.entries(criteria).map(([k,[name,max]])=>
             `<div><div>${k==="usage"?(r.kind==="spot"?"Usage van":"Utilisabilité"):name} <b>${r.detail[k]}/${max}</b></div>
             <meter min="0" max="${max}" value="${r.detail[k]}" aria-label="${name}"></meter></div>`).join("")}</div>
@@ -49,11 +60,14 @@ export function scoreProofs(r,meta,link,group){
     <p>La fraîcheur mesure l’âge de la collecte web ou de la révision OSM. Elle ne garantit pas la validité actuelle de l’information. Une restriction de nuit n’exclut pas un usage en journée.</p>
     <p>Fiable à partir de 75 avec deux origines et un usage étayé. Probable à partir de 50 avec un indice d’usage. Seule une incompatibilité explicite peut motiver une étude de suppression. Aucune suppression automatique.</p>
     <p>Les rangs sont calculés séparément pour les spots et les services avant filtrage. L’ancien score n’est pas sur 100. Calcul local du ${new Date(meta.date_moteur).toLocaleDateString("fr-FR")}.</p></details>
+    ${exploration(r)}
+    ${r.exploration?.etat==="sans_preuve"?link(r.exploration.url,"Consulter le site exploré →"):""}
     <h3>Sources examinées · ${r.sources.length}</h3>
     ${r.sources.map(s=>{
         const parts=Object.entries(s.apports).map(([k,n])=>criteria[k][0]+" +"+n);
-        return `<section class="source-card"><b>${link(s.url,s.origine==="osm"?"OpenStreetMap · "+s.ref:s.ref+" · "+s.origine)}</b>
+        return `<section class="source-card"><b>${link(s.url,s.origine==="osm"?"OpenStreetMap · "+s.ref:s.titre?"Exploration · "+s.origine:s.ref+" · "+s.origine)}</b>
         <small> · ${s.date?new Date(s.date).toLocaleDateString("fr-FR"):"Date inconnue"}</small>
+        ${s.titre?`<p><b>${esc(s.titre)}</b></p>`:""}
         <p>${esc(s.motif)}${s.exclusion||s.reserve?" · "+esc(s.exclusion||s.reserve):""}</p>
         <blockquote>${esc(s.extrait)}</blockquote>
         <small>${parts.join(" · ")||"Aucun point supplémentaire"}</small>

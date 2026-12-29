@@ -1,0 +1,462 @@
+{
+  "26": {
+    "url": "https://www.mairie-pleubian.fr/",
+    "role": "territoire",
+    "cibles": [
+      "spot"
+    ],
+    "commune": "Pleubian"
+  },
+  "54": {
+    "url": "https://www.plestinlesgreves.bzh/services/aire-camping-car-toulinet",
+    "role": "territoire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Plestin-les-Grèves"
+  },
+  "90": {
+    "url": "https://www.sandaya.fr/nos-campings/deux-fontaines",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Névez"
+  },
+  "95": {
+    "url": "https://www.presquile-de-lezardrieux.com/mairie-de-lanmodez",
+    "role": "territoire",
+    "cibles": [
+      "spot"
+    ],
+    "commune": "Lanmodez"
+  },
+  "96": {
+    "url": "https://campinglarmorplage.fr/",
+    "role": "gestionnaire",
+    "cibles": [
+      "dump"
+    ],
+    "commune": "Larmor-Plage"
+  },
+  "126": {
+    "url": "https://plougrescant.fr/mairie/vie-touristique/camping-car-et-vehicules-habitables/",
+    "role": "territoire",
+    "cibles": [
+      "spot"
+    ],
+    "commune": "Plougrescant",
+    "passage": "Parking de l’école publique"
+  },
+  "168": {
+    "url": "https://www.ville-erquy.com/economie/campings-municipaux/",
+    "role": "territoire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Erquy"
+  },
+  "179": {
+    "url": "https://www.presquile-de-lezardrieux.com/mairie-de-pleumeur-gautier",
+    "role": "territoire",
+    "cibles": [
+      "spot"
+    ],
+    "commune": "Pleumeur-Gautier"
+  },
+  "211": {
+    "url": "https://westcamping.com/",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Perros-Guirec"
+  },
+  "217": {
+    "url": "https://www.sandaya.fr/nos-campings/le-ranolien",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Perros-Guirec"
+  },
+  "234": {
+    "url": "https://www.mairie-pleubian.fr/",
+    "role": "territoire",
+    "cibles": [
+      "spot"
+    ],
+    "commune": "Pleubian"
+  },
+  "261": {
+    "url": "https://www.pleudaniel.com/",
+    "role": "territoire",
+    "cibles": [
+      "spot"
+    ],
+    "commune": "Pleudaniel"
+  },
+  "263": {
+    "url": "https://www.quessoy.com/",
+    "role": "territoire",
+    "cibles": [
+      "spot"
+    ],
+    "commune": "Quessoy",
+    "repere": "Aire de vidange"
+  },
+  "288": {
+    "url": "https://www.ville-pabu.fr",
+    "role": "territoire",
+    "cibles": [
+      "spot"
+    ],
+    "commune": "Pabu"
+  },
+  "302": {
+    "url": "https://ville-treguier.fr/uploads/livret_accueil_treguier_bd.pdf",
+    "role": "territoire",
+    "cibles": [
+      "dump"
+    ],
+    "commune": "Tréguier"
+  },
+  "326": {
+    "url": "https://www.presquile-de-lezardrieux.com/mairie-de-kerbors",
+    "role": "territoire",
+    "cibles": [
+      "spot"
+    ],
+    "commune": "Kerbors"
+  },
+  "341": {
+    "url": "https://www.parcduradome.com/",
+    "role": "territoire",
+    "cibles": [
+      "dump"
+    ],
+    "commune": "Pleumeur-Bodou"
+  },
+  "372": {
+    "url": "https://www.campingdugoulet.fr/les-emplacements/",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Brest"
+  },
+  "389": {
+    "url": "https://www.camping-ocean.fr/",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Névez"
+  },
+  "413": {
+    "url": "https://www.loscolo.fr/services",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Pénestin"
+  },
+  "431": {
+    "url": "https://camping-delatour.bzh/services-equipements/",
+    "role": "gestionnaire",
+    "cibles": [
+      "toilets"
+    ],
+    "commune": "Ambon"
+  },
+  "474": {
+    "url": "https://cdt22.media.tourinsoft.eu/upload/Document-accueil-campings-cars-2026-NORD.pdf",
+    "role": "territoire",
+    "cibles": [
+      "spot"
+    ],
+    "commune": "Lanleff",
+    "passage": "LANLEFF Bourg / parking boulodrome"
+  },
+  "486": {
+    "url": "https://www.kerfot.fr",
+    "role": "territoire",
+    "cibles": [
+      "spot"
+    ],
+    "commune": "Kerfot",
+    "passage": "KERFOT Parking de l’école",
+    "document": "https://cdt22.media.tourinsoft.eu/upload/Document-accueil-campings-cars-2026-NORD.pdf"
+  },
+  "526": {
+    "url": "https://www.aloa-vacances.com/ker-yaoulet/emplacements/",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Ambon"
+  },
+  "564": {
+    "url": "https://www.villeguingamp.bzh/",
+    "role": "territoire",
+    "cibles": [
+      "spot"
+    ],
+    "commune": "Guingamp"
+  },
+  "565": {
+    "url": "https://campingdelamer.bzh/service/",
+    "role": "gestionnaire",
+    "cibles": [
+      "toilets"
+    ],
+    "commune": "Ploéven"
+  },
+  "624": {
+    "url": "https://camping-saintcado.com/hebergements/camping-cars/",
+    "role": "gestionnaire",
+    "cibles": [
+      "dump"
+    ],
+    "commune": "Belz"
+  },
+  "638": {
+    "url": "https://www.villeguingamp.bzh/",
+    "role": "territoire",
+    "cibles": [
+      "spot"
+    ],
+    "commune": "Guingamp"
+  },
+  "639": {
+    "url": "https://www.camping-pontaugan.fr",
+    "role": "gestionnaire",
+    "cibles": [
+      "picnic_table",
+      "shower"
+    ],
+    "commune": "Baud"
+  },
+  "655": {
+    "url": "https://campingplageguidel.com/",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Guidel"
+  },
+  "686": {
+    "url": "https://campingdekeremma.fr",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Tréflez"
+  },
+  "695": {
+    "url": "https://www.campingdegouarec.com/",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Gouarec"
+  },
+  "730": {
+    "url": "https://www.campingdelochrist.com",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Concarneau"
+  },
+  "745": {
+    "url": "https://www.camping-cotesdarmor-lesmouettes.com",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Plérin"
+  },
+  "769": {
+    "url": "https://www.camping-finistere.com/fr-fr/camping-bretagne-sud",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Treffiagat"
+  },
+  "805": {
+    "url": "https://yvias.fr/",
+    "role": "territoire",
+    "cibles": [
+      "spot"
+    ],
+    "commune": "Yvias",
+    "passage": "YVIAS Bourg / ancienne école",
+    "document": "https://cdt22.media.tourinsoft.eu/upload/Document-accueil-campings-cars-2026-NORD.pdf"
+  },
+  "811": {
+    "url": "https://www.lorient-camping.com",
+    "role": "gestionnaire",
+    "cibles": [
+      "spot"
+    ],
+    "commune": "Pont-Scorff"
+  },
+  "861": {
+    "url": "https://www.lepetitbois-camping.bzh/",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Camors"
+  },
+  "874": {
+    "url": "https://www.olela.fr/camping-la-corniche",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Plozévet"
+  },
+  "896": {
+    "url": "https://www.mairie-pleubian.fr/decouvrir/plage-kermagen",
+    "role": "territoire",
+    "cibles": [
+      "toilets"
+    ],
+    "commune": "Pleubian",
+    "passage": "Plage Kermagen"
+  },
+  "903": {
+    "url": "https://www.campingdutregor.com/",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Plougasnou"
+  },
+  "945": {
+    "url": "https://www.mairie-pleubian.fr/decouvrir/port",
+    "role": "territoire",
+    "cibles": [
+      "toilets"
+    ],
+    "commune": "Pleubian",
+    "passage": "Port Béni"
+  },
+  "987": {
+    "url": "https://www.campinglediben.com/",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Larmor-Baden"
+  },
+  "1002": {
+    "url": "https://www.ploubazlanec.bzh",
+    "role": "territoire",
+    "cibles": [
+      "spot"
+    ],
+    "commune": "Ploubazlanec",
+    "passage": "PLOUBAZLANEC Parking de Park Nevez",
+    "document": "https://cdt22.media.tourinsoft.eu/upload/Document-accueil-campings-cars-2026-NORD.pdf"
+  },
+  "1102": {
+    "url": "https://www.campingduvougot.com",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Plouguerneau"
+  },
+  "1110": {
+    "url": "https://www.camping-du-roz.com",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Logonna-Daoulas"
+  },
+  "1125": {
+    "url": "https://www.camping-du-bois-vert.fr/",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Carentoir"
+  },
+  "1139": {
+    "url": "https://www.camping-hautes-grees.com/",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Erquy"
+  },
+  "1205": {
+    "url": "https://vannescamping.com",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Theix-Noyalo"
+  },
+  "1246": {
+    "url": "https://www.camping-bretagne-delapiscine.com",
+    "role": "gestionnaire",
+    "cibles": [
+      "spot"
+    ],
+    "commune": "Fouesnant"
+  },
+  "1272": {
+    "url": "https://www.camping-erquy.fr",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Erquy"
+  },
+  "1317": {
+    "url": "https://www.camping-desvallees.com/",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Saint-Brieuc"
+  },
+  "1333": {
+    "url": "https://www.francevelotourisme.com/hebergements/campings/camping-des-pierres-debout",
+    "role": "territoire",
+    "cibles": [
+      "spot"
+    ],
+    "commune": "Névez"
+  },
+  "1361": {
+    "url": "https://www.sandaya.fr/nos-campings/port-manec-h",
+    "role": "gestionnaire",
+    "cibles": [
+      "spot"
+    ],
+    "commune": "Névez"
+  },
+  "1375": {
+    "url": "https://www.camping-golfedumorbihan.com/",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Arzon"
+  },
+  "1448": {
+    "url": "https://www.saintpabu.com/",
+    "role": "gestionnaire",
+    "cibles": [
+      "shower"
+    ],
+    "commune": "Erquy"
+  }
+}
