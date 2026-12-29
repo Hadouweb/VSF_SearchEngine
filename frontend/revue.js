@@ -1,7 +1,7 @@
 import {serviceTypes as types,proposals,serviceView} from "./propositions.js";
-import {mountSheet} from "./fiche.js?v=collecte1";
-import {addReliability,levels,matchLevel,sorts,rankItems,scoreBadge} from "./fiabilite.js?v=collecte1";
-import {matchesDecision,titles,titleFor} from "./tarifs.js?v=identite1";
+import {mountSheet} from "./fiche.js?v=dt2";
+import {addReliability,levels,matchLevel,sorts,rankItems,scoreBadge} from "./fiabilite.js?v=dt1";
+import {matchesDecision,titles,titleFor} from "./tarifs.js?v=dt1";
 "use strict";
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -9,7 +9,7 @@ const fold = v => String(v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLo
 const date = v => new Date(v).toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"});
 function link(url, label="") {
     try {
-        const u = new URL(url);
+        const u = new URL(url,typeof url==="string"&&url.startsWith("/api/vsf/datatourisme/")?location.origin:undefined);
         if (["http:","https:"].includes(u.protocol))
             return `<a href="${esc(u.href)}" target="_blank" rel="noopener noreferrer">${esc(label||u.hostname.replace(/^www\./,""))} ↗</a>`;
     } catch {}
@@ -118,6 +118,11 @@ function matches(x,q){
     }
     const terms=x.kind==="service"?fold([types[x.serviceType],x.serviceType,x.point?.name,x.point?.id,x.g.info.nom,
         x.g.info.commune,x.g.info.spot,...x.facts.flatMap(f=>[f.champ,f.documentaire,f.document,f.url])].join(" ")):x.g.terms;
+    const dt=x.g.datatourisme;
+    if(dt?.fields&&fold(["datatourisme",dt.producteur,dt.fields.name,dt.identifiant].join(" ")).includes(q)){
+        if(q==="datatourisme"&&x.kind==="service")return !!dt.services[x.serviceType];
+        return true;
+    }
     return terms.includes(q);
 }
 function updateFilters(){
@@ -313,7 +318,7 @@ function restore(){
     }else if(!params.size)current=parent(groups.find(g=>g.info.groupe===168));
     const panel=location.hash==="#tarifs"?"moteur":location.hash.slice(1);
     refresh();
-    if(current&&["ia","moteur","fiabilite"].includes(panel))$("detail").querySelector(`[data-panel="${panel}"]`)?.click();
+    if(current&&["ia","moteur","fiabilite","datatourisme"].includes(panel))$("detail").querySelector(`[data-panel="${panel}"]`)?.click();
     else if(current&&Object.hasOwn(titles,panel))$("detail").querySelector(`.price-choice[data-price="${panel}"]`)?.click();
     else if(legacy==="history"&&!gid)showRegistry();
 }
@@ -324,7 +329,8 @@ function start(data){
     entries=proposals(groups);
     addReliability(entries,groups);
     $("stamp").textContent="Lecture seule · "+new Date(meta.date).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"});
-    $("summary").textContent=groups.length+" dossiers · "+groups.reduce((n,g)=>n+g.docs.length,0)+" pages archivées";
+    $("summary").textContent=groups.length+" dossiers · "+groups.reduce((n,g)=>n+g.docs.length,0)+" pages archivées"+
+        (meta.datatourisme?.date?" · DATAtourisme · "+meta.datatourisme.rapproche+" correspondances, "+meta.datatourisme.piste+" pistes":"");
     function reset(){
         level="";sort="asc";
         $("query").value="";filter="all";fieldFilter=decisionFilter=category=hostFilter="";current=extra=null;refresh(true,true);

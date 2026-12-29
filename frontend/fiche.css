@@ -185,3 +185,9 @@ dialog .source-card{border-top:1px solid var(--edge);padding:16px 0}
   .match{padding:8px}
   .context-link{margin-left:0}
 }
+
+.matrix thead .dt-heading{background:#f7eff8}
+.matrix thead .dt-heading button,.matrix thead .dt-heading svg,.profile-actions .dt-button{color:#73366c}
+.matrix .dt-detail{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;text-align:left;color:inherit;line-height:1.45;overflow-wrap:anywhere}
+.matrix .dt-detail:hover{text-decoration:underline;color:#73366c}
+.matrix .dt-cell{background:#fdfafd}

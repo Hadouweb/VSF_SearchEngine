@@ -1,15 +1,18 @@
 import {serviceView} from "./propositions.js";
 
 export const levels={fiable:"Fiables",probable:"Probables",documenter:"À documenter",contradictoire:"Contradictoires",suppression:"Suppressions à étudier",
-    retenu:"Exploration · preuve retenue",piste:"Exploration · piste à vérifier",sans_preuve:"Exploration · sans preuve nouvelle"};
+    dt:"DATAtourisme · correspondance",dt_piste:"DATAtourisme · piste",retenu:"Exploration · preuve retenue",piste:"Exploration · piste à vérifier",sans_preuve:"Exploration · sans preuve nouvelle"};
 export function matchLevel(r,level){
+    if(level==="dt"||level==="dt_piste")return r.datatourisme?.etat===(level==="dt"?"rapproche":"piste");
     return !level||r.niveau===level||r.exploration?.etat===level;
 }
 function exploration(r){
     const e=r.exploration;
-    if(!e)return "";
+    const d=r.datatourisme;
+    const dt=d&&d.etat!=="absent"?'<p class="price-note"><b>DATAtourisme</b> · V2 '+d.avant+' → '+r.score+'/100'+(d.etat==="piste"?" · À vérifier":"")+'</p>':"";
+    if(!e)return dt;
     const status=e.documents?levels[e.etat]:"Exploration · aucun texte exploitable";
-    return `<p class="price-note"><b>${status}</b> · V2 ${e.avant} → ${r.score}/100 · ${e.documents} document${e.documents>1?"s":""} exploitable${e.documents>1?"s":""}</p>`;
+    return `<p class="price-note"><b>${status}</b> · V2 ${e.avant} → ${d?.avant??r.score}/100 · ${e.documents} document${e.documents>1?"s":""} exploitable${e.documents>1?"s":""}</p>`+dt;
 }
 const labels={fiable:"Fiable",probable:"Probable",documenter:"À documenter",contradictoire:"Contradictoire",suppression:"Suppression à étudier"};
 export const sorts={asc:"V2 croissant",desc:"V2 décroissant",historique:"Historique décroissant"};
@@ -65,7 +68,7 @@ export function scoreProofs(r,meta,link,group){
     <h3>Sources examinées · ${r.sources.length}</h3>
     ${r.sources.map(s=>{
         const parts=Object.entries(s.apports).map(([k,n])=>criteria[k][0]+" +"+n);
-        return `<section class="source-card"><b>${link(s.url,s.origine==="osm"?"OpenStreetMap · "+s.ref:s.titre?"Exploration · "+s.origine:s.ref+" · "+s.origine)}</b>
+        return `<section class="source-card"><b>${link(s.url,s.origine==="osm"?"OpenStreetMap · "+s.ref:s.producteur?"DATAtourisme · "+s.producteur:s.titre?"Exploration · "+s.origine:s.ref+" · "+s.origine)}</b>
         <small> · ${s.date?new Date(s.date).toLocaleDateString("fr-FR"):"Date inconnue"}</small>
         ${s.titre?`<p><b>${esc(s.titre)}</b></p>`:""}
         <p>${esc(s.motif)}${s.exclusion||s.reserve?" · "+esc(s.exclusion||s.reserve):""}</p>

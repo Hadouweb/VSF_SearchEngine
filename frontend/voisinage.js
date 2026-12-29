@@ -19,6 +19,7 @@ function icon(p,focus=false){
     const el=element("span","geo-icon"+(focus?" focus":"")+(p.simulated?" simulated":"")+(p.kind==="service"?" square":""));
     el.style.background=p.simulated?"#9b480a":color;
     if(p.simulated)el.textContent=p.unknown?"?":"+";
+    else if(p.dt){el.style.background="#803c79";el.textContent="D";}
     else if(path)el.innerHTML='<svg viewBox="0 0 128 128" fill="white" aria-hidden="true"><path fill-rule="evenodd" d="'+path+'"/></svg>';
     else el.textContent="•";
     return el;
@@ -39,7 +40,7 @@ function select(view,p){
     if(!map)return;
     const body=element("div","geo-popup");
     body.append(element("small","",p===view.focus?view.label:p.type+" · "+distance(meters(view.focus,p))));
-    if(p.id){
+    if(p.id&&!p.dt){
         const title=element("div","");
         title.innerHTML=view.pointTitle(p);
         body.append(title);
@@ -123,13 +124,16 @@ export function showArea(root,item,pointTitle){
         " · position indicative":(kind==="spot"?"Spot":"Service")+" VSF #"+point.id;
     const others=[g.spot,...g.neighbors].filter(p=>valid(p)&&!(kind==="spot"&&point?.id===p.id))
         .sort((a,b)=>meters(focus,a)-meters(focus,b));
+    const dt=g.datatourisme;
+    if(dt?.fields)others.unshift({...dt.position,id:dt.uuid,dt:true,type:"DATAtourisme",
+        name:dt.fields.name+(dt.etat==="piste"?" · À vérifier":"")});
     root.innerHTML=`<section class="area-view" aria-label="Carte du lieu et des spots voisins">
         <div class="geo-label"></div><small class="geo-notice"></small>
         <div class="geo-controls" hidden><button data-map="style"></button>
         <button data-map="center" title="Recentrer sur l’ensemble" aria-label="Recentrer sur l’ensemble">◎</button>
         <button data-map="in" aria-label="Zoom avant">+</button><button data-map="out" aria-label="Zoom arrière">−</button>
         <button data-map="expand" title="Agrandir ou réduire la carte" aria-label="Agrandir ou réduire la carte">⛶</button></div></section>
-        <div class="area-around"><h3>Spots autour <span>${others.length}</span></h3><div class="area-list"></div></div>`;
+        <div class="area-around"><h3>${dt?.fields?"Source et spots autour":"Spots autour"} <span>${others.length}</span></h3><div class="area-list"></div></div>`;
     const pane=root.querySelector(".area-view"),list=root.querySelector(".area-list");
     const controls=root.querySelector(".geo-controls"),notice=root.querySelector(".geo-notice");
     const view=active={root,focus,label,others,pointTitle,list,controls,notice};
@@ -152,7 +156,7 @@ export function showArea(root,item,pointTitle){
     for(const p of others){
         const b=element("button","area-neighbor");
         const title=element("span","");
-        title.append(element("b","",p.name||p.type),element("small","",distance(meters(focus,p))+" · "+p.type+" #"+p.id));
+        title.append(element("b","",p.name||p.type),element("small","",distance(meters(focus,p))+" · "+p.type+(p.dt?"":" #"+p.id)));
         b.append(icon(p),title);
         b.onclick=()=>select(view,p);
         list.append(b);

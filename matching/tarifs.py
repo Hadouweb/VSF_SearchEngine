@@ -8,6 +8,7 @@ import re
 from urllib.parse import urlsplit
 
 from matching import identite, pratique
+from matching.datatourisme import observations as dt_values
 
 CONFIG = json.loads((Path(__file__).parents[1] / "config/price_sources.json").read_bytes())
 FIELDS = ("pricing", "charge")
@@ -315,6 +316,22 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False):
     for k,(p,status) in targets.items():
         nature, ident, function = k
         obs = observations[k]
+        dt = group.get("datatourisme")
+        for field,value,excerpt,issue in dt_values(dt,nature,function,p):
+            if (field in identite.FIELDS and not identity) or (field in pratique.SPOT and not practical):
+                continue
+            # Une seconde diffusion identique ne révoque pas une preuve préalable qualifiée.
+            if field in ("website","category") and any(
+                    o["champ"]==field and not o["reserve"] and value_key(field,o["valeur"])==value_key(field,value)
+                    for o in obs):
+                issue = ""
+            src = dict(ref=dt["ref"],type="organisme",origine=dt["origine"],url=dt["url"],
+                       collecte=dt["collecte"][:10],maj=dt["maj"],producteur=dt["producteur"],
+                       lieu=20 if group["strong"] or not p else 10,empreinte=dt["uuid"],
+                       validite=None,extrait=excerpt)
+            if field=="gps":
+                src["position"] = (dt["position"]["lat"],dt["position"]["lon"])
+            obs.append(evidence(field,value,src,as_of,issue))
         if ident:
             for obj in objects.get((nature, ident), []):
                 for field, value, src, issue in osm_values(obj, p, spot):

@@ -50,8 +50,8 @@ function renderProof(proof,target,link){
     const s=proof.source,osm=s.type==="osm",same=osm&&target.origine==="osm"&&s.ref===target.objet;
     const original=same?" · Origine de la fiche VSF":"";
     const stamp=osm?"Version "+esc(s.version)+" du "+date(s.revision):"Collecté le "+date(s.collecte);
-    return `<div class="price-proof"><b>${link(s.url,osm?"OpenStreetMap · "+s.ref:s.ref+" · "+s.origine)}</b>
-        <small>Source · ${proof.score}/100 · ${stamp}${original} · ${s.validite?"Validité · "+esc(s.validite):"Validité non datée"}</small>
+    return `<div class="price-proof"><b>${link(s.url,osm?"OpenStreetMap · "+s.ref:s.producteur?"DATAtourisme · "+s.producteur:s.ref+" · "+s.origine)}</b>
+        <small>Source · ${proof.score}/100 · ${stamp}${s.maj?" · Mise à jour "+date(s.maj):""}${original} · ${s.validite?"Validité · "+esc(s.validite):"Validité non datée"}</small>
         <blockquote>${esc(s.extrait)}</blockquote>
         ${proof.reserve?`<p class="price-note">${esc(proof.reserve)}</p>`:""}
         ${!osm&&/^D\d+$/.test(s.ref)?`<button data-page="${s.ref.slice(1)}">Lire le document complet →</button>`:""}</div>`;

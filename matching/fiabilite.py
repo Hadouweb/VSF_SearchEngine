@@ -6,6 +6,7 @@ import re
 from matching.identite import archived_fields, SERVICES, SERVICE_TAGS
 from matching.tarifs import source_for
 from matching.exploration import supplement
+from matching.datatourisme import proof as dt_proof
 
 WEB = {"gestionnaire":25, "office":23, "organisme":20, "specialiste":16, "blog":9, "commentaire":4}
 CAMPER = r"(?:campings?[ -]?cars?|vans? aménagés?|camper ?vans?|motorhomes?|reisemobile?)"
@@ -206,6 +207,15 @@ def evaluate(group, objects, today, index=None):
             if evidence:
                 result = score(p,[evidence,*proofs],today)
             result["exploration"] = status
+        dt = group.get("datatourisme")
+        if dt:
+            source = dt_proof(dt,group,p)
+            before = result["score"]
+            if source:
+                result = score(p,[source,*result["sources"]],today)
+                if status:
+                    result["exploration"] = status
+            result["datatourisme"] = dict(avant=before,etat=dt["etat"] if source else "absent")
         results.append(result)
     return results
 

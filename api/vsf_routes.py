@@ -43,6 +43,15 @@ def review_page():
     return FileResponse(ROOT / "frontend" / "revue.html", headers={"Cache-Control": "no-cache"})
 
 
+@router.get("/api/vsf/datatourisme/{uuid}")
+def datatourisme_record(uuid: str):
+    from matching.datatourisme import latest
+    stamp, _, records = latest()
+    if uuid not in records:
+        raise HTTPException(404, "Fiche DATAtourisme absente de la collecte")
+    return {"source":"DATAtourisme","collecte":stamp,"fiche":records[uuid]}
+
+
 @router.get("/api/vsf/revue")
 def local_review():
     try:

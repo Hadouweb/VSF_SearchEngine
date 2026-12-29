@@ -25,6 +25,12 @@ Le client Python utilise la variable d’environnement `DATATOURISME_API_KEY` ou
 
 Le secret GitHub Actions du dépôt porte le même nom. Un workflow doit l’affecter explicitement à la variable d’environnement de l’étape qui en a besoin. Les deux copies sont indépendantes et doivent être renouvelées séparément. Ne pas exposer la clé dans le navigateur.
 
+Pour actualiser les sources dans Découvertes, exécuter `.\.venv\Scripts\python.exe -m crawler.datatourisme --collecter`. Le moteur demande le catalogue par zone et par type de lieu ou d’équipement. Les réponses sont archivées sous `data/datatourisme/`, hors Git. Une collecte interrompue laisse l’instantané précédent disponible. Recharger la revue après la collecte. La consultation se fait hors ligne.
+
+- [Comparer les spots](http://127.0.0.1:8017/vsf/revue?section=fiabilite&niveau=dt&groupe=928) et [les services](http://127.0.0.1:8017/vsf/revue?section=fiabilite&niveau=dt&groupe=903&service=83786). La colonne et le repère D concernent la fiche touristique. Cliquer sur son en-tête pour lire le producteur, la date de mise à jour et l’archive JSON.
+- Une correspondance concerne le **dossier documentaire**. Elle suppose une commune et un nom concordants, avec un écart de 300 m au plus. Les cas ambigus ou les lieux voisins restent des pistes sans points. Le lien du dossier à VSF est évalué séparément. Les données d’un camping ne deviennent pas les coordonnées, le tarif ou les horaires d’un service.
+- Les portails déjà référencés peuvent diffuser la même fiche que DATAtourisme. Par prudence, le calcul compte ces reprises dans la même famille que la source Web du dossier. Les saisons sont converties à l’heure de Paris. Les prix non attribuables à une prestation précise restent dans l’archive. Les montants, relevés et résultats IA historiques ne sont pas réécrits.
+
 ## Faits métier
 
 Chaque observation de la revue est reliée en mémoire à une cible, aux clés du dictionnaire et à une preuve datée. Dans Découvertes, ouvrir une cellule documentaire pour retrouver cette lecture. Une référence à un service voisin ne confirme pas son rattachement.

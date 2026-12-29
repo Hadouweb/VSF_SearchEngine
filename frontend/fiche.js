@@ -1,8 +1,8 @@
-import {titles,titleFor,decisionTarget,decisionButton,sourceScores,decisionDetails} from "./tarifs.js?v=identite1";
-import {showArea} from "./voisinage.js";
+import {titles,titleFor,decisionTarget,decisionButton,sourceScores,decisionDetails} from "./tarifs.js?v=dt1";
+import {showArea} from "./voisinage.js?v=dt1";
 import {showAI,loadAI} from "./ia.js?v=4";
 import {pictos} from "./pictos.js";
-import {scoreCard,scoreBadge,scoreProofs} from "./fiabilite.js?v=collecte1";
+import {scoreCard,scoreBadge,scoreProofs} from "./fiabilite.js?v=dt1";
 
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -209,6 +209,16 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
     const facts=service?item.facts.filter(f=>alias[f.champ]!=="maxstay"):item.facts;
     let rows=rowsFor(service,facts,p||{type:item.serviceType},draft);
     const target=decisionTarget(item);
+    const dt=g.datatourisme,dtMatch=dt?.fields;
+    const serviceType=item.serviceType||p?.type;
+    const equipmentProof=dt?.services?.[serviceType];
+    const dtLabel=!dtMatch?"Aucun résultat associé":dt.etat==="piste"?"Piste à vérifier":
+        service&&!equipmentProof?"Lieu seul":service&&p&&!p.linked?"Lien à vérifier":"Correspondance documentaire";
+    const dtValues=!dtMatch?{}:service?{
+        category:equipmentProof?.join(" · "),
+        pricing:equipmentProof?.includes("Douches gratuites")?"Gratuit · accès à vérifier":null,
+        dumpType:serviceType==="dump"?equipmentProof?.join(" · "):null
+    }:dt.fields;
     const reliability=p&&g.fiabilite?.find(r=>r.kind===item.kind&&r.id===p.id);
     const loading=loadAI(item);
     let preview=null,decisions=null,review={},aiStatus="Lecture locale…";
@@ -245,6 +255,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
         <div class="profile-actions">
           ${g.moteur?.length?'<button data-panel="moteur" aria-haspopup="dialog">'+icon("info")+' Décisions du moteur</button>':""}
           <button data-panel="ia" aria-haspopup="dialog">${icon("info")} Voir l’envoi IA</button>
+          ${dt?`<button data-panel="datatourisme" class="dt-button" aria-haspopup="dialog">${icon("docs")} DATAtourisme · ${dtLabel}</button>`:""}
           <button data-panel="sources">${icon("docs")} Pages · ${allDocs.length}</button>
           <button id="copy" aria-label="Copier le lien" title="Copier le lien">${icon("share")}</button>
         </div>
@@ -286,7 +297,22 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
             <div class="sources"><button data-page="${d.id}">Texte intégral</button><a href="/api/documents/${d.id}/raw" download>Archive ↓</a></div></section>`).join("");
     }
     function info(which){
-        if(which==="fiabilite"){
+        if(which==="datatourisme"&&dt){
+            const data=dtMatch?`<h3>${esc(dt.fields.name)}</h3>
+                <p><b>${dtLabel}</b> · ${esc(dt.motif)} · ${dt.distance} m du point documentaire${p&&p.lat!=null?" · "+Math.round(111195*Math.hypot(p.lat-dt.position.lat,(p.lon-dt.position.lon)*Math.cos(p.lat*Math.PI/180)))+" m de la fiche VSF":""}</p>
+                <p>${esc(dt.producteur)} · Mis à jour le ${date(dt.maj)} · ${esc(dt.identifiant)}</p>
+                ${dt.etat==="piste"||p&&(!g.strong||service&&!p.linked)?'<p class="price-note">Le rattachement à la fiche reste à vérifier. Aucun point de fiabilité ajouté.</p>':""}
+                ${service?`<p class="price-note">${equipmentProof?"Équipement signalé · "+esc(equipmentProof.join(" · ")):"Aucune mention ciblée de cet équipement."} Les coordonnées et les conditions du lieu ne sont pas attribuées au service.</p>`:""}
+                <p>${esc(dt.fields.address)} · ${esc(dt.fields.gps)}</p>
+                ${dt.fields.website?link(dt.fields.website,dt.fields.website):""}
+                ${dt.fields.seasonal?`<h3>Saison du lieu</h3><p>${[].concat(dt.fields.seasonal).map(esc).join("<br>")}</p>`:""}
+                ${dt.fields.description?`<blockquote>${esc(dt.fields.description)}</blockquote>`:""}
+                ${dt.equipements.length?`<h3>Équipements déclarés par le lieu</h3><p>${esc(dt.equipements.join(" · "))}</p>`:""}
+                ${dt.famille_web?`<p>Origine commune présumée avec le Web · ${esc(dt.origine)}. Une seule confirmation par origine.</p>`:""}
+                <p>${link(dt.url,"Fiche JSON archivée")} · ${link(dt.uri,"Identifiant DATAtourisme")}</p>`:
+                "<p>Aucune correspondance suffisamment précise pour ce dossier. Le score reste inchangé.</p>";
+            dialog("DATAtourisme · G"+i.groupe,`<div class="trust-detail">${data}<small>Collecte locale du ${date(dt.collecte)} · DATAtourisme</small></div>`);
+        }else if(which==="fiabilite"){
             dialog("Fiabilité V2 · "+(service?"Service":"Spot")+" #"+p.id,scoreProofs(reliability,meta,link,g));
         }else if(which==="moteur"){
             const targets=target?[target,...g.moteur.filter(t=>t!==target)]:g.moteur;
@@ -356,9 +382,9 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
     function render(){
         const left=matrix.scrollLeft;
         const objects=osm?.items||[];
-        const num=2+groups.length+Math.max(1,objects.length);
+        const num=2+groups.length+Math.max(1,objects.length)+(dtMatch?1:0);
         const filtered=rows.filter(row=>{
-            if(row.section==="notes"&&!row.facts.length&&!noteValue(p,row.key)&&
+            if(row.section==="notes"&&!dtValues[row.key]&&!row.facts.length&&!noteValue(p,row.key)&&
                 !objects.some(o=>o.mode==="objet"&&noteValue({extra:o.tags},row.key)))return false;
             return !onlyChanges||
             ["arbitrer","ajouter","modifier"].includes(target?.decisions[row.key]?.action)||preview?.champs.includes(decisionKey(row))||row.facts.some(n=>facts[n].tag!=="confirm"||classification(facts[n])==="indirect")||
@@ -368,6 +394,8 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
         const docHeaders=groups.map((s,idx)=>`<th scope="col" class="web"><button data-doc="${idx}">
             ${icon("docs")}<span>${esc(s.domain)}
             <small>${s.docs.length>1?s.docs.length+" pages · ":""}${esc(s.docs.map(d=>d.lang?.toUpperCase()).join(" / "))} · ${date(s.docs[0].date)}</small></span></button></th>`).join("");
+        const dtHeader=dtMatch?`<th scope="col" class="dt-heading"><button data-dt>${icon("docs")}<span>DATAtourisme
+            <small>${dtLabel} · ${date(dt.maj)}</small><small>${esc(dt.producteur)}</small></span></button></th>`:"";
         const osmHeaders=objects.map((o,idx)=>`<th scope="col" class="osmh"><button data-osm="${idx}">${icon("map")}<span>OpenStreetMap
             <small>${o.mode==="indice"?"Mention sur site · ":o.mode==="ancien"?"Ancienne fonction · ":""}${esc(o.key)} · v${o.version}</small></span></button></th>`).join("")||
             `<th scope="col" class="osmh"><div>${icon("map")}<span>OpenStreetMap<small>${error?"Source indisponible":osm?"Aucun lien direct":"Lecture en cours…"}</small></span></div></th>`;
@@ -401,14 +429,19 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
                 const raw=derived&&score&&!delta?"":osmValue(o,row,p,link,types);
                 return `<td class="osm-cell${delta?" changed":""}">${raw}${score}${delta?`<button data-osm="${idx}">Voir l’écart →</button>`:""}</td>`;
             }).join("")||`<td>${absent}</td>`;
+            const dtRaw=dtValues[row.key];
+            const dtScore=dtMatch?sourceScores(target,row.key,[dt.ref],false):"";
+            const dtText=dtRaw?[].concat(dtRaw).map(v=>
+                `<button class="dt-detail" data-dt>${esc(display(v))}</button>`).join(""):absent;
+            const dtCell=dtMatch?`<td class="dt-cell">${dtText}${dtScore}</td>`:"";
             const value=baseline(row);
             return heading+`<tr class="${row.key===selectedField?"selected-field":""}" data-group="${section}" data-field="${esc(row.key)}"${hidden?" hidden":""}><th scope="row"><div class="field-name">${icon(row.picto)} ${esc(row.label)}</div>
-                ${value?`<div class="field-value">${value}</div>`:""}${decisionButton(target,row.key)}</th>${sourceCells}${oCells}<td class="ai-cell">${decisionCell(row)}</td></tr>`;
+                ${value?`<div class="field-value">${value}</div>`:""}${decisionButton(target,row.key)}</th>${sourceCells}${dtCell}${oCells}<td class="ai-cell">${decisionCell(row)}</td></tr>`;
         }).join("");
         const heading=p?"Fiche VSF":item.action==="new"?"Fiche proposée":"Sans fiche VSF";
         const subtitle=p?"Copie Docker · "+date(meta.date):item.action==="new"?"Création à vérifier":"Rattachement à vérifier";
         matrix.innerHTML=`<table style="--cols:${num}" aria-label="Fiche et sources">
-            <thead><tr><th scope="col" class="baseline"><div>${icon("vsf")}<span>${heading}<small>${subtitle}</small></span></div></th>${docHeaders}${osmHeaders}
+            <thead><tr><th scope="col" class="baseline"><div>${icon("vsf")}<span>${heading}<small>${subtitle}</small></span></div></th>${docHeaders}${dtHeader}${osmHeaders}
             <th scope="col" class="ai-heading"><button data-ai-preview>${icon("info")}<span>Décision IA<small>${esc(aiStatus)}</small></span></button></th></tr></thead>
             <tbody>${body||`<tr><td colspan="${num}" class="empty">Aucun champ à examiner. Choisissez « Tous les champs » pour voir la fiche complète.</td></tr>`}</tbody></table>
             <div class="footnote"><p>— Aucune valeur relevée dans cette source. Les éléments du site ne s’appliquent pas nécessairement à chacun de ses services.</p>
@@ -489,6 +522,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
     };
     matrix.onclick=e=>{
         const b=e.target.closest("button");if(!b)return;
+        if(b.hasAttribute("data-dt"))info("datatourisme");
         if(b.dataset.fold)toggleSection(b.dataset.fold);
         if(b.hasAttribute("data-ai-preview"))info("ia");
         if(b.dataset.price){
