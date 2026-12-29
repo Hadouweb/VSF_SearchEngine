@@ -49,7 +49,9 @@ Les distances PostGIS utilisent les coordonnées de toutes les variantes. Le pé
 
 ## Confiance et décisions tarifaires
 
-Depuis la racine du moteur, lancer `.\.venv\Scripts\python.exe -B -m benchmarks.benchmark_tarifs --date 2026-12-29`. La date de référence est celle de la comparaison V4. Chaque exécution crée un dossier horodaté sous `benchmarks/runs/<instantané>/tarifs/`. Ouvrir `rapport.html` pour filtrer les dossiers et déplier les preuves. Le fichier `resultats.json` contient les valeurs, le détail des scores, les références Web et OSM, les décisions et la comparaison V4. Ces sorties privées restent hors Git.
+Dans Découvertes, le filtre « Décisions tarifaires » permet de retrouver les fiches à arbitrer, à compléter ou à conserver. Cliquer sur le score d’un champ pour consulter ses preuves, ou sur « Tarifs du dossier » pour comparer le spot et ses services. Exemple local [Pors Mabo](http://127.0.0.1:8017/vsf/revue?groupe=191#tarifs). Les scores sont recalculés à la date du jour. La colonne IA conserve les décisions V4 archivées.
+
+Depuis la racine du moteur, lancer `.\.venv\Scripts\python.exe -B -m benchmarks.benchmark_tarifs --date 2026-12-29`. La date de référence est celle de la comparaison V4. Le benchmark affiche ses compteurs en console. Seule l’option explicite `--rapport` crée un dossier horodaté sous `benchmarks/runs/<instantané>/tarifs/`. Ouvrir `rapport.html` pour filtrer les dossiers et déplier les preuves. Le fichier `resultats.json` contient les valeurs, le détail des scores, les références Web et OSM, les décisions et la comparaison V4. Ces sorties privées restent hors Git.
 
 Le calcul utilise les faits documentaires déjà qualifiés de la copie locale et les tags de l’index OSM régional. Les prix de mobil-homes, animaux et autres offres non qualifiées ne sont pas assimilés au tarif camping-car. Les services rattachés, explicitement référencés ou candidats tarifaires sont évalués séparément. La proximité seule ne suffit pas. Le programme ne rafraîchit aucun export, ne contacte ni VSF ni GPT et ne propose aucune création de fiche effective.
 

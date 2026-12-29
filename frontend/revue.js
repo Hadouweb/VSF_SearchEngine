@@ -1,5 +1,6 @@
 import {serviceTypes as types,proposals,serviceView} from "./propositions.js";
-import {mountSheet} from "./fiche.js?v=ia4";
+import {mountSheet} from "./fiche.js?v=prix1";
+import {matchesPrice} from "./tarifs.js";
 "use strict";
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -74,6 +75,8 @@ const kinds={spot:"Spots",service:"Services"};
 const hosts={identified:"Spot VSF identifié",candidate:"Nouveau spot proposé",uncertain:"Lieu à vérifier"};
 let entries=[],groups=[],meta,current,extra;
 let action="edit",kind="spot",filter="all",category="",hostFilter="";
+let priceFilter="";
+const priceFilters={all:"Avec preuve tarifaire",arbitrer:"À arbitrer",change:"Ajout ou modification",conserver:"À conserver"};
 const groupId=item=>item.g.info.groupe;
 const parent=g=>entries.find(x=>x.g===g&&x.kind==="spot"&&x.action!=="remove");
 function index(g){
@@ -147,11 +150,20 @@ function updateFilters(){
             <p>Position et accès à vérifier pour chaque service.</p>`);
         $("host").onchange=e=>{hostFilter=e.target.value;current=extra=null;refresh(true);};
     }
+    if(meta.tarifs_indisponibles){
+        facets.insertAdjacentHTML("beforeend",'<p role="status">Décisions tarifaires indisponibles · index OSM absent</p>');
+    }else if(action!=="remove"){
+        const choices=Object.entries(priceFilters).map(([k,name])=>[k,name,base.filter(x=>matchesPrice(x,k)).length]);
+        facets.insertAdjacentHTML("beforeend",`<select id="tariffs" aria-label="Décisions tarifaires">
+            <option value="">Décisions tarifaires</option>${choices.map(([k,name,n])=>
+                `<option value="${k}" ${k===priceFilter?"selected":""}>${name} · ${n}</option>`).join("")}</select>`);
+        $("tariffs").onchange=e=>{priceFilter=e.target.value;current=extra=null;refresh(true,true);};
+    }
     if(current?.contextOnly)extra=current;
     if(extra)base.unshift(extra);
     const q=fold($("query").value.trim());
     return base.filter(x=>(filter==="all"||x.tags[filter])&&(!category||x.serviceType===category)&&
-        (!hostFilter||x.host===hostFilter)&&matches(x,q));
+        (!hostFilter||x.host===hostFilter)&&matchesPrice(x,priceFilter)&&matches(x,q));
 }
 function showRegistry(){
     const register=new Map();
@@ -192,6 +204,7 @@ function refresh(toTop=false,push=false){
     }
     if(filter!=="all")url.set("type",filter);
     if(category)url.set("equipement",category);
+    if(priceFilter)url.set("tarifs",priceFilter);
     if(hostFilter)url.set("lieu",hostFilter);
     if($("query").value.trim())url.set("q",$("query").value.trim());
     const href="?"+url;
@@ -210,7 +223,7 @@ function openItem(x){
     if(!x)return;
     action=x.action;kind=x.kind;current=x;
     extra=entries.includes(x)?null:x;
-    filter="all";category=hostFilter="";$("query").value="";
+    filter="all";priceFilter=category=hostFilter="";$("query").value="";
     refresh(true,true);
     if(innerWidth<850)$("detail").scrollIntoView();
 }
@@ -222,6 +235,7 @@ function existing(g,id){
 function restore(){
     const params=new URLSearchParams(location.search);
     const legacy=params.get("type");
+    priceFilter=Object.hasOwn(priceFilters,params.get("tarifs"))?params.get("tarifs"):"";
     const id=Number(params.get("service"));
     const gid=Number(params.get("groupe"));
     const ref=Number(params.get("spot"));
@@ -245,9 +259,9 @@ function restore(){
     }else if(g){
         current=entries.find(x=>x.action===action&&x.kind===kind&&x.g===g&&(!candidate||x.serviceType===candidate)&&(!id||x.point?.id===id));
     }else if(!params.size)current=parent(groups.find(g=>g.info.groupe===168));
-    const showAI=location.hash==="#ia";
+    const panel=location.hash.slice(1);
     refresh();
-    if(showAI&&current)$("detail").querySelector('[data-panel="ia"]')?.click();
+    if(current&&["ia","tarifs"].includes(panel))$("detail").querySelector(`[data-panel="${panel}"]`)?.click();
     else if(legacy==="history"&&!gid)showRegistry();
 }
 function start(data){
@@ -258,7 +272,7 @@ function start(data){
     $("stamp").textContent="Lecture seule · "+new Date(meta.date).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"});
     $("summary").textContent=groups.length+" dossiers · "+groups.reduce((n,g)=>n+g.docs.length,0)+" pages archivées";
     function reset(){
-        $("query").value="";filter="all";category=hostFilter="";current=extra=null;refresh(true,true);
+        $("query").value="";filter="all";priceFilter=category=hostFilter="";current=extra=null;refresh(true,true);
     }
     $("filters").onclick=e=>{
         const b=e.target.closest("[data-action]");if(!b)return;
@@ -284,7 +298,7 @@ function start(data){
                 if(g)current=entries.find(x=>x.g===g&&x.action===action&&x.kind===kind&&target==="g")||parent(g);
             }
             if(current){
-                action=current.action;kind=current.kind;filter="all";category=hostFilter="";
+                action=current.action;kind=current.kind;filter="all";priceFilter=category=hostFilter="";
                 if(!entries.includes(current))extra=current;
             }
         }

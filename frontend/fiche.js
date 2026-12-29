@@ -1,3 +1,4 @@
+import {priceTarget,priceButton,sourceScores,priceDetails} from "./tarifs.js";
 import {showArea} from "./voisinage.js";
 import {showAI,loadAI,labels as aiLabels} from "./ia.js?v=4";
 import {pictos} from "./pictos.js";
@@ -189,6 +190,7 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
     const draft=service&&item.action==="new",selection=service?p?.id||0:0;
     const facts=service?item.facts.filter(f=>alias[f.champ]!=="maxstay"):item.facts;
     let rows=rowsFor(service,facts,p||{type:item.serviceType},draft);
+    const target=priceTarget(item);
     const loading=loadAI(item);
     let preview=null,decisions=null,review={},aiStatus="Lecture locale…";
     const actions={ajouter:"Ajouter",modifier:"Modifier",conserver:"Conserver",verifier:"Vérifier"};
@@ -220,6 +222,7 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
           </div>
         </div>
         <div class="profile-actions">
+          ${g.tarifs?.length?'<button data-panel="tarifs" aria-haspopup="dialog">'+icon("price")+' Tarifs du dossier</button>':""}
           <button data-panel="ia" aria-haspopup="dialog">${icon("info")} Voir l’envoi IA</button>
           <button data-panel="sources">${icon("docs")} Pages · ${allDocs.length}</button>
           <button id="copy" aria-label="Copier le lien" title="Copier le lien">${icon("share")}</button>
@@ -258,7 +261,10 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
             <div class="sources"><button data-page="${d.id}">Texte intégral</button><a href="/api/documents/${d.id}/raw" download>Archive ↓</a></div></section>`).join("");
     }
     function info(which){
-        if(which==="ia"){
+        if(which==="tarifs"){
+            const targets=target?[target,...g.tarifs.filter(t=>t!==target)]:g.tarifs;
+            dialog("Tarifs du dossier · G"+i.groupe,priceDetails(targets,null,types,link,meta));
+        }else if(which==="ia"){
             showAI(item,loading);
         }else if(which==="context"){
             dialog("Rapprochement · G"+i.groupe,`<h3>${esc(i.nom)}</h3><p>${esc(i.commune)} · ${coords({lat:i.latitude,lon:i.longitude})}</p><p>${link(i.source)}</p>
@@ -301,7 +307,8 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
         const left=matrix.scrollLeft;
         const objects=osm?.items||[];
         const num=2+groups.length+Math.max(1,objects.length);
-        const filtered=rows.filter(row=>!onlyChanges||preview?.champs.includes(row.key)||row.facts.some(n=>facts[n].tag!=="confirm"||classification(facts[n])==="indirect")||
+        const filtered=rows.filter(row=>!onlyChanges||
+            ["arbitrer","ajouter","modifier"].includes(target?.decisions[row.key]?.action)||preview?.champs.includes(row.key)||row.facts.some(n=>facts[n].tag!=="confirm"||classification(facts[n])==="indirect")||
             objects.some(o=>osmDelta(o,row,p)));
         const docHeaders=groups.map((s,idx)=>`<th scope="col" class="web"><button data-doc="${idx}">
             ${icon("docs")}<span>${esc(s.domain)}
@@ -320,11 +327,21 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
                     const positions=[...new Set(group.docs.map(coords).filter(Boolean))];
                     text=positions.map(esc).join("<br>");
                 }
-                return `<td class="document-cell">${text||absent}</td>`;
+                const score=sourceScores(target,row.key,group.docs.map(d=>"D"+d.id),!text);
+                return `<td class="document-cell">${text||(!score?absent:"")}${score}</td>`;
             }).join("");
-            const oCells=objects.map((o,idx)=>`<td class="osm-cell${osmDelta(o,row,p)?" changed":""}">${osmValue(o,row,p,link)}${osmDelta(o,row,p)?`<button data-osm="${idx}">Voir l’écart →</button>`:""}</td>`).join("")||`<td>${absent}</td>`;
+            const oCells=objects.map((o,idx)=>{
+                const tariff=["charge","pricing"].includes(row.key);
+                const shared=service&&tariff&&(o.mode!=="objet"||o.key===g.spot?.originId);
+                const derived=tariff&&!o.tags[osmFields[row.key]];
+                const score=sourceScores(target,row.key,[o.key],shared||derived);
+                if(shared)return `<td class="osm-cell">${score||'<small class="muted">Aucun tarif propre au service</small>'}</td>`;
+                const delta=osmDelta(o,row,p);
+                const raw=derived&&score&&!delta?"":osmValue(o,row,p,link);
+                return `<td class="osm-cell${delta?" changed":""}">${raw}${score}${delta?`<button data-osm="${idx}">Voir l’écart →</button>`:""}</td>`;
+            }).join("")||`<td>${absent}</td>`;
             return heading+`<tr data-field="${esc(row.key)}"><th scope="row"><div class="field-name">${icon(row.picto)} ${esc(row.label)}</div>
-                <div class="field-value">${row.key==="proposal"?esc(p?.name||types[item.serviceType]||i.nom):currentValue(p,row.key,meta.detail_version,link)}</div></th>${sourceCells}${oCells}<td class="ai-cell">${decisionCell(row.key)}</td></tr>`;
+                <div class="field-value">${row.key==="proposal"?esc(p?.name||types[item.serviceType]||i.nom):currentValue(p,row.key,meta.detail_version,link)}</div>${priceButton(target,row.key)}</th>${sourceCells}${oCells}<td class="ai-cell">${decisionCell(row.key)}</td></tr>`;
         }).join("");
         const heading=p?"Fiche VSF":item.action==="new"?"Fiche proposée":"Sans fiche VSF";
         const subtitle=p?"Copie Docker · "+date(meta.date):item.action==="new"?"Création à vérifier":"Rattachement à vérifier";
@@ -400,6 +417,10 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
     matrix.onclick=e=>{
         const b=e.target.closest("button");if(!b)return;
         if(b.hasAttribute("data-ai-preview"))info("ia");
+        if(b.dataset.price){
+            const name=b.dataset.price==="charge"?"Tarif":"Tarification";
+            dialog(name+" · Décision du moteur",priceDetails([target],b.dataset.price,types,link,meta));
+        }
         if(b.dataset.decision){
             const key=b.dataset.decision,entry=decisions[key],row=rows.find(r=>r.key===key);
             const refs=[...new Set(entry.preuve.match(/\bD\d+\b/g)||[])].filter(ref=>g.docs.some(d=>"D"+d.id===ref));

@@ -1,0 +1,30 @@
+.matrix .price-choice{
+    display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;
+    margin-top:7px;padding:7px 9px;width:100%;border:1px solid #cfe4d6;border-radius:8px;
+    background:#e9f5ed;color:#175d3c;line-height:1.35;text-align:left;font-size:12px;font-weight:600
+}
+.matrix .price-choice.arbitrer{background:#fff3df;color:#8e460c;border-color:#f0d7b4}
+.matrix .price-choice.conserver{color:#315d7c;background:#ecf4fa;border-color:#d6e5f1}
+.price-choice b{font-variant-numeric:tabular-nums}
+.price-choice strong{flex-basis:100%;color:var(--ink);font-weight:550;overflow-wrap:anywhere}
+.matrix .price-source{display:block;margin-top:4px;font-size:12px;font-weight:600;text-align:left;color:#32604c;padding:4px 0}
+.matrix .price-choice:hover,.matrix .price-choice:focus-visible{filter:brightness(.96);text-decoration:underline}
+.price-details{overflow-wrap:anywhere}
+.price-details h3{margin:18px 0 6px;font-size:14px;color:var(--muted)}
+.price-detail{margin:12px 0 20px}
+.price-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;font-size:16px}
+.price-head span{font-size:13px;font-weight:650;background:#e8f1eb;border-radius:7px;padding:4px 10px}
+.price-candidate{margin:10px 0;padding:14px;border:1px solid var(--edge);border-radius:12px;background:#f8faf8}
+.price-candidate .price-head b{white-space:nowrap;color:var(--green);font-size:18px}
+.price-parts{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 14px}
+.price-parts span{background:#e8efe7;color:#364f42;border-radius:5px;padding:4px 7px;font-size:12px}
+.price-proof{border-top:1px solid var(--edge);padding:10px 0 0;margin-top:8px}
+.price-proof small,.price-details details small{display:block;color:#546c61;margin-top:3px}
+.price-proof blockquote{margin:10px 0 5px;padding-left:12px;border-left:3px solid #b1c9b9;white-space:pre-line}
+.price-note{color:#8e460c}
+.price-details summary{cursor:pointer;color:var(--green);font-weight:600}
+@media(max-width:849px){
+    .matrix .price-choice{font-size:11.5px;padding:6px}
+    .price-candidate{padding:10px}
+    .price-head{gap:6px;font-size:14px;flex-wrap:wrap}
+}

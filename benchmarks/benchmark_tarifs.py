@@ -1,6 +1,6 @@
 """python -B -m benchmarks.benchmark_tarifs — lecture locale, sans modèle ni serveur VSF."""
 import argparse
-from collections import Counter, defaultdict
+from collections import Counter
 from datetime import date
 import hashlib
 from html import escape
@@ -12,7 +12,7 @@ from time import perf_counter
 from matching.revue import CACHE, read_review
 from matching.tarifs import CONFIG, FIELDS, amounts, analyse_group, unit
 from matching.vsf_reader import new_run_directory
-from osm_bretagne.routes import connect, meta
+from matching.revue_tarifs import osm_index
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVES = ROOT / "data/essais/luna20-v4-20261229"
@@ -20,20 +20,6 @@ LABELS = {"charge":"Tarif", "pricing":"Tarification", "ajouter":"Ajouter",
           "modifier":"Modifier", "conserver":"Conserver", "arbitrer":"À arbitrer",
           "sans_preuve":"Sans preuve", "verifier":"Vérifier", "free":"Gratuit", "paid":"Payant",
           "unknown":"Inconnu", "included":"Inclus", "sans_cible":"Cible absente"}
-
-
-def osm_index(groups):
-    wanted = {(p["kind"], p["id"]) for g in groups for p in [g["spot"], *g["services"]] if p}
-    objects = defaultdict(list)
-    with connect() as db:
-        stamp = meta(db)["date"]
-        for row in db.execute("""SELECT DISTINCT l.kind,l.vsf_id,i.key,i.mode,i.version,i.ts,i.tags
-            FROM links l JOIN items i ON l.item=i.id
-            WHERE i.tags LIKE '%fee%' OR i.tags LIKE '%charge%' ORDER BY i.key"""):
-            key = row["kind"], row["vsf_id"]
-            if key in wanted:
-                objects[key].append(dict(dict(row), tags=json.loads(row["tags"])))
-    return stamp, objects
 
 
 def fields(group):
@@ -216,7 +202,7 @@ q.oninput=filter.onchange=update;update();
 </script></html>"""
 
 
-def run(as_of):
+def run(as_of, report=False):
     start = perf_counter()
     review = read_review()
     if not review["meta"]["read_only"] or review["meta"]["detail_version"] != 1:
@@ -231,11 +217,11 @@ def run(as_of):
                   sha256_copie=hashlib.sha256(CACHE.read_bytes()).hexdigest(), osm=stamp,
                   referentiel=CONFIG, secondes=elapsed, bilan=summary(dossiers),
                   v4=compare(dossiers, ARCHIVES), dossiers=dossiers)
-    html = render(result)
-    folder = new_run_directory("tarifs")
-    (folder/"resultats.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
-    (folder/"rapport.html").write_text(html, encoding="utf-8")
-    print(folder)
+    if report:
+        folder = new_run_directory("tarifs")
+        (folder/"resultats.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+        (folder/"rapport.html").write_text(render(result), encoding="utf-8")
+        print(folder)
     print(elapsed, result["bilan"])
     print("V4", [(c["groupe"],c["accord_action"],c["comparaison_valeur"]) for c in result["v4"]["comparaisons"]])
 
@@ -243,4 +229,6 @@ def run(as_of):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--date", type=date.fromisoformat, default=date(2026,12,29))
-    run(parser.parse_args().date)
+    parser.add_argument("--rapport", action="store_true", help="Enregistrer le rapport HTML et le détail JSON")
+    args = parser.parse_args()
+    run(args.date, args.rapport)

@@ -1,0 +1,42 @@
+"""Lecture des mêmes preuves tarifaires pour Découvertes et les essais hors ligne."""
+from collections import defaultdict
+from datetime import date
+import json
+
+from fastapi import HTTPException
+from matching.tarifs import analyse_group
+from osm_bretagne.routes import connect, meta
+
+
+def osm_index(groups):
+    wanted = {(p["kind"], p["id"]) for g in groups for p in [g["spot"], *g["services"]] if p}
+    objects = defaultdict(list)
+    with connect() as db:
+        stamp = meta(db)["date"]
+        for row in db.execute("""SELECT DISTINCT l.kind,l.vsf_id,i.key,i.mode,i.version,i.ts,i.tags
+            FROM links l JOIN items i ON l.item=i.id
+            WHERE i.tags LIKE '%fee%' OR i.tags LIKE '%charge%' ORDER BY i.key"""):
+            key = row["kind"], row["vsf_id"]
+            if key in wanted:
+                objects[key].append(dict(dict(row), tags=json.loads(row["tags"])))
+    return stamp, objects
+
+
+def with_prices(review):
+    # Ne pas modifier le relevé mis en cache ni considérer un index manquant comme une confirmation.
+    groups = review["groups"]
+    try:
+        stamp, objects = osm_index(groups)
+    except HTTPException as exc:
+        if exc.status_code != 503:
+            raise
+        return {**review, "meta": {**review["meta"], "tarifs_indisponibles": exc.detail}}
+    as_of = date.today()
+    enriched = []
+    for group in groups:
+        targets = analyse_group(group, objects, as_of)["cibles"]
+        priced = [target for target in targets if any(
+            decision["valeurs"] for decision in target["decisions"].values())]
+        enriched.append({**group, "tarifs": priced})
+    return {**review, "groups": enriched, "meta": {**review["meta"],
+            "date_tarifs": as_of.isoformat(), "date_osm": stamp}}

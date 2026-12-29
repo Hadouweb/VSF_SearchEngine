@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from matching import vsf_reader as vsf
 from matching.revue import read_review, discovery_index
 from matching.faits import TYPES, observations
+from matching.revue_tarifs import with_prices
 from matching.ia import archived, preview
 from osm_bretagne.routes import dossier as osm_dossier
 
@@ -45,7 +46,7 @@ def review_page():
 @router.get("/api/vsf/revue")
 def local_review():
     try:
-        return JSONResponse(read_review(), headers={"Cache-Control": "no-store"})
+        return JSONResponse(with_prices(read_review()), headers={"Cache-Control": "no-store"})
     except FileNotFoundError:
         raise HTTPException(503, "Lecture Docker à préparer avec Revue-VSF.ps1")
 
