@@ -78,6 +78,8 @@ def compare(fact, spot, strong, services, retired):
 def build(data):
     points, events = defaultdict(list), defaultdict(list)
     for p in data["points"]:
+        if p["kind"] == "service" and "maxstay" in p:
+            p = {k:v for k,v in p.items() if k != "maxstay"}
         points[p["group"]].append(p)
     for e in data["events"]:
         events[int(e["groupe"])].append(e)

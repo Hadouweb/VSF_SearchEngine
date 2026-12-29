@@ -43,6 +43,7 @@ const unread='<span class="blank">Non lu</span>';
 const alias={
     "Tarif de nuit":"charge","Nuitée":"charge","Stationnement gratuit":"pricing","Capacité totale":"capacity",
     "Places camping-cars":"motorhomes","Séjour maximal":"maxstay","Durée de stationnement":"maxstay",
+    "Durée indiquée":"maxstay","Durée autorisée":"maxstay","Zone bleue":"maxstay",
     "Ouverture 24 h/24":"hours","Dates d’ouverture":"seasonal","Ouverture annuelle":"seasonal",
     "Site web":"website","Téléphone":"phone","Adresse":"address","Disponibilité · Eau":"water",
     "Disponibilité · Électricité":"electricity","Eau":"water","Électricité":"electricity","Vidange":"dump",
@@ -71,7 +72,7 @@ function rowsFor(service, facts, p, draft,preview){
     if(draft)add("Service proposé",[["proposal","Type de service","services"]]);
     add("Informations pratiques",[
         ["charge","Tarif","price"],["pricing","Tarification","price"],["capacity","Capacité","parking"],
-        ["hours","Horaires","time"],["maxstay","Durée maximale","time"],["seasonal","Saison d’ouverture","calendar"],
+        ["hours","Horaires et restrictions","time"],...(!service?[["maxstay","Durée maximale","time"]]:[]),["seasonal","Saison d’ouverture","calendar"],
         ...(service?[["access","Accès"],["owner","Spot de rattachement","vsf"],["subtype","Sous-type"]]:
         [["height","Hauteur maximale"],["motorhomes","Places camping-cars","parking"],["overnight","Stationnement de nuit"]]),
         ["conditional","Tarif conditionnel","price"]]);
@@ -100,6 +101,7 @@ function rowsFor(service, facts, p, draft,preview){
         row.facts.push(n);
     });
     for(const key of preview?.champs||[]){
+        if(service&&key==="maxstay")continue;
         if(!rows.some(r=>r.key===key))add("Autres observations",[[key,aiLabels[key]||key,"info"]]);
     }
     if(p?.id)add("Données de la copie VSF",[
@@ -185,7 +187,7 @@ window.addEventListener("resize",followPage);
 export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof}){
     const panel=$("detail"),i=g.info,p=item.point,service=item.kind==="service";
     const draft=service&&item.action==="new",selection=service?p?.id||0:0;
-    const facts=item.facts;
+    const facts=service?item.facts.filter(f=>alias[f.champ]!=="maxstay"):item.facts;
     let rows=rowsFor(service,facts,p||{type:item.serviceType},draft);
     const loading=loadAI(item);
     let preview=null,decisions=null,review={},aiStatus="Lecture locale…";

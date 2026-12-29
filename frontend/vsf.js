@@ -763,8 +763,8 @@ async function openPlace(kind, id, push=true) {
                     p.access_type === "public" ? "Public" : "Inconnu"],
                 ["Spot de rattachement", p.owner_spot_id ? "#" + p.owner_spot_id : "Non renseigné"]
             ] : []),
-            ["Horaires", p.opening_hours],
-            ["Séjour maximal", p.maxstay],
+            ["Horaires et restrictions", p.opening_hours],
+            ...(kind === "spot" ? [["Séjour maximal", p.maxstay]] : []),
             ["Hauteur maximale", p.height_limit_m],
             ["Dernière modification", p.updated_at]
         ];

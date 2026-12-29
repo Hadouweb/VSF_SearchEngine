@@ -165,6 +165,8 @@ def build(rawfile, refs):
                     linked_docs.update(direct[kind,x["id"]])
                     matched_ids[kind].add(x["id"])
                     diff=diffs(tags,x["raw"])
+                    if kind=="service":
+                        diff.pop("maxstay",None)
                     brief={k:v for k,v in x.items() if k not in ("raw","source_id")}
                     links.append((x["id"],dumps(brief),diff))
                 dists={}

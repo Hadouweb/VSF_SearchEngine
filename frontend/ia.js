@@ -4,7 +4,7 @@ const el=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const json=value=>JSON.stringify(value,null,2);
 const block=text=>`<pre>${esc(text)}</pre>`;
-export const labels={name:"Nom",id:"Identifiant",type:"Type",pricing:"Tarification",charge:"Tarif",hours:"Horaires",
+export const labels={name:"Nom",id:"Identifiant",type:"Type",pricing:"Tarification",charge:"Tarif",hours:"Horaires et restrictions",
     proposal:"Identité ou candidature",phone:"Téléphone",overnight:"Stationnement de nuit",restriction:"Restriction",
     champs:"Champs à arbitrer",potable:"Potabilité",dumpType:"Type de vidange",address:"Adresse",sockets:"Nombre de prises",
     barrier:"Accès au lieu",height:"Hauteur maximale",length:"Longueur maximale",indices:"Indices documentaires",

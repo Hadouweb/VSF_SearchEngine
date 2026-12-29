@@ -63,7 +63,7 @@ matches AS (
  WHERE p.kind='spot' AND s.source IS DISTINCT FROM 'vsf_test_plehedel_10_v1'
  UNION ALL
  SELECT p.*,s.name,s.description,s.website,s.charge,s.pricing_type,s.opening_hours,
- s.seasonal,s.maxstay,s.geom,s.raw,s.service_type::text,s.owner_spot_id,
+ s.seasonal,NULL::text,s.geom,s.raw,s.service_type::text,s.owner_spot_id,
  s.access_type::text,NULL,s.updated_at,
  s.created_at,s.content_locale,s.score_confiance,NULL,s.source,s.source_id,s.is_paid,
  s.sub_type,s.is_restricted,s.proximity_keys,s.created_by_user_id IS NOT NULL,s.updated_by_user_id IS NOT NULL

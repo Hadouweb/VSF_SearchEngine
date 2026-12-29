@@ -103,7 +103,7 @@ def request_body(data, detailed=True):
     """Une seule entrée pour la cible et tous ses documents, une liste de propositions variable."""
     target = data["cible"]
     service = target["nature"] == "service"
-    editable = FIELDS[1:] + (["owner", "access"] if service else [])
+    editable = [k for k in FIELDS[1:] if not service or k != "maxstay"] + (["owner", "access"] if service else [])
     internal = ["specificites"] if service else ["capacite", "nuit_a_bord", "alerte"]
     actions = ["verifier", "fait_interne"]
     if target["statut"] == "existant":

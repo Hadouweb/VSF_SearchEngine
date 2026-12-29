@@ -51,6 +51,8 @@ def field_of(f, target):
         if label.startswith("Stationnement "):
             return "pricing"
         return SPOT.get(label)
+    if SPOT.get(label) == "maxstay":
+        return None
     kind = target["fonction"]
     if ref["type"] != "service" or ref["fonction"] not in (kind, None):
         return None
@@ -156,9 +158,9 @@ def prepare(group, point, data, objects, detailed):
             blocked.add(key)
         include(key)
         hints.setdefault(f["document"],{}).setdefault(key,[]).append(val)
-    common = ("charge","pricing","hours","seasonal","maxstay","description","website")
+    common = ("charge","pricing","hours","seasonal","description","website")
     allowed = common + (SPECIFIC.get(kind,()) if service else
-                        ("capacity","height","length","reservation","overnight"))
+                        ("maxstay","capacity","height","length","reservation","overnight"))
     for obj in objects:
         for key in allowed:
             tag = TAGS[key]
@@ -172,9 +174,9 @@ def prepare(group, point, data, objects, detailed):
             if shared and key in common:
                 continue
             include(key)
-    # Une règle de séjour héritée d'un polygone peut viser l'hôte et non le service.
+    # Les valeurs communes peuvent viser le spot et non son équipement.
     if shared:
-        for key in ("hours","maxstay","seasonal","charge"):
+        for key in ("hours","seasonal","charge"):
             if values.get(key) and values.get(key)==host.get(key):
                 include(key)
                 blocked.add(key)

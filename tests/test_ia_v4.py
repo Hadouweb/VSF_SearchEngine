@@ -33,6 +33,20 @@ class TestFieldSelection(unittest.TestCase):
         self.assertIn("modifier", fields["charge"]["properties"]["action"]["enum"])
         self.assertNotIn("ajouter", fields["charge"]["properties"]["action"]["enum"])
 
+    def test_stay_limit_belongs_to_spot_even_on_shared_osm_object(self):
+        self.point.update(maxstay="6 days", originId="way:5")
+        service = dict(id=9, type="water", maxstay="6 days", originId="way:5")
+        self.group["services"] = [service]
+        osm = [dict(key="way:5", ts="2025-01-01", tags=dict(maxstay="7 days"))]
+        self.group["facts"] = [fact("Séjour maximal", "7 jours", "service", "water")]
+        self.assertIsNone(preview(self.group, service, "service", "", osm)["requete"])
+        service["originId"] = "node:7"
+        osm[0]["tags"]["opening_hours"] = "09:00-17:00"
+        result = preview(self.group, service, "service", "", osm)
+        self.assertEqual(result["champs"], ["hours"])
+        self.assertNotIn("maxstay", result["requete"]["input"])
+        self.assertIn("maxstay", preview(self.group, self.point, "spot", "", osm)["champs"])
+
     def test_conflict_and_uncertain_identity(self):
         self.group["facts"] = [fact("Capacité totale", 155), fact("Capacité dans le récit", 200)]
         for strong in [True, False]:

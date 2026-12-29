@@ -51,7 +51,7 @@ def references():
         for kind, table in vsf.TABLES.items():
             cols = "owner_spot_id,access_type" if kind=="service" else "NULL AS owner_spot_id,NULL AS access_type"
             for row in db.execute(f"""SELECT id,name,source_id,raw,lat,lon,charge,pricing_type,
-                    opening_hours,maxstay,{kind}_type AS category,{cols} FROM {table}
+                    opening_hours,{"maxstay," if kind=="spot" else ""}{kind}_type AS category,{cols} FROM {table}
                     WHERE source IN ('osm','osm_picnic_table')
                     AND lat BETWEEN 46.9 AND 49.6 AND lon BETWEEN -6.1 AND -0.8"""):
                 ref = dict(row,kind=kind)
