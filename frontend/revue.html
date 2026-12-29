@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revue des découvertes · VanSpot Finder</title>
+<link rel="stylesheet" href="/static/revue.css">
+<link rel="stylesheet" href="/static/maptiler.css">
+<link rel="stylesheet" href="/static/fiche.css">
+<link rel="stylesheet" href="/static/voisinage.css">
+<script type="module" src="/static/revue.js"></script>
+</head>
+<body>
+<header><nav>
+<a href="/vsf/revue" class="brand"><img src="/static/vsf-logo.png" alt="VanSpot Finder"></a>
+<div class="page-title"><h1>Découvertes</h1><p id="summary" role="status">Lecture des dossiers…</p></div>
+<span id="stamp">Lecture seule</span>
+<button id="help" type="button" onclick="document.getElementById('guide').showModal()">Aide</button>
+</nav></header>
+<dialog id="guide"><form method="dialog"><button>Fermer</button></form>
+<h2>Comment lire la revue ?</h2>
+<p>La première colonne reprend la fiche VSF. « Non renseigné » désigne une valeur vide de la copie. « Non lu » indique une donnée non disponible dans la capture. « Sans champ dédié » correspond à une information complémentaire. Les identifiants de comptes restent masqués.</p>
+<p>Les pages sont regroupées par domaine. Cliquez sur le domaine pour voir les documents correspondants. Un tiret indique qu’aucune valeur n’a été relevée. Plusieurs pages peuvent reprendre la même information.</p>
+<p>Chaque cellule colorée ouvre sa preuve. Les corrections et les enrichissements sont des propositions. « À examiner » masque les lignes sans proposition ou écart, ainsi que les simples confirmations. Les badges sous le titre permettent de passer d’une observation à la suivante. Le niveau de correspondance ouvre les détails du rapprochement.</p>
+<p>Choisissez Modifications, Nouveaux ou Suppressions, puis Spots ou Services. Les compteurs portent sur les fiches à examiner par dossier. « À qualifier » regroupe les dossiers sans correspondance ni proposition de spot. Le motif figure sous le titre.</p>
+<p>Un équipement proposé possède sa propre fiche. Son lieu d’origine sert de repère. Il faut vérifier son emplacement, son accès et les doublons avant toute création. La carte distingue les points VSF des simulations. Les voisins proviennent de la copie locale, dans les 2 km autour des sources. Les distances sur la carte partent du point sélectionné.</p>
+<p>La distance sous le titre est mesurée depuis la source. Le rapprochement par identifiant OSM et la proximité sont distincts. Aucune modification de VSF.</p></dialog>
+<main>
+<div id="filters" aria-label="Types de découvertes"></div>
+<div id="facets" aria-label="Fiches et critères"></div>
+<div class="work">
+<aside>
+<div class="tools">
+<label><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg><input type="search" id="query" placeholder="Lieu, commune, ID, mot-clé…" aria-label="Rechercher un dossier"></label>
+<div class="line"><strong id="total" aria-live="polite"></strong><button id="reset">Réinitialiser</button></div>
+</div>
+<div id="results"></div>
+</aside>
+<article id="detail" aria-label="Dossier sélectionné"></article>
+</div>
+</main>
+<button id="backtop" hidden onclick="window.scrollTo(0,0)" aria-label="Retour en haut de page">↑ Haut de page</button>
+<dialog id="inspect" aria-labelledby="inspect-title">
+<form method="dialog"><button>Fermer</button></form><h2 id="inspect-title"></h2>
+<div id="inspect-body"></div></dialog>
+<dialog id="proof" aria-labelledby="proof-title">
+<form method="dialog"><button>Fermer</button></form>
+<h2 id="proof-title"></h2><pre id="proof-text"></pre>
+</dialog>
+</body></html>

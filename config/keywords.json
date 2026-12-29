@@ -1,0 +1,72 @@
+{
+  "fr": {
+    "camping_car": {
+      "camping-car": 5,
+      "camping car": 5,
+      "campingcar": 5,
+      "aire de camping-car": 10,
+      "aire de services": 8,
+      "aire d'accueil": 5,
+      "vanlife": 5,
+      "fourgon amenage": 5,
+      "caravane": 3,
+      "camping": 3
+    },
+    "parking": {
+      "parking": 4,
+      "stationnement": 4,
+      "aire de stationnement": 8,
+      "parking gratuit": 6,
+      "stationnement nocturne": 8,
+      "boulodrome": 1
+    },
+    "water": {
+      "eau potable": 10,
+      "point d'eau": 7,
+      "fontaine": 5,
+      "robinet": 4,
+      "borne d'eau": 8,
+      "remplissage d'eau": 8
+    },
+    "sanitary": {
+      "toilettes": 6,
+      "wc publics": 8,
+      "toilettes publiques": 10,
+      "sanitaires": 5,
+      "douche": 6,
+      "douche publique": 10
+    },
+    "waste": {
+      "vidange": 7,
+      "eaux grises": 10,
+      "eaux noires": 10,
+      "vidange cassette": 10,
+      "borne de vidange": 10
+    },
+    "regulation": {
+      "arrete municipal": 6,
+      "interdiction de stationnement": 8,
+      "stationnement interdit": 8,
+      "camping interdit": 10,
+      "reglementation": 3,
+      "limitation de hauteur": 7,
+      "barre de hauteur": 8
+    },
+    "nature": {
+      "etang": 2,
+      "lac": 2,
+      "randonnee": 2,
+      "foret": 2,
+      "plage": 2,
+      "aire de pique-nique": 5,
+      "belvedere": 3
+    },
+    "services": {
+      "borne electrique": 7,
+      "electricite": 2,
+      "laverie": 6,
+      "poubelle": 3,
+      "dechetterie": 3
+    }
+  }
+}

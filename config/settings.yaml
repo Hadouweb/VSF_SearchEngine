@@ -1,0 +1,111 @@
+project:
+  name: "Search Engine Test"
+  version: "0.1.0"
+
+crawler:
+  user_agent: "DocumentResearchBot/1.0"
+  concurrent_domains: 100
+  concurrent_requests_per_domain: 1
+  download_delay: 2.0
+  randomize_download_delay: false
+  download_timeout: 20
+  max_document_size_mb: 15
+  respect_robots_txt: true
+  respect_crawl_delay: true
+  javascript_rendering: false
+  stop_on_status_codes: [401, 403, 429]
+
+  autothrottle:
+    enabled: true
+    start_delay: 2.0
+    max_delay: 60.0
+    target_concurrency: 1.0
+
+  incremental:
+    enabled: true
+    conditional_requests: true
+    use_etag: true
+    use_last_modified: true
+    use_sitemap_lastmod: true
+
+resources:
+  adaptive_concurrency: true
+  min_concurrent_domains: 10
+  max_concurrent_domains: 100
+  max_cpu_percent: 75
+  max_ram_percent: 70
+  max_disk_percent: 75
+  max_bandwidth_mbps: 200
+
+extraction:
+  tika:
+    enabled: true
+    url: "http://127.0.0.1:9998"
+    timeout: 60
+    workers: 2
+
+  extruct:
+    enabled: true
+
+  trafilatura:
+    enabled: true
+
+  language_detection:
+    enabled: true
+    engine: "lingua"
+
+  ocr:
+    enabled: false
+
+  images:
+    extract_urls: true
+    extract_alt_text: true
+    extract_captions: true
+    download_images: false
+
+processing:
+  classification:
+    enabled: true
+    minimum_score: 1
+
+  deduplication:
+    enabled: true
+    raw_hash: "sha256"
+    text_hash: "sha256"
+    preserve_source_urls: true
+    preserve_translations: true
+    preserve_independent_sources: true
+    remove_near_duplicates: false
+
+storage:
+  database: "data/database/documents.db"
+  raw_directory: "data/raw"
+  processed_directory: "data/processed"
+  crawl_state_directory: "data/crawl_state"
+
+  raw_documents:
+    enabled: true
+    compression: "gzip"
+    retention_days: 7
+
+search:
+  engine: "meilisearch"
+  url: "http://127.0.0.1:7700"
+  index_name: "documents"
+  default_limit: 20
+
+api:
+  host: "127.0.0.1"
+  port: 8000
+
+benchmark:
+  concurrent_domains: 20
+  max_pages_per_domain: 100
+  max_sitemaps_per_domain: 20
+  max_duration_seconds: 1800
+  report_directory: "benchmarks/results"
+
+logging:
+  level: "INFO"
+  directory: "logs"
+  progress_interval_seconds: 5

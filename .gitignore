@@ -1,0 +1,34 @@
+# Données locales, index, captures et résultats
+/data/
+/logs/
+/benchmarks/results/
+/benchmarks/runs/
+/benchmarks/previous/
+/docs/metier/profil-*.json
+/docs/metier/exemple-*.json
+/docs/metier/DICTIONNAIRE-VSF.md
+*.db*
+*.sqlite*
+*.partial
+*.pbf
+*.gz
+*.zip
+
+# Configuration du poste
+.env
+.env.*
+!.env.example
+*.local.json
+*.pem
+*.key
+.venv/
+node_modules/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.bak
+*.before*
+*backup*
+*.js.map
+.vscode/
+.idea/

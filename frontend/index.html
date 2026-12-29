@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+    <title>Documents · Explorateur VSF</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/explorer.css">
+    <script defer src="/static/navigation.js"></script>
+</head>
+<body class="library">
+<header class="vsf-nav"></header>
+
+<main>
+
+    <section class="hero">
+        <h1>Documents archivés</h1>
+        <p>Explorez les documents et leurs sources.</p>
+
+        <form id="search-form">
+            <input id="query"
+                   placeholder="Parking, commune, lieu, service..."
+                   autocomplete="off">
+            <button type="submit">Rechercher</button>
+        </form>
+
+        <div id="stats"></div>
+    </section>
+
+    <section class="filters">
+        <select id="language">
+            <option value="">Toutes les langues</option>
+        </select>
+        <select id="document_type">
+            <option value="">Tous les formats</option>
+        </select>
+        <select id="domain">
+            <option value="">Toutes les sources</option>
+        </select>
+        <select id="category">
+            <option value="">Toutes les catégories</option>
+        </select>
+    </section>
+
+    <div id="summary"></div>
+    <div id="results"></div>
+
+    <div class="pagination">
+        <button id="previous">Précédent</button>
+        <button id="next">Suivant</button>
+    </div>
+
+</main>
+
+<dialog id="detail">
+    <button id="close-detail">Fermer</button>
+    <div id="detail-content"></div>
+</dialog>
+
+<script src="/static/app.js"></script>
+
+</body>
+</html>

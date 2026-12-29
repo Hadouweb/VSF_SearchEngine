@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSM Bretagne · VanSpot Finder</title>
+<link rel="stylesheet" href="/static/revue.css">
+<link rel="stylesheet" href="/static/osm.css">
+<link rel="stylesheet" href="/static/explorer.css">
+<script defer src="/static/navigation.js"></script>
+<script defer src="/static/osm.js"></script>
+</head>
+<body>
+<header class="vsf-nav"></header>
+<main>
+<section class="top"><div><h1>OpenStreetMap · Bretagne</h1>
+<p id="source">Chargement de l’extrait régional…</p></div>
+<details class="help"><summary>Comment lire les résultats ?</summary>
+<p>Un même objet peut porter un spot et plusieurs fonctions. Les liens reposent sur le type et l’identifiant OSM. Les membres des groupes de tables sont inclus. Un indice ne situe pas l’équipement.</p>
+<p>Les écarts comparent les tags présents dans les deux extractions. Le tarif d’un site ne fixe pas le prix de ses services. Les restrictions et les champs atypiques restent à examiner.</p>
+<p>Un candidat peut déjà exister sous une autre référence. Les contrôles de voisinage utilisent 100 m pour les spots et 20 m pour les services. Une absence ne justifie aucune suppression.</p>
+</details></section>
+<div id="filters"></div>
+<div class="work">
+<aside>
+<div class="tools">
+<label><input id="query" type="search" placeholder="Nom, commune, ID, G191…" aria-label="Recherche"></label>
+<div class="line"><select id="kind" aria-label="Objet"><option value="">Tous les objets</option><option value="spot">Spots</option><option value="service">Services</option></select>
+<select id="category" aria-label="Catégorie"><option value="">Toutes catégories</option></select></div>
+<div class="line"><strong id="total" aria-live="polite"></strong><button id="reset">Réinitialiser</button></div></div>
+<div id="results"></div>
+<div id="pages" class="line"><button id="prev">← Précédent</button><span id="page"></span><button id="next">Suivant →</button></div>
+</aside>
+<article id="detail" aria-label="Comparaison OSM et VSF"></article>
+</div>
+<footer>Données © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">les contributeurs d’OpenStreetMap</a> · ODbL · Extrait <a href="https://download.geofabrik.de/europe/france/bretagne.html" target="_blank" rel="noopener noreferrer">Geofabrik</a> · Aucune écriture dans VSF</footer>
+</main></body></html>

@@ -1,0 +1,393 @@
+import {showArea} from "./voisinage.js";
+import {pictos} from "./pictos.js";
+
+const $=id=>document.getElementById(id);
+const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const date=value=>value?new Date(value).toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"}):"Date inconnue";
+const host=url=>{try{return new URL(url).hostname.replace(/^www\./,"");}catch{return "Source non identifiée";}};
+const glyphs={
+    share:"M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-2 2 M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l2-2",
+    docs:"M6 2h8l5 5v15H5V2z M14 2v6h5 M9 12h6 M9 16h6",
+    map:"M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3z M9 2v17 M15 5v17",
+    vsf:"M12 22S4 14 4 9a8 8 0 0 1 16 0c0 5-8 13-8 13z M9 9a3 3 0 1 0 6 0a3 3 0 1 0-6 0",
+    services:"M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+    arrow:"M9 5l7 7-7 7", back:"M15 5l-7 7 7 7",
+    price:"M18 5a8 8 0 1 0 0 14 M3 10h11 M3 14h10",
+    time:"M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18 M12 7v5l3 2",
+    info:"M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18 M12 11v5 M12 8v.2",
+    calendar:"M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4",
+    parking:"M4 3h16v18H4z M10 17V7h3a3 3 0 0 1 0 6h-3",
+    phone:"M4 3h4l2 5-2 2a14 14 0 0 0 6 6l2-2 5 2v4q-1 2-5 1A20 20 0 0 1 3 8q-1-4 1-5z",
+    link:"M14 4h6v6 M12 12l8-8 M18 14v6H4V6h6",
+    more:"M4 7h16 M4 12h16 M4 17h16",
+};
+const icon=k=>`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[k]||glyphs.info}"/></svg>`;
+function kindIcon(type){
+    const pic=pictos[type];
+    return pic?`<span class="kind-icon" style="background:${pic[0]}"><svg viewBox="0 0 128 128" fill="white" aria-hidden="true"><path fill-rule="evenodd" d="${pic[1]}"/></svg></span>`:`<span class="kind-icon">${icon("vsf")}</span>`;
+}
+const translate={yes:"Oui",no:"Non",unknown:"Inconnu",paid:"Payant",free:"Gratuit",included:"Inclus",public:"Public",customers:"Réservé aux clients"};
+function display(v){
+    if(v==null||v===""||Array.isArray(v)&&!v.length)return "";
+    if(Array.isArray(v))return v.join(" · ");
+    if(typeof v==="boolean")return v?"Oui":"Non";
+    if(String(v)==="24/7")return "24 h/24 · 7 j/7";
+    return Object.hasOwn(translate,v)?translate[v]:String(v).replace(/^(\d+) days?$/,"$1 j").replace(/^(\d+) hours?$/,"$1 h");
+}
+const coords=p=>p?.lat!=null&&p?.lon!=null?Number(p.lat).toFixed(5)+", "+Number(p.lon).toFixed(5):"";
+const address=t=>[t["addr:street"],t["addr:postcode"],t["addr:city"]||t.city].filter(Boolean).join(" · ");
+const missing='<span class="blank">Non renseigné</span>';
+const absent='<span class="no-data" title="Aucune information relevée dans cette source">—</span>';
+const unread='<span class="blank">Non lu</span>';
+const alias={
+    "Tarif de nuit":"charge","Nuitée":"charge","Stationnement gratuit":"pricing","Capacité totale":"capacity",
+    "Places camping-cars":"motorhomes","Séjour maximal":"maxstay","Durée de stationnement":"maxstay",
+    "Ouverture 24 h/24":"hours","Dates d’ouverture":"seasonal","Ouverture annuelle":"seasonal",
+    "Site web":"website","Téléphone":"phone","Adresse":"address","Disponibilité · Eau":"water",
+    "Disponibilité · Électricité":"electricity","Eau":"water","Électricité":"electricity","Vidange":"dump",
+    "Douche":"shower","Toilettes":"toilets","Poubelle":"trash","Table de pique-nique":"picnic",
+    "Longueur maximale":"length","Réservation":"reservation","Potabilité":"potable",
+    "Électricité · prix":"charge","Électricité · prises":"sockets","Vidange · nature":"dumpType",
+};
+const osmFields={charge:"charge",pricing:"fee",hours:"opening_hours",maxstay:"maxstay",height:"maxheight",seasonal:"seasonal",
+    name:"name",description:"description",capacity:"capacity",website:"website",phone:"phone",access:"access",
+    water:"drinking_water",electricity:"power_supply",dump:"sanitary_dump_station",shower:"shower",toilets:"toilets",
+    trash:"waste_basket",picnic:"picnic_table",reservation:"reservation",length:"maxlength",width:"maxwidth",weight:"maxweight",
+    surface:"surface",overnight:"motorhome:overnight",shade:"shade",barrier:"barrier",wheelchair:"wheelchair",covered:"covered",
+    hot:"hot_water",tables:"table_count",waste:"waste",grey:"sanitary_dump_station:grey_water",
+    chemical:"sanitary_dump_station:chemical_toilet",surcharge:"power_supply:fee",conditional:"charge:conditional",output:"power_supply:output"};
+const serviceFields={water:[["potable","Potabilité"],["hot","Eau chaude"]],
+    shower:[["hot","Eau chaude"]],electricity:[["surcharge","Facturation séparée"],["output","Puissance"]],
+    dump:[["grey","Eaux grises"],["chemical","Cassettes chimiques"]],
+    picnic_table:[["tables","Nombre de tables"],["covered","Abri"],["shade","Ombrage"]],trash:[["waste","Déchets acceptés"]]};
+const equipment={water:"Eau",electricity:"Électricité",dump:"Vidange",toilets:"Toilettes",shower:"Douche",trash:"Poubelles",picnic:"Table de pique-nique"};
+const richKeys=new Set(["created","locale","origin","originId","score","adminScore","creator","editor","paidFlag","restrictedFlag","proximity","subtype"]);
+function rowsFor(service, facts, p, draft){
+    const rows=[];
+    function add(section,fields){
+        for(const [key,label,picto] of fields)rows.push({key,label,picto,section,facts:[]});
+    }
+    if(draft)add("Service proposé",[["proposal","Type de service","services"]]);
+    add("Informations pratiques",[
+        ["charge","Tarif","price"],["pricing","Tarification","price"],["capacity","Capacité","parking"],
+        ["hours","Horaires","time"],["maxstay","Durée maximale","time"],["seasonal","Saison d’ouverture","calendar"],
+        ...(service?[["access","Accès"],["owner","Spot de rattachement","vsf"],["subtype","Sous-type"]]:
+        [["height","Hauteur maximale"],["motorhomes","Places camping-cars","parking"],["overnight","Stationnement de nuit"]]),
+        ["conditional","Tarif conditionnel","price"]]);
+    add(service?"Caractéristiques du service":"Équipements et accès",[
+        ...(service?serviceFields[p.type]||[]:Object.entries(equipment).map(([k,v])=>[k,v,"services"])),
+        ...(service&&p.type==="electricity"?[["sockets","Nombre de prises"]]:[]),
+        ...(service&&p.type==="dump"?[["dumpType","Type de vidange"]]:[]),
+        ["wheelchair","Accessibilité PMR"],...(!service?[["reservation","Réservation"],["surface","Revêtement"],["barrier","Barrière"],
+        ["length","Longueur maximale"],["width","Largeur maximale"],["weight","Poids maximal"],["shade","Ombrage"]]:[])]);
+    add("À propos du lieu",[["description","Description","docs"],["name","Nom","vsf"],["category","Catégorie","services"],
+        ["address","Adresse","vsf"],["gps","Coordonnées GPS","map"],["phone","Téléphone","phone"],["website","Site web","link"]]);
+    // Never map an observation about another equipment type to a service field.
+    facts.forEach((f,n)=>{
+        const indirect=service&&f.indirect?.includes(p.id);
+        const tariff=service&&["Électricité · prix","Tarif électricité","Tarif vidange"].includes(f.champ);
+        const key=indirect?null:draft&&f.tag==="service"?"proposal":tariff?"charge":alias[f.champ];
+        let row=rows.find(r=>r.key===key);
+        if(!row){
+            const extraKey="extra:"+f.champ;
+            row=rows.find(r=>r.key===extraKey);
+            if(!row){
+                add("Autres observations",[[extraKey,f.champ,"docs"]]);
+                row=rows.at(-1);
+            }
+        }
+        row.facts.push(n);
+    });
+    if(p?.id)add("Données de la copie VSF",[
+        ["id","Identifiant"],["locale","Langue du contenu"],["origin","Origine"],["originId","Identifiant source"],
+        ["score","Score de confiance"],...(!service?[["adminScore","Score administrateur"]]:[["restrictedFlag","Accès restreint · historique"],["proximity","Clés de proximité"]]),
+        ["paidFlag","Payant · historique"],["created","Création","calendar"],["updated","Mise à jour","calendar"],
+        ["creator","Créé par"],["editor","Modifié par"],["raw","Données d’origine"]]);
+    return rows;
+}
+function currentValue(p,key,hasDetails,link){
+    if(!p)return '<span class="blank">À préciser</span>';
+    if(!hasDetails&&richKeys.has(key))return unread;
+    const t=p.extra||{};
+    if(key==="raw")return hasDetails?tagList(t,"Attributs sélectionnés"):unread;
+    if(key==="website"&&p.website)return link(p.website);
+    if(key==="gps")return coords(p)||missing;
+    if(key==="category")return esc(p.type);
+    if(key==="owner"&&p.owner)return "#"+p.owner;
+    if(key==="created"||key==="updated")return p[key]?date(p[key]):missing;
+    if(["creator","editor"].includes(key))return p[key]?"Compte masqué":missing;
+    if(key==="originId"&&p.originId==="masked")return "Identifiant masqué";
+    if(key==="height"&&p.height!=null)return esc(p.height)+" m";
+    if(key==="height"&&t.maxheight)return missing+`<small>Import · ${esc(t.maxheight)}</small>`;
+    if(key==="phone"||key==="motorhomes"||key.startsWith("extra:"))return '<span class="blank">Sans champ dédié</span>';
+    if(key==="address")return hasDetails?esc(address(t))||missing:unread;
+    const rawKey=key==="potable"?"drinking_water":osmFields[key];
+    const rawOnly=["potable","dump","shower","toilets","trash","picnic","wheelchair","reservation","length","width","weight",
+        "surface","shade","barrier","overnight","hot","tables","covered","waste","grey","chemical","surcharge","conditional","output"];
+    if(rawOnly.includes(key)&&!hasDetails)return unread;
+    const value=rawOnly.includes(key)?t[rawKey]:p[key];
+    return esc(display(value))||missing;
+}
+function tagList(values,label){
+    const items=Object.entries(values);
+    return `<details><summary>${label} · ${items.length}</summary>${items.map(([k,v])=>`<p><b>${esc(k)}</b> · ${esc(v)}</p>`).join("")}</details>`;
+}
+function osmValue(obj,row,p,link){
+    const t=obj.tags,k=row.key;
+    if(k==="raw")return tagList(t,"Tous les tags");
+    if(k==="gps")return coords(obj)||absent;
+    if(k==="address")return esc(address(t))||absent;
+    if(k==="originId")return esc(obj.key);
+    if(k==="category")return esc(obj.category);
+    if(k==="updated")return obj.ts?date(obj.ts):absent;
+    if(k==="website"&&t.website)return link(t.website);
+    const key=k==="potable"?"drinking_water":osmFields[k];
+    if(!key)return absent;
+    let value=t[key];
+    if(key==="phone")value??=t["contact:phone"];
+    const change=obj.vsf.find(v=>v.kind===p?.kind&&v.id===p?.id)?.changes?.[key];
+    if(value==null&&!change)return absent;
+    const text=k==="pricing"&&["yes","no"].includes(value)?(value==="yes"?"Payant":"Gratuit"):display(value);
+    return `${esc(text)||absent}${change?`<small class="delta">Écart de tag · avant ${esc(change[0])}</small>`:""}`;
+}
+function osmDelta(obj,row,p){
+    const changes=obj.vsf.find(v=>v.kind===p?.kind&&v.id===p?.id)?.changes||{};
+    const attr=row.key==="potable"?"drinking_water":osmFields[row.key];
+    if(row.key==="raw")return Object.keys(changes).some(k=>!Object.values(osmFields).includes(k));
+    return !!attr&&Object.hasOwn(changes,attr);
+}
+function sourceGroups(docs){
+    const map=new Map();
+    for(const d of docs){
+        const domain=host(d.url);
+        const key=domain==="Source non identifiée"?d.id:domain;
+        if(!map.has(key))map.set(key,{domain,docs:[]});
+        map.get(key).docs.push(d);
+    }
+    return [...map.values()];
+}
+// La matrice ne défile qu’horizontalement. Les titres suivent le défilement de la page.
+function followPage(){
+    $("backtop").hidden=window.scrollY<350;
+    const table=document.querySelector(".matrix table");
+    if(!table)return;
+    const rect=table.getBoundingClientRect(),head=table.tHead;
+    const barHeight=$("source-scroll").offsetHeight;
+    const offset=Math.max(0,Math.min(barHeight-rect.top,rect.height-head.offsetHeight));
+    head.style.transform="translateY("+offset+"px)";
+}
+window.addEventListener("scroll",followPage,{passive:true});
+window.addEventListener("resize",followPage);
+export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof}){
+    const panel=$("detail"),i=g.info,p=item.point,service=item.kind==="service";
+    const draft=service&&item.action==="new",selection=service?p?.id||0:0;
+    const facts=item.facts;
+    const rows=rowsFor(service,facts,p||{type:item.serviceType},draft);
+    let osm=null,error=false,onlyChanges=false;
+    const allDocs=draft?g.docs.filter(d=>facts.some(f=>f.document===d.id)):g.docs;
+    const groups=sourceGroups(allDocs);
+    const origin=g.spot?(g.strong?"Spot #":"Spot possible #")+g.spot.id:g.tags.spot?"Spot candidat":"Lieu à qualifier";
+    const state=draft?"Rattachement proposé · "+origin:service?(p.linked?"Service rattaché":"Service voisin"):
+        g.strong?"Correspondance forte":item.action==="new"?"Nouveau spot possible":i.categorie;
+    const tags={};
+    const classification=f=>service&&f.indirect?.includes(p?.id)?"indirect":f.tag;
+    facts.forEach(f=>{const key=classification(f);tags[key]=(tags[key]||0)+1;});
+    const label=k=>k==="indirect"?"Indice indirect":labels[k]||k;
+    const ordered=["correct","enrich","conflict","restrict","service","delete","history","review","confirm","near","indirect"];
+    const kind=draft?"Nouveau service":item.action==="unassigned"?"À qualifier":
+        p?.type==="Parking CC"?"Aire camping-car":types[p?.type]||p?.type||"Lieu candidat";
+    const sourceTitle=p?pointTitle(p):esc((draft?types[item.serviceType]+" · ":"")+i.nom);
+    panel.innerHTML=`
+    <div class="profile">
+      <div class="profile-top">
+        ${kindIcon(item.serviceType||p?.type)}
+        <div class="identity">
+          <div class="eyebrow">${esc(kind)} ${p?"· #"+p.id:""} <span>· ${esc(i.commune)} · G${i.groupe}</span></div>
+          <h2>${sourceTitle}</h2>
+          <div class="facts-line">
+            ${p?`<span class="terms">${esc(price(p)||"Tarif non renseigné")}</span>`:""}
+            <button data-panel="context" class="quality">${esc(state)} ${icon("info")}</button>
+            ${p?`<span>${p.distance} m de la source</span>`:""}
+          </div>
+        </div>
+        <div class="profile-actions">
+          <button data-panel="sources">${icon("docs")} Pages · ${allDocs.length}</button>
+          <button id="copy" aria-label="Copier le lien" title="Copier le lien">${icon("share")}</button>
+        </div>
+      </div>
+      <div class="overview">
+        ${service?'<button data-service="0">'+icon("back")+' '+esc(origin)+'</button>':""}
+        ${ordered.filter(k=>tags[k]).map(k=>`<button class="tag ${k}" data-jump="${k}" title="Atteindre la prochaine observation de ce type">${label(k)} · ${tags[k]}</button>`).join("")}
+        ${g.events.length?`<button data-panel="context" class="tag history">Registre · ${g.events.length}</button>`:""}
+        ${!facts.length?'<span class="muted">Aucune observation directement associée</span>':""}
+      </div>
+      ${item.related?.length?`<div class="new-services related"><strong>Observations sur des services existants</strong>
+        ${item.related.map(c=>`<button data-service="${c.point.id}">${esc(types[c.serviceType])} #${c.point.id} →</button>`).join("")}</div>`:""}
+    </div>
+    <div id="area"></div>
+    <div class="matrix-tools">
+        <div class="segment"><button data-mode="all" aria-pressed="true">Tous les champs</button><button data-mode="changes" aria-pressed="false">À examiner</button></div>
+        <div class="slide" hidden><button data-slide="-1" aria-label="Colonne précédente">${icon("back")}</button><button data-slide="1" aria-label="Colonne suivante">${icon("arrow")}</button></div>
+    </div>
+    <div id="source-scroll" tabindex="0" aria-label="Faire défiler les colonnes des sources" hidden><div></div></div>
+    <div class="matrix" tabindex="0" aria-label="Champs VSF comparés aux sources"></div>`;
+    showArea($("area"),item,pointTitle);
+    const matrix=panel.querySelector(".matrix");
+    const bar=$("source-scroll");
+    const modal=$("inspect");
+    function dialog(title,content){
+        $("inspect-title").textContent=title;
+        $("inspect-body").innerHTML=content;
+        if(!modal.open)modal.showModal();
+        modal.scrollTop=0;
+        $("inspect-body").onclick=null;
+    }
+    function documents(docs){
+        return docs.map(d=>`<section class="source-card"><b>Document ${d.id} · ${esc(d.lang?.toUpperCase())} · ${date(d.date)}</b>
+            <p>${link(d.url)} · ${coords(d)}</p><p>${esc(d.extrait)}</p>
+            <div class="sources"><button data-page="${d.id}">Texte intégral</button><a href="/api/documents/${d.id}/raw" download>Archive ↓</a></div></section>`).join("");
+    }
+    function info(which){
+        if(which==="context"){
+            dialog("Rapprochement · G"+i.groupe,`<h3>${esc(i.nom)}</h3><p>${esc(i.commune)} · ${coords({lat:i.latitude,lon:i.longitude})}</p><p>${link(i.source)}</p>
+            <p>${esc(i.decision)}</p>
+            <p>Les distances sont mesurées depuis les pages du dossier. Les libellés de changement sont des propositions à vérifier.</p>
+            ${service?"<p>Le voisinage ne prouve pas l’appartenance au spot. Les indices indirects décrivent un autre type d’équipement.</p>":""}
+            ${g.events.map(e=>`<p class="historyNote">Service #${esc(e.ancien_service)} ${e.conserve?"fusionné avec #"+esc(e.conserve):"retiré sans cible"} dans le voisinage du dossier.</p>`).join("")}
+            ${g.facts.filter(f=>f.tag==="history").map(f=>proof(f,false,0)).join("")}
+            <h3>Autres spots dans les 2 km · ${g.neighbors.length}</h3>
+            ${g.neighbors.map(s=>`<p>#${s.id} · ${esc(s.name||s.type)} · ${s.distance} m</p>`).join("")}`);
+        }else if(which==="sources"){
+            dialog("Sources du dossier",`<p>Les pages d’un même domaine sont regroupées par défaut. Les traductions peuvent reprendre la même information.</p>${documents(allDocs)}`);
+        }
+    }
+    function osmInfo(obj){
+        const ref=obj.vsf.find(v=>v.kind===p?.kind&&v.id===p?.id);
+        dialog("OpenStreetMap · "+obj.key,`<p>${link("https://www.openstreetmap.org/"+obj.key.replace(":","/"),obj.key)} · version ${obj.version} · ${date(osm.date)}</p>
+            ${obj.reasons.map(txt=>"<p>"+esc(txt)+"</p>").join("")}
+            ${Object.entries(ref?.changes||{}).map(([field,[before,after]])=>`<p class="delta">${esc(field)} · ${esc(before)} → ${esc(after)}</p>`).join("")}
+            <p>Les valeurs VSF et OSM peuvent avoir la même origine. Le tarif du site ne détermine pas celui des services.</p>
+            ${tagList(obj.tags,"Tous les tags")}<p>© Contributeurs OpenStreetMap · ODbL</p>`);
+    }
+    function factCell(f,n){
+        const tag=classification(f);
+        const d=allDocs.find(doc=>doc.id===f.document);
+        return `<button class="match ${tag}" data-fact="${n}" title="Voir la preuve du document ${f.document}">
+            <span class="signal">${esc(label(tag))}<small>${esc(d?.lang?.toUpperCase())} · ${f.document} ${icon("arrow")}</small></span>
+            <strong>${esc(f.documentaire)}</strong></button>`;
+    }
+    function render(){
+        const left=matrix.scrollLeft;
+        const objects=osm?.items||[];
+        const num=1+groups.length+Math.max(1,objects.length);
+        const filtered=rows.filter(row=>!onlyChanges||row.facts.some(n=>facts[n].tag!=="confirm"||classification(facts[n])==="indirect")||
+            objects.some(o=>osmDelta(o,row,p)));
+        const docHeaders=groups.map((s,idx)=>`<th scope="col" class="web"><button data-doc="${idx}">
+            ${icon("docs")}<span>${esc(s.domain)}
+            <small>${s.docs.length>1?s.docs.length+" pages · ":""}${esc(s.docs.map(d=>d.lang?.toUpperCase()).join(" / "))} · ${date(s.docs[0].date)}</small></span></button></th>`).join("");
+        const osmHeaders=objects.map((o,idx)=>`<th scope="col" class="osmh"><button data-osm="${idx}">${icon("map")}<span>OpenStreetMap
+            <small>${o.mode==="indice"?"Mention sur site · ":o.mode==="ancien"?"Ancienne fonction · ":""}${esc(o.key)} · v${o.version}</small></span></button></th>`).join("")||
+            `<th scope="col" class="osmh"><div>${icon("map")}<span>OpenStreetMap<small>${error?"Source indisponible":osm?"Aucun lien direct":"Lecture en cours…"}</small></span></div></th>`;
+        let section="";
+        const body=filtered.map(row=>{
+            const heading=row.section!==section?`<tr class="category"><th scope="rowgroup" colspan="${num}"><span>${row.section}</span></th></tr>`:"";
+            section=row.section;
+            const sourceCells=groups.map(group=>{
+                const matches=row.facts.filter(n=>group.docs.some(d=>d.id===facts[n].document));
+                let text=matches.map(n=>factCell(facts[n],n)).join("");
+                if(!text&&row.key==="gps"&&!service){
+                    const positions=[...new Set(group.docs.map(coords).filter(Boolean))];
+                    text=positions.map(esc).join("<br>");
+                }
+                return `<td class="document-cell">${text||absent}</td>`;
+            }).join("");
+            const oCells=objects.map((o,idx)=>`<td class="osm-cell${osmDelta(o,row,p)?" changed":""}">${osmValue(o,row,p,link)}${osmDelta(o,row,p)?`<button data-osm="${idx}">Voir l’écart →</button>`:""}</td>`).join("")||`<td>${absent}</td>`;
+            return heading+`<tr data-field="${esc(row.key)}"><th scope="row"><div class="field-name">${icon(row.picto)} ${esc(row.label)}</div>
+                <div class="field-value">${row.key==="proposal"?esc(types[item.serviceType]):currentValue(p,row.key,meta.detail_version,link)}</div></th>${sourceCells}${oCells}</tr>`;
+        }).join("");
+        const heading=p?"Fiche VSF":item.action==="new"?"Fiche proposée":"Sans fiche VSF";
+        const subtitle=p?"Copie Docker · "+date(meta.date):item.action==="new"?"Création à vérifier":"Rattachement à vérifier";
+        matrix.innerHTML=`<table style="--cols:${num}" aria-label="Fiche et sources">
+            <thead><tr><th scope="col" class="baseline"><div>${icon("vsf")}<span>${heading}<small>${subtitle}</small></span></div></th>${docHeaders}${osmHeaders}</tr></thead>
+            <tbody>${body||`<tr><td colspan="${num}" class="empty">Aucun champ à examiner. Choisissez « Tous les champs » pour voir la fiche complète.</td></tr>`}</tbody></table>
+            <div class="footnote"><p>— Aucune valeur relevée dans cette source. Les éléments du site ne s’appliquent pas nécessairement à chacun de ses services.</p>
+            ${osm?.nearby?.length&&!objects.length?`<p>Voisins OSM à vérifier · ${osm.nearby.map(o=>link("https://www.openstreetmap.org/"+o.key.replace(":","/"),o.name||o.key)+" · "+o.distance+" m").join(" / ")}</p>`:""}
+            <p>© Contributeurs OpenStreetMap · ODbL · ${osm?date(osm.date):"Extrait Bretagne"}</p></div>`;
+        matrix.scrollLeft=left;
+        updateArrows();
+        followPage();
+    }
+    function updateArrows(){
+        const slide=panel.querySelector(".slide");
+        if(!slide)return;
+        const max=matrix.scrollWidth-matrix.clientWidth;
+        slide.hidden=max<2;
+        bar.hidden=max<2;
+        bar.firstElementChild.style.width=matrix.scrollWidth+"px";
+        if(bar.scrollLeft!==matrix.scrollLeft)bar.scrollLeft=matrix.scrollLeft;
+        slide.firstElementChild.disabled=matrix.scrollLeft<2;
+        slide.lastElementChild.disabled=matrix.scrollLeft>=max-2;
+    }
+    matrix.onscroll=updateArrows;
+    bar.onscroll=()=>{if(!bar.hidden&&bar.offsetWidth)matrix.scrollLeft=bar.scrollLeft;};
+    const observer=new ResizeObserver(()=>{
+        if(!matrix.isConnected)return observer.disconnect();
+        updateArrows();
+        followPage();
+    });
+    observer.observe(matrix);
+    function navigate(el){
+        if(!el)return;
+        const bounds=matrix.getBoundingClientRect();
+        const wanted=el.getBoundingClientRect();
+        window.scrollBy(0,wanted.top-bar.offsetHeight-matrix.querySelector("thead").offsetHeight-5);
+        if(el.matches(".match")){
+            matrix.scrollLeft+=wanted.left-bounds.left-matrix.querySelector(".baseline").offsetWidth-8;
+            el.focus({preventScroll:true});
+        }else matrix.scrollLeft=0;
+    }
+    function mode(changes){
+        onlyChanges=changes;
+        panel.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.mode==="changes")===changes)));
+        render();
+    }
+    const jumps={};
+    panel.querySelector(".profile").onclick=async e=>{
+        const jump=e.target.closest("[data-jump]")?.dataset.jump;
+        if(jump){
+            if(onlyChanges)mode(false);
+            const matches=matrix.querySelectorAll(".match."+jump);
+            jumps[jump]=((jumps[jump]??-1)+1)%matches.length;
+            navigate(matches[jumps[jump]]);
+        }
+        const trigger=e.target.closest("[data-panel]");
+        if(trigger)info(trigger.dataset.panel);
+        if(e.target.closest("#copy")){
+            const button=$("copy");
+            try{await navigator.clipboard.writeText(location.href);button.textContent="Lien copié";}
+            catch{button.textContent="Copier l’adresse";}
+            setTimeout(()=>button.innerHTML=icon("share"),1600);
+        }
+    };
+    panel.querySelector(".matrix-tools").onclick=e=>{
+        const modeButton=e.target.closest("[data-mode]");
+        if(modeButton)mode(modeButton.dataset.mode==="changes");
+        const slide=e.target.closest("[data-slide]");
+        if(slide)matrix.scrollBy({left:Number(slide.dataset.slide)*matrix.querySelector("thead th:nth-child(2)").offsetWidth});
+    };
+    matrix.onclick=e=>{
+        const b=e.target.closest("button");if(!b)return;
+        if(b.dataset.fact!=null){
+            const f=facts[+b.dataset.fact];
+            dialog("Preuve · document "+f.document,proof(f,true,selection));
+        }
+        if(b.dataset.doc!=null)dialog(groups[+b.dataset.doc].domain,documents(groups[+b.dataset.doc].docs));
+        if(b.dataset.osm!=null)osmInfo(osm.items[+b.dataset.osm]);
+    };
+    render();
+    const query=new URLSearchParams({kind:item.kind,target:p?.id||0});
+    fetch("/api/osm/bretagne/dossier/"+i.groupe+"?"+query,{cache:"no-store"})
+        .then(r=>{if(!r.ok)throw Error();return r.json();})
+        .then(data=>{osm=data;},()=>{error=true;})
+        .then(()=>{if(matrix.isConnected)render();});
+}

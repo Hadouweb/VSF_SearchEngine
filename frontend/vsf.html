@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explorateur VSF · VanSpot Finder</title>
+<link rel="stylesheet" href="/static/vsf.css">
+<link rel="stylesheet" href="/static/explorer.css">
+<script defer src="/static/navigation.js"></script>
+</head>
+<body class="explorer">
+<header class="vsf-nav"></header>
+
+<main>
+    <a class="open-map" href="/vsf/carte"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg>Carte</a>
+    <h1>Explorateur VSF</h1>
+    <p id="snapshot">Lecture de l’export local…</p>
+    <section id="overview" aria-label="Découvertes à examiner">
+        <div id="review-overview">Lecture des dossiers…</div>
+        <div id="osm-overview">Lecture de l’index OSM…</div>
+    </section>
+    <details id="sources"><summary>Sources et dates des copies</summary>
+        <p id="stats"></p><p id="review-date"></p><p id="osm-date"></p>
+        <p>Les données VSF sont des copies locales. Recharger la page relit ces copies. Les propositions restent à valider.</p>
+    </details>
+
+    <section class="panel">
+        <h2>Recherche</h2>
+
+        <form id="filters">
+            <input type="search" id="query" aria-label="Recherche globale" placeholder="Nom, commune, spot 149784, service 82940…">
+
+            <select id="kind" aria-label="Type de lieu">
+                <option value="all">Tous les lieux</option>
+                <option value="spot">Spots</option>
+                <option value="service">Services</option>
+            </select>
+
+            <select id="scope" aria-label="Périmètre VSF">
+                <option value="auto">VSF · Automatique</option>
+                <option value="matched">Avec documents historiques</option>
+                <option value="zone">Zone du benchmark</option>
+                <option value="all">Base VSF complète</option>
+            </select>
+
+            <select id="confidence" aria-label="Confiance documentaire">
+                <option value="medium">Fortes et moyennes</option>
+                <option value="high">Fortes uniquement</option>
+                <option value="all">Tous les niveaux</option>
+            </select>
+
+            <select id="sort" aria-label="Tri des lieux">
+                <option value="quality">Qualité documentaire</option>
+                <option value="documents">Nombre de documents</option>
+                <option value="name">Nom</option>
+            </select>
+
+            <button type="submit">Rechercher</button>
+        </form>
+
+        <div id="cross-results" aria-live="polite" hidden></div>
+        <p id="status" role="status"></p>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Spot ou service VSF</th>
+                        <th>Catégorie</th>
+                        <th>Docs historiques</th>
+                        <th>Fortes</th>
+                        <th>Moyennes</th>
+                        <th>Faibles</th>
+                        <th>Score max.</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="rows"></tbody>
+            </table>
+        </div>
+
+        <div class="pagination">
+            <button id="prev">Précédent</button>
+            <span id="page"></span>
+            <button id="next">Suivant</button>
+        </div>
+    </section>
+</main>
+
+<dialog id="detail">
+    <div class="dialog-header">
+        <h2 id="place-title">Fiche du lieu</h2>
+        <button id="close-detail">Fermer</button>
+    </div>
+    <div id="detail-content"></div>
+</dialog>
+
+<dialog id="document">
+    <div class="dialog-header">
+        <h2>Document source</h2>
+        <button id="close-document">Fermer</button>
+    </div>
+    <div id="document-content"></div>
+</dialog>
+
+<script type="module" src="/static/vsf.js"></script>
+</body>
+</html>

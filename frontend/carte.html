@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carte · Explorateur VSF</title>
+<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/static/explorer.css">
+<link rel="stylesheet" href="/static/carte.css">
+<script defer src="/static/navigation.js"></script>
+<script defer src="/static/vendor/leaflet/leaflet.js"></script>
+<script type="module" src="/static/carte.js"></script>
+</head>
+<body>
+<header class="vsf-nav"></header>
+<main>
+    <div class="topline">
+        <h1>Carte des lieux</h1>
+        <div class="views">
+            <button id="region">Bretagne</button>
+            <button id="area">Côte nord</button>
+            <button id="example">Pors Mabo</button>
+        </div>
+    </div>
+    <div class="workspace">
+        <aside>
+            <form id="locate" role="search">
+                <input type="search" id="term" placeholder="Nom, commune, ID, G191…" maxlength="100" aria-label="Localiser sur la carte" required>
+                <button aria-label="Localiser"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg></button>
+            </form>
+            <div id="found" hidden></div>
+            <details id="settings" open>
+                <summary>Couches <span>Dans la zone</span></summary>
+                <div id="layers"></div>
+                <div class="controls">
+                    <label>OpenStreetMap
+                        <select id="status">
+                            <option value="">Tous les objets</option>
+                            <option value="changed">Écarts de tags</option>
+                            <option value="candidate">Candidats</option>
+                            <option value="schema">Schémas à vérifier</option>
+                            <option value="restricted">Restrictions</option>
+                            <option value="near">Doublons possibles</option>
+                            <option value="hint">Indices</option>
+                        </select>
+                    </label>
+                    <label>Découvertes
+                        <select id="tag">
+                            <option value="">Tous les dossiers</option>
+                            <option value="correct">Corrections</option>
+                            <option value="enrich">Enrichissements</option>
+                            <option value="conflict">Contradictions</option>
+                            <option value="spot">Nouveaux spots</option>
+                            <option value="service">Nouveaux services</option>
+                            <option value="restrict">Restrictions</option>
+                            <option value="history">Retraits et fusions</option>
+                            <option value="confirm">Confirmations</option>
+                            <option value="review">À vérifier</option>
+                        </select>
+                    </label>
+                </div>
+            </details>
+            <section id="selection" aria-live="polite"></section>
+        </aside>
+        <div class="frame">
+            <div id="map" aria-label="Carte interactive des spots, services et découvertes"></div>
+            <div id="state" role="status">Lecture des copies locales…</div>
+        </div>
+    </div>
+    <footer><span id="dates"></span> · Les pointillés indiquent une référence VSF commune. La proximité seule ne prouve pas l’identité.</footer>
+</main>
+</body>
+</html>

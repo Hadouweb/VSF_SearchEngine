@@ -1,0 +1,1321 @@
+{
+  "parking": {
+    "fr": [
+      "parking",
+      "stationnement",
+      "parc de stationnement"
+    ],
+    "en": [
+      "parking",
+      "car park",
+      "parking area"
+    ],
+    "de": [
+      "parkplatz",
+      "parkflache",
+      "parkmoglichkeit"
+    ],
+    "es": [
+      "aparcamiento",
+      "estacionamiento"
+    ],
+    "it": [
+      "parcheggio",
+      "sosta"
+    ]
+  },
+  "motorhome_parking": {
+    "fr": [
+      "parking camping-car",
+      "stationnement camping-car",
+      "parking pour camping-cars"
+    ],
+    "en": [
+      "motorhome parking",
+      "campervan parking",
+      "rv parking"
+    ],
+    "de": [
+      "wohnmobilparkplatz",
+      "wohnmobil parkplatz"
+    ],
+    "es": [
+      "aparcamiento de autocaravanas",
+      "parking autocaravanas"
+    ],
+    "it": [
+      "parcheggio camper",
+      "sosta camper"
+    ]
+  },
+  "motorhome_stopover": {
+    "fr": [
+      "aire de camping-car",
+      "aire camping-car",
+      "aire de camping-cars",
+      "aire d'accueil camping-car",
+      "aire d'accueil de camping-cars",
+      "aire de stationnement"
+    ],
+    "en": [
+      "motorhome stopover",
+      "campervan stopover",
+      "motorhome area",
+      "rv stopover"
+    ],
+    "de": [
+      "wohnmobilstellplatz",
+      "wohnmobil stellplatz"
+    ],
+    "es": [
+      "area de autocaravanas",
+      "area camper"
+    ],
+    "it": [
+      "area sosta camper",
+      "area camper"
+    ]
+  },
+  "service_area": {
+    "fr": [
+      "aire de services",
+      "aire de service",
+      "borne de services"
+    ],
+    "en": [
+      "motorhome service area",
+      "rv service area",
+      "service station"
+    ],
+    "de": [
+      "ver- und entsorgungsstation",
+      "servicestation"
+    ],
+    "es": [
+      "area de servicios",
+      "area de servicio"
+    ],
+    "it": [
+      "area servizi camper",
+      "area di servizio"
+    ]
+  },
+  "camping": {
+    "fr": [
+      "camping",
+      "terrain de camping"
+    ],
+    "en": [
+      "campsite",
+      "campground",
+      "camping site"
+    ],
+    "de": [
+      "campingplatz"
+    ],
+    "es": [
+      "camping",
+      "campamento"
+    ],
+    "it": [
+      "campeggio",
+      "camping"
+    ]
+  },
+  "free": {
+    "fr": [
+      "gratuit",
+      "gratuite",
+      "gratuitement",
+      "sans frais",
+      "sans redevance"
+    ],
+    "en": [
+      "free of charge",
+      "free parking",
+      "free access",
+      "no charge"
+    ],
+    "de": [
+      "kostenlos",
+      "gebuhrenfrei",
+      "kostenfrei"
+    ],
+    "es": [
+      "gratuito",
+      "gratuita",
+      "sin coste",
+      "gratis"
+    ],
+    "it": [
+      "gratuito",
+      "gratuita",
+      "gratis",
+      "senza costi"
+    ]
+  },
+  "paid": {
+    "fr": [
+      "payant",
+      "payante",
+      "stationnement payant"
+    ],
+    "en": [
+      "paid parking",
+      "parking fee",
+      "charge applies"
+    ],
+    "de": [
+      "kostenpflichtig",
+      "gebuhrenpflichtig"
+    ],
+    "es": [
+      "de pago",
+      "aparcamiento de pago"
+    ],
+    "it": [
+      "a pagamento",
+      "sosta a pagamento"
+    ]
+  },
+  "price": {
+    "fr": [
+      "tarif",
+      "tarifs",
+      "prix",
+      "cout",
+      "redevance"
+    ],
+    "en": [
+      "price",
+      "prices",
+      "rates",
+      "fee",
+      "fees"
+    ],
+    "de": [
+      "preis",
+      "preise",
+      "tarif",
+      "gebuhr"
+    ],
+    "es": [
+      "precio",
+      "precios",
+      "tarifa",
+      "tarifas"
+    ],
+    "it": [
+      "prezzo",
+      "prezzi",
+      "tariffa",
+      "tariffe"
+    ]
+  },
+  "tourist_tax": {
+    "fr": [
+      "taxe de sejour"
+    ],
+    "en": [
+      "tourist tax",
+      "overnight stay tax",
+      "city tax"
+    ],
+    "de": [
+      "kurtaxe",
+      "tourismusabgabe"
+    ],
+    "es": [
+      "tasa turistica"
+    ],
+    "it": [
+      "tassa di soggiorno"
+    ]
+  },
+  "opening_hours": {
+    "fr": [
+      "horaires",
+      "heures d'ouverture",
+      "ouverture"
+    ],
+    "en": [
+      "opening hours",
+      "opening times",
+      "open from"
+    ],
+    "de": [
+      "offnungszeiten",
+      "geoffnet"
+    ],
+    "es": [
+      "horario",
+      "horarios",
+      "apertura"
+    ],
+    "it": [
+      "orari",
+      "orario di apertura",
+      "apertura"
+    ]
+  },
+  "open_24h": {
+    "fr": [
+      "24/24",
+      "24h/24",
+      "24 heures sur 24",
+      "ouvert 24h"
+    ],
+    "en": [
+      "24/7",
+      "open 24 hours",
+      "24 hours a day"
+    ],
+    "de": [
+      "rund um die uhr",
+      "24 stunden geoffnet"
+    ],
+    "es": [
+      "abierto 24 horas",
+      "24 horas"
+    ],
+    "it": [
+      "aperto 24 ore",
+      "24 ore su 24"
+    ]
+  },
+  "year_round": {
+    "fr": [
+      "toute l'annee",
+      "ouvert toute l'annee"
+    ],
+    "en": [
+      "all year round",
+      "open all year",
+      "year round"
+    ],
+    "de": [
+      "ganzjahrig",
+      "das ganze jahr"
+    ],
+    "es": [
+      "todo el ano",
+      "abierto todo el ano"
+    ],
+    "it": [
+      "tutto l'anno",
+      "aperto tutto l'anno"
+    ]
+  },
+  "seasonal_opening": {
+    "fr": [
+      "ouverture saisonniere",
+      "ouvert en ete",
+      "haute saison",
+      "basse saison"
+    ],
+    "en": [
+      "seasonal opening",
+      "summer season",
+      "open from"
+    ],
+    "de": [
+      "saisonbetrieb",
+      "sommersaison"
+    ],
+    "es": [
+      "apertura estacional",
+      "temporada alta"
+    ],
+    "it": [
+      "apertura stagionale",
+      "alta stagione"
+    ]
+  },
+  "temporary_closure": {
+    "fr": [
+      "fermeture temporaire",
+      "temporairement ferme",
+      "ferme pour travaux"
+    ],
+    "en": [
+      "temporarily closed",
+      "temporary closure"
+    ],
+    "de": [
+      "vorubergehend geschlossen"
+    ],
+    "es": [
+      "cerrado temporalmente"
+    ],
+    "it": [
+      "temporaneamente chiuso"
+    ]
+  },
+  "permanent_closure": {
+    "fr": [
+      "definitivement ferme",
+      "fermeture definitive",
+      "n'existe plus"
+    ],
+    "en": [
+      "permanently closed",
+      "permanent closure"
+    ],
+    "de": [
+      "dauerhaft geschlossen"
+    ],
+    "es": [
+      "cerrado definitivamente"
+    ],
+    "it": [
+      "chiuso definitivamente"
+    ]
+  },
+  "maximum_stay": {
+    "fr": [
+      "duree maximale",
+      "stationnement limite",
+      "duree de stationnement",
+      "maximum de"
+    ],
+    "en": [
+      "maximum stay",
+      "maximum parking duration",
+      "max stay"
+    ],
+    "de": [
+      "maximale aufenthaltsdauer",
+      "hochstdauer"
+    ],
+    "es": [
+      "estancia maxima",
+      "tiempo maximo"
+    ],
+    "it": [
+      "sosta massima",
+      "durata massima"
+    ]
+  },
+  "capacity": {
+    "fr": [
+      "capacite",
+      "emplacements",
+      "nombre de places",
+      "places",
+      "emplacement",
+      "emplacement(s)"
+    ],
+    "en": [
+      "capacity",
+      "pitches",
+      "pitch",
+      "parking spaces",
+      "spaces",
+      "parking pitches"
+    ],
+    "de": [
+      "kapazitat",
+      "stellplatze",
+      "stellplatz",
+      "kapazitaten"
+    ],
+    "es": [
+      "capacidad",
+      "plazas"
+    ],
+    "it": [
+      "capacita",
+      "piazzole",
+      "posti"
+    ]
+  },
+  "municipal_decree": {
+    "fr": [
+      "arrete municipal",
+      "arretes municipaux",
+      "arrete prefectoral",
+      "reglement municipal"
+    ],
+    "en": [
+      "municipal decree",
+      "municipal bylaw",
+      "local ordinance"
+    ],
+    "de": [
+      "gemeindeverordnung",
+      "ortssatzung"
+    ],
+    "es": [
+      "ordenanza municipal",
+      "decreto municipal"
+    ],
+    "it": [
+      "ordinanza comunale",
+      "regolamento comunale"
+    ]
+  },
+  "parking_prohibition": {
+    "fr": [
+      "stationnement interdit",
+      "interdiction de stationner",
+      "interdiction de stationnement",
+      "stationnement est interdit",
+      "stationnement des camping-cars interdit",
+      "interdit de stationner"
+    ],
+    "en": [
+      "no parking",
+      "parking prohibited",
+      "parking forbidden",
+      "parking is prohibited"
+    ],
+    "de": [
+      "parkverbot",
+      "parken verboten",
+      "parken ist verboten"
+    ],
+    "es": [
+      "prohibido estacionar",
+      "prohibido aparcar"
+    ],
+    "it": [
+      "divieto di sosta",
+      "sosta vietata"
+    ]
+  },
+  "overnight_prohibition": {
+    "fr": [
+      "stationnement nocturne interdit",
+      "interdit la nuit",
+      "interdiction de passer la nuit",
+      "interdiction nocturne"
+    ],
+    "en": [
+      "no overnight parking",
+      "overnight parking prohibited",
+      "no overnight stays"
+    ],
+    "de": [
+      "ubernachtungsverbot",
+      "ubernachten verboten"
+    ],
+    "es": [
+      "prohibido pernoctar",
+      "pernocta prohibida"
+    ],
+    "it": [
+      "divieto di sosta notturna",
+      "pernottamento vietato"
+    ]
+  },
+  "camping_prohibition": {
+    "fr": [
+      "camping interdit",
+      "campement interdit",
+      "interdiction de camper"
+    ],
+    "en": [
+      "no camping",
+      "camping prohibited"
+    ],
+    "de": [
+      "camping verboten",
+      "campingverbot"
+    ],
+    "es": [
+      "prohibido acampar"
+    ],
+    "it": [
+      "divieto di campeggio",
+      "campeggio vietato"
+    ]
+  },
+  "exception": {
+    "fr": [
+      "sauf",
+      "a l'exception de",
+      "derogation",
+      "sous reserve"
+    ],
+    "en": [
+      "except",
+      "unless",
+      "exemption"
+    ],
+    "de": [
+      "ausgenommen",
+      "ausnahme"
+    ],
+    "es": [
+      "excepto",
+      "salvo",
+      "excepcion"
+    ],
+    "it": [
+      "eccetto",
+      "salvo",
+      "eccezione"
+    ]
+  },
+  "authorization": {
+    "fr": [
+      "autorise",
+      "autorisee",
+      "autorisation",
+      "permis"
+    ],
+    "en": [
+      "allowed",
+      "permitted",
+      "authorized"
+    ],
+    "de": [
+      "erlaubt",
+      "gestattet"
+    ],
+    "es": [
+      "permitido",
+      "autorizado"
+    ],
+    "it": [
+      "consentito",
+      "autorizzato"
+    ]
+  },
+  "drinking_water": {
+    "fr": [
+      "eau potable",
+      "robinet d'eau potable"
+    ],
+    "en": [
+      "drinking water",
+      "potable water"
+    ],
+    "de": [
+      "trinkwasser"
+    ],
+    "es": [
+      "agua potable"
+    ],
+    "it": [
+      "acqua potabile"
+    ]
+  },
+  "non_drinking_water": {
+    "fr": [
+      "eau non potable",
+      "eau impropre a la consommation"
+    ],
+    "en": [
+      "non-potable water",
+      "not drinking water"
+    ],
+    "de": [
+      "kein trinkwasser"
+    ],
+    "es": [
+      "agua no potable"
+    ],
+    "it": [
+      "acqua non potabile"
+    ]
+  },
+  "water_point": {
+    "fr": [
+      "point d'eau",
+      "borne eau",
+      "borne d'eau",
+      "fontaine",
+      "robinet",
+      "bornes d'eau",
+      "point eau"
+    ],
+    "en": [
+      "water point",
+      "water connecting points",
+      "water tap",
+      "water fountain",
+      "water supply",
+      "water connection"
+    ],
+    "de": [
+      "wasserstelle",
+      "wasseranschluss",
+      "wassersaule",
+      "wasserentnahmestelle",
+      "frischwasseranschluss"
+    ],
+    "es": [
+      "punto de agua",
+      "fuente",
+      "grifo",
+      "toma de agua"
+    ],
+    "it": [
+      "punto acqua",
+      "fontana",
+      "rubinetto",
+      "colonnina acqua"
+    ]
+  },
+  "dump": {
+    "fr": [
+      "vidange",
+      "borne de vidange",
+      "vidange des eaux usees",
+      "evacuation des eaux usees"
+    ],
+    "en": [
+      "dump station",
+      "dump stations",
+      "waste water disposal",
+      "wastewater disposal"
+    ],
+    "de": [
+      "entsorgungsstation",
+      "abwasserentsorgung"
+    ],
+    "es": [
+      "vaciado de aguas",
+      "punto de vaciado"
+    ],
+    "it": [
+      "scarico acque",
+      "pozzetto di scarico"
+    ]
+  },
+  "grey_water_dump": {
+    "fr": [
+      "eaux grises",
+      "vidange eaux grises"
+    ],
+    "en": [
+      "grey water",
+      "gray water"
+    ],
+    "de": [
+      "grauwasser"
+    ],
+    "es": [
+      "aguas grises"
+    ],
+    "it": [
+      "acque grigie"
+    ]
+  },
+  "black_water_dump": {
+    "fr": [
+      "eaux noires",
+      "cassette wc",
+      "vidange cassette",
+      "wc chimiques"
+    ],
+    "en": [
+      "black water",
+      "chemical toilet disposal",
+      "toilet cassette"
+    ],
+    "de": [
+      "schwarzwasser",
+      "chemietoilette"
+    ],
+    "es": [
+      "aguas negras",
+      "wc quimico"
+    ],
+    "it": [
+      "acque nere",
+      "wc chimico"
+    ]
+  },
+  "toilets": {
+    "fr": [
+      "toilettes",
+      "wc",
+      "sanitaires",
+      "toilettes publiques"
+    ],
+    "en": [
+      "toilets",
+      "wc",
+      "public toilets",
+      "restrooms"
+    ],
+    "de": [
+      "toiletten",
+      "wc",
+      "sanitaranlagen"
+    ],
+    "es": [
+      "aseos",
+      "banos",
+      "wc"
+    ],
+    "it": [
+      "servizi igienici",
+      "bagni",
+      "wc"
+    ]
+  },
+  "showers": {
+    "fr": [
+      "douche",
+      "douches"
+    ],
+    "en": [
+      "shower",
+      "showers"
+    ],
+    "de": [
+      "dusche",
+      "duschen"
+    ],
+    "es": [
+      "ducha",
+      "duchas"
+    ],
+    "it": [
+      "doccia",
+      "docce"
+    ]
+  },
+  "electricity": {
+    "fr": [
+      "electricite",
+      "borne electrique",
+      "borne electricite",
+      "prise electrique",
+      "branchement electrique",
+      "bornes electriques",
+      "prises electriques"
+    ],
+    "en": [
+      "electricity",
+      "electric hookup",
+      "electric hook-up",
+      "electricity connecting points",
+      "power supply",
+      "electrical connection"
+    ],
+    "de": [
+      "stromanschluss",
+      "stromversorgung",
+      "stromsaule",
+      "strom",
+      "stromanschlusse"
+    ],
+    "es": [
+      "electricidad",
+      "conexion electrica",
+      "toma electrica"
+    ],
+    "it": [
+      "elettricita",
+      "allaccio elettrico",
+      "colonnina elettrica",
+      "presa elettrica"
+    ]
+  },
+  "trash": {
+    "fr": [
+      "poubelle",
+      "poubelles",
+      "conteneur",
+      "container",
+      "ordures menageres"
+    ],
+    "en": [
+      "waste container",
+      "rubbish bin",
+      "trash bin",
+      "garbage",
+      "waste bins",
+      "rubbish bins"
+    ],
+    "de": [
+      "mullcontainer",
+      "mulleimer",
+      "abfalleimer",
+      "abfallcontainer"
+    ],
+    "es": [
+      "contenedor de basura",
+      "papelera"
+    ],
+    "it": [
+      "cassonetto",
+      "rifiuti",
+      "cestino"
+    ]
+  },
+  "picnic_table": {
+    "fr": [
+      "aire de pique-nique",
+      "table de pique-nique",
+      "pique-nique"
+    ],
+    "en": [
+      "picnic area",
+      "picnic table"
+    ],
+    "de": [
+      "picknickplatz",
+      "picknicktisch",
+      "picknick-platz",
+      "picknick-platze",
+      "picknickplatze"
+    ],
+    "es": [
+      "area de picnic",
+      "mesa de picnic"
+    ],
+    "it": [
+      "area picnic",
+      "tavolo da picnic"
+    ]
+  },
+  "food_shop": {
+    "fr": [
+      "commerce alimentaire",
+      "epicerie",
+      "alimentation"
+    ],
+    "en": [
+      "food shop",
+      "grocery store"
+    ],
+    "de": [
+      "lebensmittelgeschaft"
+    ],
+    "es": [
+      "tienda de alimentacion"
+    ],
+    "it": [
+      "negozio alimentare"
+    ]
+  },
+  "height_limit": {
+    "fr": [
+      "hauteur maximale",
+      "limitation de hauteur",
+      "barre de hauteur",
+      "gabarit limite"
+    ],
+    "en": [
+      "height limit",
+      "maximum height",
+      "height restriction"
+    ],
+    "de": [
+      "hohenbegrenzung",
+      "maximale hohe"
+    ],
+    "es": [
+      "altura maxima",
+      "limite de altura"
+    ],
+    "it": [
+      "altezza massima",
+      "limite di altezza"
+    ]
+  },
+  "barrier": {
+    "fr": [
+      "barriere",
+      "portique",
+      "barriere de hauteur"
+    ],
+    "en": [
+      "barrier",
+      "height barrier"
+    ],
+    "de": [
+      "schranke",
+      "hohenschranke"
+    ],
+    "es": [
+      "barrera",
+      "barrera de altura"
+    ],
+    "it": [
+      "sbarra",
+      "barriera"
+    ]
+  },
+  "protected_area": {
+    "fr": [
+      "natura 2000",
+      "zone protegee",
+      "espace naturel protege",
+      "reserve naturelle"
+    ],
+    "en": [
+      "natura 2000",
+      "protected area",
+      "nature reserve"
+    ],
+    "de": [
+      "naturschutzgebiet",
+      "schutzgebiet"
+    ],
+    "es": [
+      "espacio protegido",
+      "reserva natural"
+    ],
+    "it": [
+      "area protetta",
+      "riserva naturale"
+    ]
+  },
+  "construction": {
+    "fr": [
+      "travaux",
+      "chantier",
+      "en travaux"
+    ],
+    "en": [
+      "roadworks",
+      "construction works",
+      "maintenance works"
+    ],
+    "de": [
+      "bauarbeiten",
+      "baustelle"
+    ],
+    "es": [
+      "obras",
+      "en obras"
+    ],
+    "it": [
+      "lavori in corso",
+      "cantiere"
+    ]
+  },
+  "nearby_places": {
+    "fr": [
+      "a proximite",
+      "aux alentours",
+      "non loin de",
+      "a quelques metres"
+    ],
+    "en": [
+      "nearby",
+      "close to",
+      "within walking distance"
+    ],
+    "de": [
+      "in der nahe",
+      "unweit"
+    ],
+    "es": [
+      "cerca de",
+      "en las proximidades"
+    ],
+    "it": [
+      "nelle vicinanze",
+      "vicino a"
+    ]
+  },
+  "time_restriction": {
+    "fr": [
+      "stationnement reglemente",
+      "stationnement est reglemente",
+      "restriction horaire"
+    ],
+    "en": [
+      "parking restrictions",
+      "time restriction"
+    ],
+    "de": [
+      "parkbeschrankung"
+    ],
+    "es": [
+      "restriccion de estacionamiento"
+    ],
+    "it": [
+      "limitazione della sosta"
+    ]
+  },
+  "overnight_parking": {
+    "fr": [
+      "stationnement nocturne",
+      "passer la nuit"
+    ],
+    "en": [
+      "overnight parking",
+      "overnight stay"
+    ],
+    "de": [
+      "ubernachtung",
+      "nachtparkplatz"
+    ],
+    "es": [
+      "pernocta",
+      "pernoctar"
+    ],
+    "it": [
+      "pernottamento",
+      "sosta notturna"
+    ]
+  },
+  "seasonal_closure": {
+    "fr": [
+      "ferme en hiver",
+      "fermeture hivernale"
+    ],
+    "en": [
+      "closed in winter",
+      "winter closure"
+    ],
+    "de": [
+      "im winter geschlossen"
+    ],
+    "es": [
+      "cerrado en invierno"
+    ],
+    "it": [
+      "chiuso in inverno"
+    ]
+  },
+  "payment_method": {
+    "fr": [
+      "carte bancaire",
+      "especes",
+      "cheques",
+      "paiement par carte"
+    ],
+    "en": [
+      "credit card",
+      "cash payment"
+    ],
+    "de": [
+      "barzahlung",
+      "kartenzahlung"
+    ],
+    "es": [
+      "tarjeta bancaria",
+      "efectivo"
+    ],
+    "it": [
+      "carta di credito",
+      "contanti"
+    ]
+  },
+  "telephone": {
+    "fr": [
+      "telephone",
+      "tel.",
+      "afficher le numero"
+    ],
+    "en": [
+      "telephone",
+      "phone number"
+    ],
+    "de": [
+      "telefon",
+      "nummer anzeigen"
+    ],
+    "es": [
+      "telefono"
+    ],
+    "it": [
+      "telefono"
+    ]
+  },
+  "address": {
+    "fr": [
+      "adresse"
+    ],
+    "en": [
+      "address"
+    ],
+    "de": [
+      "adresse",
+      "anschrift"
+    ],
+    "es": [
+      "direccion"
+    ],
+    "it": [
+      "indirizzo"
+    ]
+  },
+  "beach": {
+    "fr": [
+      "plage",
+      "plages"
+    ],
+    "en": [
+      "beach",
+      "beaches"
+    ],
+    "de": [
+      "strand"
+    ],
+    "es": [
+      "playa"
+    ],
+    "it": [
+      "spiaggia"
+    ]
+  },
+  "river": {
+    "fr": [
+      "riviere",
+      "fleuve"
+    ],
+    "en": [
+      "river"
+    ],
+    "de": [
+      "fluss"
+    ],
+    "es": [
+      "rio"
+    ],
+    "it": [
+      "fiume"
+    ]
+  },
+  "lake": {
+    "fr": [
+      "lac",
+      "etang",
+      "plan d'eau"
+    ],
+    "en": [
+      "lake",
+      "pond"
+    ],
+    "de": [
+      "badesee",
+      "teich"
+    ],
+    "es": [
+      "lago",
+      "laguna"
+    ],
+    "it": [
+      "lago",
+      "stagno"
+    ]
+  },
+  "hiking": {
+    "fr": [
+      "randonnee",
+      "sentier de randonnee"
+    ],
+    "en": [
+      "hiking",
+      "walking trail"
+    ],
+    "de": [
+      "wandern",
+      "wanderweg"
+    ],
+    "es": [
+      "senderismo"
+    ],
+    "it": [
+      "escursionismo"
+    ]
+  },
+  "wifi": {
+    "fr": [
+      "wifi",
+      "wi-fi"
+    ],
+    "en": [
+      "wifi",
+      "wi-fi"
+    ],
+    "de": [
+      "wlan"
+    ],
+    "es": [
+      "wifi"
+    ],
+    "it": [
+      "wifi"
+    ]
+  },
+  "laundry": {
+    "fr": [
+      "laverie",
+      "lave-linge",
+      "seche-linge"
+    ],
+    "en": [
+      "laundry",
+      "washing machine"
+    ],
+    "de": [
+      "waschmaschine",
+      "waschsalon"
+    ],
+    "es": [
+      "lavanderia"
+    ],
+    "it": [
+      "lavanderia"
+    ]
+  },
+  "flooding": {
+    "fr": [
+      "inondation",
+      "zone inondable"
+    ],
+    "en": [
+      "flooding",
+      "flood risk"
+    ],
+    "de": [
+      "hochwasser"
+    ],
+    "es": [
+      "inundacion"
+    ],
+    "it": [
+      "alluvione"
+    ]
+  },
+  "repeal": {
+    "fr": [
+      "abroge",
+      "abrogation"
+    ],
+    "en": [
+      "repealed",
+      "revoked"
+    ],
+    "de": [
+      "aufgehoben"
+    ],
+    "es": [
+      "derogado"
+    ],
+    "it": [
+      "abrogato"
+    ]
+  },
+  "fine": {
+    "fr": [
+      "amende",
+      "contravention",
+      "verbalisation"
+    ],
+    "en": [
+      "parking fine",
+      "penalty"
+    ],
+    "de": [
+      "bussgeld"
+    ],
+    "es": [
+      "multa"
+    ],
+    "it": [
+      "multa"
+    ]
+  }
+}
