@@ -7,7 +7,9 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 from matching import vsf_reader as vsf
 from matching.revue import read_review, discovery_index
-from matching.faits import observations
+from matching.faits import TYPES, observations
+from matching.ia import archived, preview
+from osm_bretagne.routes import dossier as osm_dossier
 
 router = APIRouter()
 
@@ -46,6 +48,37 @@ def local_review():
         return JSONResponse(read_review(), headers={"Cache-Control": "no-store"})
     except FileNotFoundError:
         raise HTTPException(503, "Lecture Docker à préparer avec Revue-VSF.ps1")
+
+
+@router.get("/api/vsf/revue/{gid}/ia")
+def review_ai(gid: int, kind: str = "spot", target: int = 0, category: str = ""):
+    try:
+        group = next(g for g in read_review()["groups"] if g["info"]["groupe"] == gid)
+    except StopIteration:
+        raise HTTPException(404, "Dossier inconnu")
+    except FileNotFoundError:
+        raise HTTPException(503, "Copie locale indisponible")
+    if kind == "spot":
+        point = group["spot"]
+    elif kind == "service":
+        point = next((p for p in group["services"] if p["id"] == target), None)
+        if not target and category not in TYPES.values():
+            raise HTTPException(400, "Type de service manquant ou inconnu")
+    else:
+        raise HTTPException(400, "Type de cible inconnu")
+    if target and (not point or point["id"] != target):
+        raise HTTPException(404, "Cible absente du dossier")
+    objects, warning = [], None
+    if point:
+        try:
+            objects = osm_dossier(gid, kind, point["id"])["items"]
+        except HTTPException as exc:
+            if exc.status_code != 503:
+                raise
+            warning = "Index OSM indisponible pour cet aperçu."
+    current = preview(group, point, kind, category if kind == "service" else "", objects)
+    return JSONResponse({"apercu": current, "historique": list(archived(gid)), "alerte": warning},
+                        headers={"Cache-Control": "no-store"})
 
 
 @router.get("/api/vsf/faits")

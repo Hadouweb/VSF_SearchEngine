@@ -1,4 +1,5 @@
 import {showArea} from "./voisinage.js";
+import {showAI} from "./ia.js";
 import {pictos} from "./pictos.js";
 
 const $=id=>document.getElementById(id);
@@ -211,6 +212,7 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
           </div>
         </div>
         <div class="profile-actions">
+          <button data-panel="ia" aria-haspopup="dialog">${icon("info")} Voir l’envoi IA</button>
           <button data-panel="sources">${icon("docs")} Pages · ${allDocs.length}</button>
           <button id="copy" aria-label="Copier le lien" title="Copier le lien">${icon("share")}</button>
         </div>
@@ -248,7 +250,9 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
             <div class="sources"><button data-page="${d.id}">Texte intégral</button><a href="/api/documents/${d.id}/raw" download>Archive ↓</a></div></section>`).join("");
     }
     function info(which){
-        if(which==="context"){
+        if(which==="ia"){
+            showAI(item);
+        }else if(which==="context"){
             dialog("Rapprochement · G"+i.groupe,`<h3>${esc(i.nom)}</h3><p>${esc(i.commune)} · ${coords({lat:i.latitude,lon:i.longitude})}</p><p>${link(i.source)}</p>
             <p>${esc(i.decision)}</p>
             <p>Les distances sont mesurées depuis les pages du dossier. Les libellés de changement sont des propositions à vérifier.</p>

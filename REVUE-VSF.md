@@ -14,6 +14,8 @@ Le [dictionnaire métier proposé](docs/metier/dictionnaire-vsf-v0.1.json) décr
 
 ## Lecture
 
+Le bouton **Voir l’envoi IA** en haut de chaque fiche ouvre les données, le prompt et le corps JSON de la requête. [Exemple de Pors Mabo](http://127.0.0.1:8017/vsf/revue?groupe=191&cible=spot#ia). La liste des versions distingue les essais reconstitués à partir des entrées locales et l’aperçu non envoyé au format du lot Luna. Un autre équipement du même dossier possède sa propre cible. Les essais historiques peuvent inclure des coordonnées de contact. Le bouton Copier reprend la vue sélectionnée. L’ouverture de cette fenêtre ne contacte aucun modèle.
+
 Choisir une rubrique, puis **Spots** ou **Services**. Les compteurs portent sur les fiches par dossier. Un dossier peut ainsi présenter une modification de spot et plusieurs créations de services.
 
 - **Modifications** regroupe les fiches existantes. Filtrer la liste par enrichissement, correction, contradiction, vérification, restriction ou confirmation. Les autres observations de la fiche restent visibles.

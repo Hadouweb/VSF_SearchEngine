@@ -1,0 +1,102 @@
+import {serviceTypes} from "./propositions.js";
+
+const el=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const json=value=>JSON.stringify(value,null,2);
+const block=text=>`<pre>${esc(text)}</pre>`;
+const labels={name:"Nom",id:"Identifiant",type:"Type",pricing:"Tarification",charge:"Tarif",hours:"Horaires",
+    maxstay:"Durée maximale",seasonal:"Saison",description:"Description",access:"Accès",owner:"Spot hôte",
+    origin:"Origine",originId:"Objet source",distance:"Distance (m)",capacity:"Capacité",extra:"Attributs",kind:"Nature",website:"Site web"};
+function table(obj){
+    return '<dl>'+Object.entries(obj).map(([k,v])=>`<dt>${esc(labels[k]||k)}</dt><dd>${
+        v==null?'<i>Vide (null)</i>':typeof v==="object"?block(json(v)):esc(v)}</dd>`).join("")+'</dl>';
+}
+function targetName(t){
+    const type=t.nature==="spot"?"Spot":serviceTypes[t.fonction]||t.fonction||"Service";
+    return type+(t.id?" #"+t.id:"")+(t.statut==="retiré"?" · retiré":!t.id?" · "+t.statut:"");
+}
+function version(v){
+    const r=v.requete;
+    const model=r.messages?"Qwen 3.5 4B "+(r.think?"avec réflexion":"sans réflexion"):"GPT-6 Luna";
+    const date=v.archive?new Date(typeof v.date==="number"?v.date*1000:v.date).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}):"";
+    return (v.archive?"Essai du "+date:"Aperçu local")+ " · "+model+" · "+targetName(v.cible);
+}
+function details(label,content,open=false){
+    return `<details ${open?"open":""}><summary>${esc(label)}</summary>${content}</details>`;
+}
+function sources(data){
+    const {copie_VSF,documents,D191,OSM,spot_contexte,...context}=data;
+    const docs=documents||[{id:"D191",...D191}];
+    const objects=Array.isArray(OSM)?OSM:[OSM];
+    let html=details("Fiche VSF",copie_VSF?table(copie_VSF):"<p>Aucune fiche attribuée.</p>",true);
+    for(const doc of docs){
+        const {id,extrait,texte,complements,...meta}=doc;
+        html+=details("Document "+id+" · "+(doc.langue||"fr").toUpperCase(),
+            table(meta)+block(extrait||texte)+(complements?block(complements.join("\n")):""),true);
+    }
+    if(spot_contexte)html+=details("Spot hôte ou voisin",table(spot_contexte));
+    return html+details("OpenStreetMap · "+objects.length,objects.length?objects.map(table).join(""):"<p>Aucun objet lié.</p>")+
+        details("Contexte du dossier",table(context));
+}
+function render(result){
+    const body=el("ai-body"),modal=el("ai-preview");
+    const current=result.apercu.cible;
+    const same=v=>v.cible.nature===current.nature&&v.cible.id===current.id&&
+        (current.id||v.cible.fonction===current.fonction);
+    const versions=[...result.historique.filter(same),result.apercu,...result.historique.filter(v=>!same(v))];
+    body.innerHTML=`<label class="ai-version">Version consultée<select>${versions.map((v,i)=>
+        `<option value="${i}">${esc(version(v))}</option>`).join("")}</select></label>
+        <div class="ai-status"></div>
+        <div class="ai-switch"><button data-view="data">Données</button><button data-view="prompt">Prompt</button>
+        <button data-view="json">JSON complet</button><button type="button" class="ai-copy">Copier</button></div>
+        <div class="ai-content"></div>`;
+    const select=body.querySelector("select"),copy=body.querySelector(".ai-copy");
+    let view="data",text="";
+    function draw(){
+        const v=versions[+select.value],req=v.requete;
+        const system=req.instructions??req.messages[0].content;
+        const input=req.input??req.messages[1].content;
+        const schema=req.text?.format.schema??req.format;
+        const split=input.indexOf("\n"),task=input.slice(0,split),data=JSON.parse(input.slice(split+1));
+        const count=data.documents?.length??1;
+        const status=v.archive?"Reconstitution de l’essai enregistré":"Simulation locale · non envoyée";
+        const detail=v.archive?(same(v)?"":"Autre cible de ce dossier. "):(result.alerte||"");
+        const contact=data.D191?"L’extrait d’origine contient un numéro de téléphone.":"";
+        body.querySelector(".ai-status").innerHTML=`<strong>${esc(status)}</strong>
+            <span>${esc(targetName(v.cible))} · ${count} document${count>1?"s":""} · ${Object.keys(schema.properties).length} rubriques</span>
+            ${detail||contact?`<p>${esc(detail)} ${esc(contact)}</p>`:""}`;
+        for(const b of body.querySelectorAll("[data-view]"))b.setAttribute("aria-pressed",b.dataset.view===view);
+        text=view==="json"?json(req):view==="prompt"?system+"\n\n"+task:json(data);
+        const prompt=`<h3>Consigne système</h3>${block(system)}<h3>Demande</h3>${block(task)}
+            <p>Les données de la fiche suivent cette demande dans le message adressé au modèle.</p>
+            <h3>Rubriques attendues</h3><div class="ai-fields">${schema.required.map(k=>`<code>${esc(k)}</code>`).join("")}</div>`;
+        body.querySelector(".ai-content").innerHTML=view==="data"?sources(data):view==="prompt"?prompt:
+            '<p>Corps de la requête, sans en-têtes HTTP ni clé API.</p>'+block(text);
+        copy.textContent="Copier";
+        copy.title="Copier le contenu de cette vue";
+        modal.scrollTop=0;
+    }
+    select.onchange=draw;
+    for(const b of body.querySelectorAll("[data-view]"))b.onclick=()=>{view=b.dataset.view;draw();};
+    copy.onclick=async()=>{
+        try{await navigator.clipboard.writeText(text);copy.textContent="Copié";}
+        catch{copy.textContent="Copie indisponible";}
+    };
+    draw();
+}
+let sequence=0;
+export async function showAI(item){
+    const token=++sequence,modal=el("ai-preview"),body=el("ai-body"),gid=item.g.info.groupe;
+    el("ai-title").textContent="Envoi IA · G"+gid;
+    body.textContent="Lecture des données locales…";
+    modal.showModal();
+    const params=new URLSearchParams({kind:item.kind,target:item.point?.id||0,category:item.serviceType||""});
+    try{
+        const r=await fetch("/api/vsf/revue/"+gid+"/ia?"+params,{cache:"no-store"});
+        if(!r.ok)throw Error();
+        const data=await r.json();
+        if(token===sequence&&modal.open)render(data);
+    }catch{
+        if(token===sequence)body.textContent="L’aperçu local est indisponible. Aucune donnée envoyée.";
+    }
+}

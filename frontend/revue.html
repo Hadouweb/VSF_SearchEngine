@@ -7,8 +7,9 @@
 <link rel="stylesheet" href="/static/revue.css">
 <link rel="stylesheet" href="/static/maptiler.css">
 <link rel="stylesheet" href="/static/fiche.css">
+<link rel="stylesheet" href="/static/ia.css">
 <link rel="stylesheet" href="/static/voisinage.css">
-<script type="module" src="/static/revue.js"></script>
+<script type="module" src="/static/revue.js?v=ia1"></script>
 </head>
 <body>
 <header><nav>
@@ -43,6 +44,10 @@
 <dialog id="inspect" aria-labelledby="inspect-title">
 <form method="dialog"><button>Fermer</button></form><h2 id="inspect-title"></h2>
 <div id="inspect-body"></div></dialog>
+<dialog id="ai-preview" aria-labelledby="ai-title">
+<form method="dialog"><h2 id="ai-title">Envoi IA</h2><button>Fermer</button></form>
+<div id="ai-body"></div>
+</dialog>
 <dialog id="proof" aria-labelledby="proof-title">
 <form method="dialog"><button>Fermer</button></form>
 <h2 id="proof-title"></h2><pre id="proof-text"></pre>

@@ -1,0 +1,31 @@
+#ai-preview{width:min(800px,95vw);padding:0 22px 22px;overscroll-behavior:contain}
+#ai-preview form,.ai-switch{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#fff;position:sticky;z-index:1}
+#ai-preview form{top:0;padding:16px 0 10px;justify-content:space-between}
+#ai-preview h2{margin:0;font-size:20px}
+#ai-preview button,.ai-version select{font:inherit;border:1px solid var(--edge);background:white;padding:7px 12px;border-radius:8px;color:var(--green);cursor:pointer}
+#ai-preview button{font-weight:600;font-size:13px}
+#ai-preview button:hover{background:#edf4ed;text-decoration:none}
+#ai-preview button[aria-pressed=true]{color:white;background:var(--green)}
+.ai-version{display:block;color:var(--muted);font-size:13px;margin:6px 0 12px}
+.ai-version select{display:block;width:100%;margin-top:5px}
+.ai-status{display:grid;gap:3px;background:#edf5ee;border-radius:10px;padding:12px 14px;color:#24513a}
+.ai-status span,.ai-status p{font-size:13px}
+.ai-status p{margin:2px 0 0;color:#864709}
+.ai-switch{top:60px;padding:12px 0;border-bottom:1px solid var(--edge)}
+.ai-copy{margin-left:auto}
+.ai-content details{border-bottom:1px solid var(--edge);padding:12px 0}
+.ai-content summary,.ai-content h3{font-size:15px;color:var(--green);font-weight:650}
+.ai-content h3{margin:16px 0 7px}
+.ai-content dl{display:grid;grid-template-columns:minmax(90px,26%) minmax(0,1fr);margin:10px 0 0}
+.ai-content dt,.ai-content dd{margin:0;padding:6px 8px;border-top:1px solid #eef2ed}
+.ai-content dt,.ai-content i{color:var(--muted)}
+.ai-content pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.55;background:#f6f8f5;border-radius:8px;padding:12px;margin:8px 0}
+.ai-content dd pre,.ai-content>pre:only-of-type{font:12px/1.5 Consolas,monospace}
+.ai-content dd pre{margin:0}
+.ai-fields{display:flex;flex-wrap:wrap;gap:6px}
+.ai-fields code{background:#edf5ee;border-radius:5px;padding:4px 8px}
+@media(max-width:520px){
+ #ai-preview{padding:0 12px 14px}
+ #ai-preview button{font-size:12px;padding:6px}
+ .ai-switch{top:56px;gap:4px}
+}

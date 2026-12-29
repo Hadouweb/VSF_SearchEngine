@@ -1,5 +1,5 @@
 import {serviceTypes as types,proposals,serviceView} from "./propositions.js";
-import {mountSheet} from "./fiche.js";
+import {mountSheet} from "./fiche.js?v=ia1";
 "use strict";
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -245,8 +245,10 @@ function restore(){
     }else if(g){
         current=entries.find(x=>x.action===action&&x.kind===kind&&x.g===g&&(!candidate||x.serviceType===candidate)&&(!id||x.point?.id===id));
     }else if(!params.size)current=parent(groups.find(g=>g.info.groupe===168));
+    const showAI=location.hash==="#ia";
     refresh();
-    if(legacy==="history"&&!gid)showRegistry();
+    if(showAI&&current)$("detail").querySelector('[data-panel="ia"]')?.click();
+    else if(legacy==="history"&&!gid)showRegistry();
 }
 function start(data){
     groups=data.groups;meta=data.meta;
