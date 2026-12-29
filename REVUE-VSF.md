@@ -49,6 +49,16 @@ Seul le script manuel utilise Docker Desktop, via le contexte desktop-linux et l
 
 Les distances PostGIS utilisent les coordonnées de toutes les variantes. Le périmètre couvre les spots à 2 km, les 99 références historiques, les services hors antennes à 500 m et les équipements des spots identifiés au-delà de ce rayon. Les données de test de Pléhédel sont exclues. Le fichier est remplacé atomiquement après une lecture réussie. Les preuves, les résultats des benchmarks et les anciens exports restent séparés. Conserver cette copie sur le poste, hors Git. Elle contient des descriptions, adresses, coordonnées et contacts.
 
+## Fiabilité des fiches
+
+La rubrique [Fiabilité](http://127.0.0.1:8017/vsf/revue?section=fiabilite) rapproche les spots existants et les services rattachés ou explicitement référencés des sources locales. Une confirmation reste visible même sans modification de champ. Les candidats et les simples voisins n’entrent pas dans le classement. Les scores et contributions sont recalculés à la lecture des archives et de l’index OSM. Aucune valeur n’est enregistrée dans VSF.
+
+Le barème expérimental de `matching/fiabilite.py` attribue jusqu’à 20 points à la qualité OSM, 25 à la source web, 30 à l’usage, 15 aux confirmations et 10 à la fraîcheur des relevés. La fraîcheur est celle de la collecte web ou de la révision OSM. Une même famille de sites ou une empreinte identique n’apporte pas plusieurs confirmations. Les reprises entre domaines distincts peuvent encore échapper à la détection.
+
+Un accès privé ou conditionnel appelle une vérification (−15). Une incompatibilité explicite (−40) mène à une étude de suppression, ou à un statut contradictoire si des preuves d’usage s’y opposent. Une absence de source ne provoque aucune suppression. Les niveaux 50 et 75 sont des seuils de tri, pas des probabilités. Le statut fiable exige également deux origines et un usage étayé.
+
+Les rangs sont calculés avant filtrage par type de fiche, avec ex æquo. Une série uniforme n’a pas de rang discriminant. Le score historique brut reste distinct de la V2 sur 100. Exemples [Pors Mabo](http://127.0.0.1:8017/vsf/revue?section=fiabilite&groupe=191#fiabilite) et [Pen Lan](http://127.0.0.1:8017/vsf/revue?section=fiabilite&groupe=234&niveau=documenter&tri=historique#fiabilite).
+
 ## Confiance et décisions par champ
 
 Dans Découvertes, les filtres « Tous les champs du moteur » et « Décisions du moteur » s’appliquent ensemble à la même ligne. Cliquer sur un score pour consulter ses preuves ou sur « Décisions du moteur » pour comparer le spot et ses services. Exemples locaux [Pors Mabo](http://127.0.0.1:8017/vsf/revue?groupe=191#moteur) et [accès au service de vidange](http://127.0.0.1:8017/vsf/revue?groupe=137&service=78904&champ=access&decision=conserver#access). Les scores sont recalculés à la date du jour. La colonne IA conserve les décisions V4 archivées.

@@ -1,5 +1,6 @@
 import {serviceTypes as types,proposals,serviceView} from "./propositions.js";
-import {mountSheet} from "./fiche.js?v=identite1";
+import {mountSheet} from "./fiche.js?v=fiabilite1";
+import {addReliability,levels,sorts,rankItems,scoreBadge} from "./fiabilite.js";
 import {matchesDecision,titles,titleFor} from "./tarifs.js?v=identite1";
 "use strict";
 const $ = id => document.getElementById(id);
@@ -70,12 +71,13 @@ function proof(f,open,focusId){
         <p>Lecture initiale · ${esc(f.statut)} · ${esc(benchmark)}</p>
         <small class="hash">SHA-256 · ${esc(f.sha256)}</small></details></section>`;
 }
-const sections={edit:"Modifications",new:"Nouveaux",remove:"Suppressions"};
+const sections={edit:"Modifications",new:"Nouveaux",remove:"Suppressions",fiabilite:"Fiabilité"};
 const kinds={spot:"Spots",service:"Services"};
 const hosts={identified:"Spot VSF identifié",candidate:"Nouveau spot proposé",uncertain:"Lieu à vérifier"};
 let entries=[],groups=[],meta,current,extra;
 let action="edit",kind="spot",filter="all",category="",hostFilter="";
 let fieldFilter="",decisionFilter="";
+let level="",sort="asc";
 const decisionFilters={all:"Avec preuve",arbitrer:"À arbitrer",ajouter:"Ajouter",modifier:"Modifier",conserver:"Conserver",change:"Ajout ou modification"};
 function availableFields(){
     return Object.fromEntries(Object.entries({tarifs:"Tarif et tarification",...titles,category:titleFor("category",kind)})
@@ -92,13 +94,15 @@ function index(g){
 }
 function itemButton(x){
     const i=x.g.info,service=x.kind==="service";
-    const title=service?(types[x.serviceType]||x.serviceType)+" · "+(x.point?.name||i.nom):i.nom;
+    const title=service?(types[x.serviceType]||x.serviceType)+" · "+(x.point?.name||i.nom):
+        x.reliability&&x.point.name?x.point.name:i.nom;
     const keys=[filter,...order].filter((k,pos,list)=>x.tags[k]&&list.indexOf(k)===pos);
     let chips=keys.slice(0,2).map(k=>badge(k,x.tags[k]>1?x.tags[k]:"")).join("")+
         (keys.length>2?`<small>+${keys.length-2}</small>`:"");
     if(x.action==="new")chips=badge(x.kind)+(service?
         `<small>${x.host==="identified"?"Spot #"+i.spot:x.host==="candidate"?"Spot candidat":"Lieu à vérifier"}</small>`:"");
     if(x.action==="unassigned")chips=`<span class="tag review">${esc(i.categorie)}</span>`;
+    if(x.reliability)chips=scoreBadge(x.reliability)+`<small>Historique · ${x.reliability.historique??"—"}</small>`;
     return `<button class="result" data-index="${entries.indexOf(x)}" data-group="${i.groupe}" aria-pressed="${current===x}">
         <span class="line"><small>${esc(i.commune)}</small><small>${x.point?(service?"Service":"Spot")+" #"+x.point.id:"G"+i.groupe}</small></span>
         <b>${esc(title)}</b><span class="badges">${chips}</span></button>`;
@@ -142,6 +146,22 @@ function updateFilters(){
             <option value="">Tous les équipements</option>${choices.map(([k,name,n])=>
             `<option value="${k}" ${k===category?"selected":""}>${name} · ${n}</option>`).join("")}</select>`);
         $("category").onchange=e=>{category=e.target.value;current=extra=null;refresh(true);};
+    }
+    if(action==="fiabilite"){
+        if(!meta.fiabilite){
+            facets.insertAdjacentHTML("beforeend",'<p role="status">Fiabilité indisponible · index OSM absent</p>');
+            return [];
+        }
+        const available=base.filter(x=>(!category||x.serviceType===category)&&matches(x,fold($("query").value.trim())));
+        facets.insertAdjacentHTML("beforeend",`<select id="level" aria-label="Niveau de fiabilité">
+            <option value="">Tous les niveaux · ${available.length}</option>
+            ${Object.entries(levels).map(([k,name])=>`<option value="${k}" ${k===level?"selected":""}>${name} · ${available.filter(x=>x.reliability.niveau===k).length}</option>`).join("")}</select>
+            <select id="sort-score" aria-label="Tri des scores">${Object.entries(sorts).map(([k,name])=>
+                `<option value="${k}" ${k===sort?"selected":""}>${name}</option>`).join("")}</select>
+            <span class="trust-coverage">${meta.fiabilite.rapproches} dossiers avec fiche sur ${meta.fiabilite.dossiers}</span>`);
+        $("level").onchange=e=>{level=e.target.value;current=null;refresh(true,true);};
+        $("sort-score").onchange=e=>{sort=e.target.value;current=null;refresh(true,true);};
+        return rankItems(available.filter(x=>!level||level===x.reliability.niveau),sort);
     }
     if(action==="remove"){
         facets.insertAdjacentHTML("beforeend",'<button id="registry">Historique des retraits et fusions →</button>');
@@ -222,6 +242,8 @@ function refresh(toTop=false,push=false){
     }
     if(filter!=="all")url.set("type",filter);
     if(category)url.set("equipement",category);
+    if(action==="fiabilite"&&level)url.set("niveau",level);
+    if(action==="fiabilite"&&sort!=="asc")url.set("tri",sort);
     if(fieldFilter)url.set("champ",fieldFilter);
     if(decisionFilter)url.set("decision",decisionFilter);
     if(hostFilter)url.set("lieu",hostFilter);
@@ -240,6 +262,10 @@ function refresh(toTop=false,push=false){
 }
 function openItem(x){
     if(!x)return;
+    if(action==="fiabilite"&&x.point){
+        x=entries.find(r=>r.reliability&&r.g===x.g&&r.kind===x.kind&&r.point.id===x.point.id)||x;
+        level="";
+    }
     action=x.action;kind=x.kind;current=x;
     extra=entries.includes(x)?null:x;
     filter="all";fieldFilter=decisionFilter=category=hostFilter="";$("query").value="";
@@ -268,6 +294,9 @@ function restore(){
     const oldPrice=params.get("tarifs"),field=oldPrice?"tarifs":params.get("champ"),decision=oldPrice||params.get("decision");
     fieldFilter=action!=="remove"&&Object.hasOwn(availableFields(),field)?field:"";
     decisionFilter=action!=="remove"&&Object.hasOwn(decisionFilters,decision)?decision:"";
+    level=Object.hasOwn(levels,params.get("niveau"))?params.get("niveau"):"";
+    sort=Object.hasOwn(sorts,params.get("tri"))?params.get("tri"):"asc";
+    if(action==="fiabilite")fieldFilter=decisionFilter="";
     filter=action==="edit"&&["enrich","correct","conflict","review","restrict","confirm"].includes(legacy)?legacy:"all";
     category=kind==="service"&&action!=="remove"&&Object.hasOwn(types,params.get("equipement"))?params.get("equipement"):"";
     hostFilter=action==="new"&&kind==="service"&&Object.hasOwn(hosts,params.get("lieu"))?params.get("lieu"):"";
@@ -279,10 +308,12 @@ function restore(){
         if(!current)$("query").value="service "+id;
     }else if(g){
         current=entries.find(x=>x.action===action&&x.kind===kind&&x.g===g&&(!candidate||x.serviceType===candidate)&&(!id||x.point?.id===id));
+    }else if(action==="fiabilite"&&id){
+        current=entries.find(x=>x.reliability&&x.kind==="service"&&x.point.id===id);
     }else if(!params.size)current=parent(groups.find(g=>g.info.groupe===168));
     const panel=location.hash==="#tarifs"?"moteur":location.hash.slice(1);
     refresh();
-    if(current&&["ia","moteur"].includes(panel))$("detail").querySelector(`[data-panel="${panel}"]`)?.click();
+    if(current&&["ia","moteur","fiabilite"].includes(panel))$("detail").querySelector(`[data-panel="${panel}"]`)?.click();
     else if(current&&Object.hasOwn(titles,panel))$("detail").querySelector(`.price-choice[data-price="${panel}"]`)?.click();
     else if(legacy==="history"&&!gid)showRegistry();
 }
@@ -291,9 +322,11 @@ function start(data){
     groups.forEach(index);
     groups.sort((a,b)=>b.rank-a.rank||a.info.nom.localeCompare(b.info.nom,"fr"));
     entries=proposals(groups);
+    addReliability(entries,groups);
     $("stamp").textContent="Lecture seule · "+new Date(meta.date).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"});
     $("summary").textContent=groups.length+" dossiers · "+groups.reduce((n,g)=>n+g.docs.length,0)+" pages archivées";
     function reset(){
+        level="";sort="asc";
         $("query").value="";filter="all";fieldFilter=decisionFilter=category=hostFilter="";current=extra=null;refresh(true,true);
     }
     $("filters").onclick=e=>{
@@ -309,7 +342,7 @@ function start(data){
     $("query").oninput=()=>{
         current=extra=null;
         const ref=/^(service|spot|g)\s*#?(\d+)$/i.exec($("query").value.trim());
-        if(ref){
+        if(ref&&action!=="fiabilite"){
             const id=Number(ref[2]),target=ref[1].toLowerCase();
             if(target==="service"){
                 const owner=entries.find(x=>x.kind==="service"&&x.point?.id===id)?.g||

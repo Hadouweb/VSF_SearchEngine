@@ -2,6 +2,7 @@ import {titles,titleFor,decisionTarget,decisionButton,sourceScores,decisionDetai
 import {showArea} from "./voisinage.js";
 import {showAI,loadAI} from "./ia.js?v=4";
 import {pictos} from "./pictos.js";
+import {scoreCard,scoreBadge,scoreProofs} from "./fiabilite.js";
 
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -208,6 +209,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
     const facts=service?item.facts.filter(f=>alias[f.champ]!=="maxstay"):item.facts;
     let rows=rowsFor(service,facts,p||{type:item.serviceType},draft);
     const target=decisionTarget(item);
+    const reliability=p&&g.fiabilite?.find(r=>r.kind===item.kind&&r.id===p.id);
     const loading=loadAI(item);
     let preview=null,decisions=null,review={},aiStatus="Lecture locale…";
     const actions={ajouter:"Ajouter",modifier:"Modifier",conserver:"Conserver",verifier:"Vérifier"};
@@ -236,6 +238,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
           <div class="facts-line">
             ${p?`<span class="terms">${esc(price(p)||"Tarif non renseigné")}</span>`:""}
             <button data-panel="context" class="quality">${esc(state)} ${icon("info")}</button>
+            ${reliability&&!item.reliability?`<button data-panel="fiabilite" aria-haspopup="dialog" title="Fiabilité V2 et preuves">${scoreBadge(reliability)}</button>`:""}
             ${p?`<span>${p.distance} m de la source</span>`:""}
           </div>
         </div>
@@ -246,6 +249,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
           <button id="copy" aria-label="Copier le lien" title="Copier le lien">${icon("share")}</button>
         </div>
       </div>
+      ${item.reliability?scoreCard(reliability,meta.fiabilite):""}
       <div class="overview">
         ${service?'<button data-service="0">'+icon("back")+' '+esc(origin)+'</button>':""}
         ${ordered.filter(k=>tags[k]).map(k=>`<button class="tag ${k}" data-jump="${k}" title="Atteindre la prochaine observation de ce type">${label(k)} · ${tags[k]}</button>`).join("")}
@@ -282,7 +286,9 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
             <div class="sources"><button data-page="${d.id}">Texte intégral</button><a href="/api/documents/${d.id}/raw" download>Archive ↓</a></div></section>`).join("");
     }
     function info(which){
-        if(which==="moteur"){
+        if(which==="fiabilite"){
+            dialog("Fiabilité V2 · "+(service?"Service":"Spot")+" #"+p.id,scoreProofs(reliability,meta,link,g));
+        }else if(which==="moteur"){
             const targets=target?[target,...g.moteur.filter(t=>t!==target)]:g.moteur;
             dialog("Décisions du moteur · G"+i.groupe,decisionDetails(targets,null,types,link,meta));
         }else if(which==="ia"){
