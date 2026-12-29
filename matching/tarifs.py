@@ -1,0 +1,291 @@
+"""Décisions tarifaires hors ligne sur les preuves qualifiées de la revue."""
+from collections import defaultdict
+from datetime import date
+from decimal import Decimal
+import json
+from pathlib import Path
+import re
+from urllib.parse import urlsplit
+
+CONFIG = json.loads((Path(__file__).parents[1] / "config/price_sources.json").read_bytes())
+FIELDS = ("pricing", "charge")
+WEB_RATES = {"Nuitée", "Forfait journalier", "Forfait camping-car", "Tarif de nuit",
+             "Prix anglais", "Tarif traduit", "Vidange seule", "Tarif vidange",
+             "Tarif électricité", "Électricité · prix", "Forfait borne", "Tarif de la borne"}
+WEB_FEES = {"Stationnement", "Stationnement gratuit", "Stationnement FR",
+            "Stationnement EN", "Stationnement DE", "Services gratuits"}
+MONEY = re.compile(r"(?:€|EUR)\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(?:€|EUR)", re.I)
+DAY = re.compile(r"journalier|daily|/ ?jour|par jour|/ ?day", re.I)
+NIGHT = re.compile(r"nuit|night", re.I)
+
+
+def source_for(url):
+    host = (urlsplit(url).hostname or "").lower()
+    for domain, source in CONFIG["domains"].items():
+        if host == domain or host.endswith("." + domain):
+            return source
+    return "inconnu", host
+
+
+def freshness(valid, as_of):
+    """Date d'application attestée uniquement. Une année seule est datée au 1er janvier."""
+    if not valid:
+        return 5
+    start = date.fromisoformat(valid if len(valid) > 4 else valid + "-01-01")
+    months = (as_of.year - start.year)*12 + as_of.month - start.month - (as_of.day < start.day)
+    return 0 if months < 0 else 15 if months < 6 else 12 if months <= 12 else 8 if months <= 24 else 5 if months <= 36 else 2
+
+
+def amounts(text):
+    return [int(Decimal((a or b).replace(",", "."))*100) for a, b in MONEY.findall(str(text))]
+
+
+def unit(text):
+    if NIGHT.search(text):
+        return "nuit"
+    if DAY.search(text):
+        return "jour"
+    if re.search(r"\b24\s*h", text, re.I):
+        return "24h"
+    for pattern in ("kWh", "litres?", "heure", "vidange"):
+        if re.search(pattern, text, re.I):
+            return text.split("/")[-1].strip().lower() if "/" in text else pattern
+    return ""
+
+
+def value_key(field, value):
+    if field == "pricing":
+        return value
+    text = " ".join(value.lower().split())
+    # Ne rapprocher automatiquement que les tarifs simples, à unité et minimum identiques.
+    rest = MONEY.sub("", text)
+    rest = re.sub(r"dès|à partir de|/|par |nuitée|nuit|jour|day|24\s*h", "", rest)
+    if len(amounts(text)) == 1 and not rest.strip():
+        return (amounts(text)[0], unit(text), bool(re.search("dès|à partir de", text)))
+    return text
+
+
+def evidence(field, value, source, as_of, issue=""):
+    period = unit(value)
+    if field == "pricing" or period == "nuit" or (period and "camping" in value.lower()):
+        precision = 15
+    else:
+        precision = 10 if period else 5
+    parts = dict(autorite=CONFIG["authority"][source["type"]], lieu=source["lieu"],
+                 actualite=freshness(source.get("validite"), as_of), precision=precision)
+    return dict(champ=field, valeur=value, source=source, detail=parts,
+                score=sum(parts.values()), reserve=issue)
+
+
+def candidates(field, observations):
+    grouped = defaultdict(list)
+    for obs in observations:
+        if obs["champ"] == field:
+            grouped[value_key(field, obs["valeur"])].append(obs)
+    result = []
+    for group in grouped.values():
+        best = max(group, key=lambda x: x["score"])
+        families, hashes = set(), set()
+        for obs in group:
+            src = obs["source"]
+            digest = src.get("empreinte")
+            if src["type"] == "inconnu" or (digest and digest in hashes):
+                continue
+            families.add(src["origine"])
+            if digest:
+                hashes.add(digest)
+        bonus = (0, 0, 8, 12, 15)[min(4, len(families))]
+        result.append(dict(valeur=best["valeur"], score=best["score"]+bonus,
+                           detail={**best["detail"], "confirmation": bonus}, preuves=group))
+    return sorted(result, key=lambda c: -c["score"])
+
+
+def web_values(fact):
+    label, text = fact["champ"], str(fact["documentaire"]).strip()
+    if label not in WEB_FEES | WEB_RATES:
+        return []
+    numbers = amounts(text)
+    issue = ""
+    if fact["tag"] == "conflict":
+        issue = "Contradiction documentaire"
+    if label in ("Forfait borne", "Services gratuits", "Tarif de la borne"):
+        issue = "Prestation collective à attribuer"
+    if label in WEB_FEES or not numbers:
+        if re.search("gratuit|free", text, re.I):
+            return [("pricing", "free", issue)]
+        if re.search("payant", text, re.I):
+            return [("pricing", "paid", issue)]
+        return []
+    if label in ("Nuitée", "Tarif de nuit") and not NIGHT.search(text):
+        text += " / nuit"
+    if label == "Vidange seule":
+        text += " / vidange"
+    if label == "Forfait journalier" and not DAY.search(text):
+        text += " / jour"
+    if not all(numbers) or (len(numbers) > 1 and numbers[-1] < numbers[0] and "dont taxe" not in text):
+        issue = "Montant ou fourchette incohérente"
+    if re.search(r"cabanétape|locatif", text, re.I):
+        issue = "Prestation potentiellement différente"
+    rate_issue = issue
+    if not unit(text) or "unité à" in text:
+        rate_issue = "Unité à préciser"
+    if "daily rate" in text.lower():
+        rate_issue = "Vérifier la traduction de la formule"
+    if re.search(r"saison|juillet|juin|septembre|dont taxe|services inclus", text, re.I):
+        rate_issue = "Conditions de séjour ou saisons à interpréter"
+    return [("pricing", "paid", issue), ("charge", text, rate_issue)]
+
+
+def web_source(fact, doc, location):
+    kind, family = source_for(fact["url"])
+    # Seul un millésime de grille tarifaire lié à l'extrait peut dater le tarif.
+    valid = None
+    if fact["champ"] in ("Forfait camping-car", "Forfait journalier"):
+        before = re.split("forfait journalier|daily rate", doc["extrait"], maxsplit=1, flags=re.I)
+        years = set(re.findall(r"(?:tarifs?|rates?)\s+(20\d\d)\b", before[0], re.I))
+        if len(years) == 1 and len(before) > 1:
+            valid = years.pop()
+    return dict(ref=f"D{fact['document']}", type=kind, origine=family, lieu=location,
+                url=fact["url"], collecte=fact["date"][:10], validite=valid,
+                extrait=fact["extrait"], empreinte=fact.get("sha256"))
+
+
+def osm_values(obj, point, host):
+    """Ne pas transférer le prix de l'hébergement aux équipements d'un même objet."""
+    if obj["mode"] == "ancien":
+        return
+    tags = obj["tags"]
+    prefix = ""
+    service = point["kind"] == "service"
+    if service and (obj["mode"] != "objet" or obj["key"] == (host or {}).get("originId")):
+        tag = {"electricity":"power_supply", "dump":"sanitary_dump_station",
+               "water":"water_point", "shower":"shower", "toilets":"toilets"}.get(point["type"])
+        if not tag:
+            return
+        prefix = tag + ":"
+    elif obj["mode"] != "objet":
+        return
+    fee, charge = tags.get(prefix+"fee"), tags.get(prefix+"charge")
+    conditional = [prefix+k for k in ("fee:conditional", "charge:conditional") if tags.get(prefix+k)]
+    src = dict(ref=obj["key"], type="osm", origine="osm", lieu=20,
+               url="https://www.openstreetmap.org/"+obj["key"].replace(":", "/"),
+               version=obj["version"], revision=obj["ts"], validite=None,
+               extrait=json.dumps({k:tags[k] for k in [prefix+"fee", prefix+"charge", *conditional]
+                                   if k in tags}, ensure_ascii=False))
+    issue = "Conditions OSM à vérifier" if conditional else ""
+    if fee in ("yes", "no"):
+        yield "pricing", "paid" if fee == "yes" else "free", src, issue if prefix+"fee:conditional" in conditional else ""
+    if charge and amounts(charge) and all(amounts(charge)):
+        yield "charge", charge, src, issue
+        if fee != "yes":
+            yield "pricing", "paid", src, issue
+
+
+def decide(field, current, choices, blocker):
+    def result(action, reason, value=None):
+        return dict(actuel=current, action=action, proposition=value, motif=reason, valeurs=choices)
+    if not choices:
+        return result("sans_preuve", "Aucune preuve tarifaire ciblée")
+    best = choices[0]
+    value = best["valeur"]
+    if blocker:
+        return result("arbitrer", blocker)
+    if len(choices) > 1:
+        return result("arbitrer", "Plusieurs valeurs ou conditions différentes")
+    issue = next((p["reserve"] for p in best["preuves"] if p["reserve"]), "")
+    if issue:
+        return result("arbitrer", issue)
+    if current and value_key(field, current) == value_key(field, value):
+        return result("conserver", "Valeur déjà présente", current)
+    if best["score"] < CONFIG["thresholds"]["add"]:
+        return result("arbitrer", "Preuve trop faible pour changer la fiche")
+    if current in ("masked", "[masqué]"):
+        return result("arbitrer", "Valeur actuelle masquée")
+    if current in (None, "", "unknown"):
+        return result("ajouter", "Valeur documentée et champ non renseigné", value)
+    if field == "charge":
+        old, new = value_key(field, current), value_key(field, value)
+        if not isinstance(old, tuple) or not isinstance(new, tuple) or not old[1] or old[1:] != new[1:]:
+            return result("arbitrer", "Formule, minimum ou unité à comparer")
+    if best["score"] >= CONFIG["thresholds"]["replace"] and any(
+        p["source"]["type"] == "gestionnaire" and p["detail"]["actualite"] >= 12
+        for p in best["preuves"]
+    ):
+        return result("modifier", "Tarif récent du gestionnaire pour la même prestation", value)
+    return result("arbitrer", "Remplacement à justifier")
+
+
+def evaluate(point, observations, blocker=""):
+    options = {k:candidates(k, observations) for k in FIELDS}
+    pricing = point.get("pricing")
+    fee = decide("pricing", pricing, options["pricing"], blocker)
+    rate_blocker = blocker
+    if fee["action"] == "arbitrer":
+        rate_blocker = rate_blocker or "Tarification à résoudre avant le montant"
+    if point.get("charge") and fee["proposition"] == "free":
+        fee = decide("pricing", pricing, options["pricing"], "Montant présent malgré la gratuité")
+    if pricing in ("free", "included") and options["charge"] and fee["proposition"] != "paid":
+        rate_blocker = "Vérifier la gratuité ou l'inclusion avant d'ajouter un prix"
+    return dict(pricing=fee, charge=decide("charge", point.get("charge"), options["charge"], rate_blocker))
+
+
+def analyse_group(group, objects, as_of):
+    """Une cible principale et les services rattachés ou explicitement cités."""
+    info = group["info"]
+    spot = group["spot"]
+    docs = {d["id"]:d for d in group["docs"]}
+    targets = {}
+    observations = defaultdict(list)
+    excluded = []
+    cited = {i for f in group["facts"] for i in f["services"] if i not in f["indirect"]}
+    points = [p for p in group["services"] if p["linked"] or p["id"] in cited]
+    key = ("spot", (spot or {}).get("id"), "spot")
+    targets[key] = (spot or {}, "existant" if spot else
+                    "candidat" if info["categorie"] == "Lieu candidat" else "à qualifier")
+    for p in points:
+        targets["service", p["id"], p["type"]] = p, "existant"
+    for fact in group["facts"]:
+        pairs = web_values(fact)
+        if not pairs:
+            continue
+        ref = fact["metier"]["cible"]
+        if ref["type"] == "service":
+            kind = ref["fonction"] or ("dump" if fact["champ"] == "Vidange seule" else "collectif")
+            k = ("service", ref["id"], kind)
+            if ref["statut"] in {"historique","voisin","indirect"} or ref["id"] and k not in targets:
+                excluded.append([fact["document"], fact["champ"], ref["statut"]])
+                continue
+            if k not in targets:
+                targets[k] = {}, "candidat" if kind != "collectif" and ref["statut"] != "ambigu" else "à qualifier"
+        else:
+            k = key
+        p, status = targets[k]
+        location = 20 if status == "candidat" or (group["strong"] and p) else 10 if p else 5
+        src = web_source(fact, docs[fact["document"]], location)
+        for field, value, issue in pairs:
+            if src["validite"] and int(src["validite"]) != as_of.year:
+                issue = "Autre année tarifaire"
+            observations[k].append(evidence(field, value, src, as_of, issue))
+    results = []
+    for k,(p,status) in targets.items():
+        nature, ident, function = k
+        obs = observations[k]
+        if ident:
+            for obj in objects.get((nature, ident), []):
+                for field, value, src, issue in osm_values(obj, p, spot):
+                    obs.append(evidence(field, value, src, as_of, issue))
+        blocker = ""
+        if status == "à qualifier" or (nature == "spot" and ident and not group["strong"]):
+            blocker = "Identité du lieu à confirmer" if nature == "spot" else "Prestation à attribuer"
+        elif nature == "service" and ident and not p["linked"] and any(o["source"]["type"]!="osm" for o in obs):
+            blocker = "Lien au service à confirmer"
+        elif nature == "service" and status == "candidat" and info["categorie"] not in ("Correspondance forte", "Lieu candidat"):
+            blocker = "Lieu du service à confirmer"
+        elif len({o["valeur"] for o in obs if o["champ"]=="pricing"}) > 1:
+            blocker = "Contradiction sur le caractère payant"
+        decisions = evaluate(p, obs, blocker)
+        results.append(dict(nature=nature, id=ident, fonction=p.get("type", function),
+                            statut=status, origine=p.get("origin"), objet=p.get("originId"),
+                            decisions=decisions))
+    return dict(groupe=info["groupe"], lieu=info["nom"], commune=info["commune"],
+                documents=sorted(docs), cibles=results, exclus=excluded)

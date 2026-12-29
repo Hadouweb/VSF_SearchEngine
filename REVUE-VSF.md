@@ -47,6 +47,18 @@ Seul le script manuel utilise Docker Desktop, via le contexte desktop-linux et l
 
 Les distances PostGIS utilisent les coordonnées de toutes les variantes. Le périmètre couvre les spots à 2 km, les 99 références historiques, les services hors antennes à 500 m et les équipements des spots identifiés au-delà de ce rayon. Les données de test de Pléhédel sont exclues. Le fichier est remplacé atomiquement après une lecture réussie. Les preuves, les résultats des benchmarks et les anciens exports restent séparés. Conserver cette copie sur le poste, hors Git. Elle contient des descriptions, adresses, coordonnées et contacts.
 
+## Confiance et décisions tarifaires
+
+Depuis la racine du moteur, lancer `.\.venv\Scripts\python.exe -B -m benchmarks.benchmark_tarifs --date 2026-12-29`. La date de référence est celle de la comparaison V4. Chaque exécution crée un dossier horodaté sous `benchmarks/runs/<instantané>/tarifs/`. Ouvrir `rapport.html` pour filtrer les dossiers et déplier les preuves. Le fichier `resultats.json` contient les valeurs, le détail des scores, les références Web et OSM, les décisions et la comparaison V4. Ces sorties privées restent hors Git.
+
+Le calcul utilise les faits documentaires déjà qualifiés de la copie locale et les tags de l’index OSM régional. Les prix de mobil-homes, animaux et autres offres non qualifiées ne sont pas assimilés au tarif camping-car. Les services rattachés, explicitement référencés ou candidats tarifaires sont évalués séparément. La proximité seule ne suffit pas. Le programme ne rafraîchit aucun export, ne contacte ni VSF ni GPT et ne propose aucune création de fiche effective.
+
+Le barème expérimental est paramétré dans [price_sources.json](config/price_sources.json). Chaque domaine connu y possède un type et une famille d’origine. Les traductions d'un même domaine et les preuves de même empreinte ne cumulent pas les confirmations. Les reprises entre domaines distincts peuvent encore échapper à cette règle. VSF sert de valeur de départ et ne donne aucun bonus de confirmation. Une date de collecte Web ou de révision OSM ne constitue pas une date d’effet tarifaire.
+
+La meilleure preuve par valeur cumule autorité (35), identification (20), actualité (15) et précision (15). Le bonus de confirmation vaut 0, 8, 12 ou 15 pour une, deux, trois ou au moins quatre familles concordantes. Le score mesure la force des preuves sur 100. Il reste à calibrer sur des données validées. Le moteur conserve une valeur confirmée, propose un ajout à partir de 65 et exige au moins 85 avec un gestionnaire récent pour remplacer une valeur comparable. Les conflits, les unités manquantes et les attributions incertaines passent en arbitrage. Le statut sans preuve ne vaut ni décision de gratuité ni confirmation.
+
+Le benchmark compare uniquement les décisions `charge` et `pricing` émises pour la même cible dans les archives locales `data/essais/luna20-v4-20261229`. Les archives sont lues après le calcul. Les liens du rapport renvoient à Découvertes sur le port 8017. Lancer les tests ciblés avec `.\.venv\Scripts\python.exe -B -m unittest tests.test_tarifs`.
+
 ## Contrôles
 
 Exécuter `.\.venv\Scripts\python.exe -B -m unittest tests.test_revue tests.test_vsf_snapshot tests.test_osm_bretagne` puis `node --test tests/propositions.test.mjs`.

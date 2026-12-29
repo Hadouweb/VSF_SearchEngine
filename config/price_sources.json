@@ -1,0 +1,14 @@
+{
+  "thresholds": {"add": 65, "replace": 85},
+  "authority": {
+    "gestionnaire": 35, "office": 30, "organisme": 25, "specialiste": 20,
+    "osm": 15, "blog": 10, "commentaire": 5, "inconnu": 0
+  },
+  "domains": {
+    "bretagne-cotedegranitrose.com": ["office", "granit-rose"],
+    "guingamp-paimpol.com": ["office", "guingamp-paimpol"],
+    "capderquy-valandre.com": ["office", "cap-valandre"],
+    "tourismebretagne.com": ["organisme", "tourisme-bretagne"],
+    "perros-guirec.com": ["office", "perros-guirec"]
+  }
+}
