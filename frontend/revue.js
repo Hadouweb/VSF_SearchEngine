@@ -34,13 +34,32 @@ const prices={free:"Gratuit",paid:"Payant",included:"Inclus",unknown:"Tarif inco
 const order=["delete","correct","conflict","restrict","enrich","service","history","confirm","near","review"];
 const badge = (tag,n="") => `<span class="tag ${tag}">${labels[tag]}${n ? " · "+n : ""}</span>`;
 const price = p => [prices[p.pricing],p.charge].filter(Boolean).join(" · ");
+const readingStates={vide_verifie_copie:"Champ vide dans la copie",absent_du_releve:"Absent du relevé",
+    non_lu:"Non lu",masque:"Valeur masquée",inconnu:"Valeur inconnue",sans_cible:"Aucune fiche attribuée"};
+const targetStates={fort:"correspondance forte",incertain:"identité incertaine",candidat:"candidat",
+    rattache:"rattaché",reference:"référence à vérifier",indirect:"autre équipement cité",
+    ambigu:"plusieurs cibles",a_identifier:"à identifier",historique:"historique",voisin:"voisin"};
+const destinations={champ:"Champ VSF",fait:"Fait documentaire",description:"Description",preuve:"Indice de contrôle"};
+function businessReading(m){
+    if(!m)return "";
+    const c=m.cible;
+    const name=c.type==="spot"?"Spot":types[c.fonction]||"Service";
+    return `<div class="reading"><strong>${esc(name)}${c.id?" #"+esc(c.id):""} · ${esc(targetStates[c.statut])}</strong>
+        ${m.lectures.map(l=>`<div>${esc(l.libelle)} <small>· ${esc(destinations[l.destination])}</small></div>`).join("")}</div>`;
+}
 function proof(f,open,focusId){
     const indirect=f.indirect?.includes(focusId);
-    const val=({yes:"Oui",no:"Non",...prices})[f.current]||f.current;
+    const readings=f.metier?.lectures||[];
+    const value=v=>({yes:"Oui",no:"Non",...prices,...types})[v]??v;
+    const val=readings.length?readings.map(l=>{
+        const label=readings.length>1?l.libelle+" — ":"";
+        return label+(readingStates[l.etat_lecture]??value(l.valeur_actuelle));
+    }).join(" · "):f.metier?"Non classé":value(f.current);
     const benchmark=f.vsf || "Non renseigné";
     return `<section class="fact"><div class="facttitle"><b>${esc(f.champ)}</b>${indirect?'<span class="tag">Indice indirect</span>':badge(f.tag)}</div>
         ${indirect?'<p class="reason">La fiche mentionne un autre équipement. Vérifier le lien avec le service sélectionné.</p>':""}
-        <div class="compare"><div><small>${val!=null?"Champ Docker":"Repère du benchmark"}</small>
+        ${businessReading(f.metier)}
+        <div class="compare"><div><small>${f.metier?"Copie VSF":val!=null?"Champ Docker":"Repère du benchmark"}</small>
         <span>${esc(val??benchmark)}</span></div>
         <div><small>Découverte documentaire</small><strong>${esc(f.documentaire)}</strong></div></div>
         ${f.reason?`<p class="reason">${esc(f.reason)}</p>`:""}

@@ -1,10 +1,26 @@
 import unittest
 from unittest.mock import patch
 from matching.revue import compare, discovery_index
+from matching.faits import interpret, read_value
 from scripts.read_local_vsf import query, COMMAND
 
 
 class ReviewTests(unittest.TestCase):
+    def test_indirect_equipment(self):
+        services = {8: {"id": 8, "type": "water"}}
+        fact = compare({"champ": "Vidange", "statut": "Confirmation", "vsf": "8 · Eau"},
+                       {"id": 3}, True, services, set())
+        self.assertEqual(fact["tag"], "review")
+        result = interpret(fact, {"id": 3}, True, services, True)
+        self.assertIsNone(result["cible"]["id"])
+        self.assertEqual(result["lectures"][0]["etat_lecture"], "sans_cible")
+
+    def test_field_states(self):
+        for point, details, expected in [({}, False, "non_lu"), ({}, True, "vide_verifie_copie"),
+                                         ({"charge": "[masqué]"}, True, "masque"),
+                                         ({"charge": "7 EUR"}, True, "renseigne")]:
+            self.assertEqual(read_value("rate", "Nuitée", point, details).etat_lecture, expected)
+
     def test_select_only(self):
         card = {"info":{"groupe":1,"spot":9}, "docs":[{"lat":48,"lon":-3}]}
         sql = query([card])

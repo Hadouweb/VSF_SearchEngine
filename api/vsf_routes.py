@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 from matching import vsf_reader as vsf
 from matching.revue import read_review, discovery_index
+from matching.faits import observations
 
 router = APIRouter()
 
@@ -45,6 +46,18 @@ def local_review():
         return JSONResponse(read_review(), headers={"Cache-Control": "no-store"})
     except FileNotFoundError:
         raise HTTPException(503, "Lecture Docker à préparer avec Revue-VSF.ps1")
+
+
+@router.get("/api/vsf/faits")
+def business_facts(groupe: int | None = None):
+    try:
+        review = read_review()
+    except FileNotFoundError:
+        raise HTTPException(503, "Copie locale de revue absente")
+    rows = list(observations(review, groupe))
+    if groupe is not None and not any(g["info"]["groupe"] == groupe for g in review["groups"]):
+        raise HTTPException(404, "Dossier inconnu")
+    return {"meta": review["meta"], "total": len(rows), "observations": rows}
 
 
 @router.get("/api/vsf/stats")

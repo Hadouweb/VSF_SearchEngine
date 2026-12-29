@@ -14,6 +14,17 @@ py -3.12 -m venv .venv
 
 Ouvrir [Découvertes](http://127.0.0.1:8017/vsf/revue). Le mode hors ligne lit `data/revue/docker.json` sans interroger le backend VSF. Le fond MapTiler est facultatif. Les archives, les bases SQLite, l’index OSM, les captures et les résultats des benchmarks restent sur le poste. Un clone seul ne contient donc pas les 205 dossiers.
 
+## Faits métier
+
+Chaque observation de la revue est reliée en mémoire à une cible, aux clés du dictionnaire et à une preuve datée. Dans Découvertes, ouvrir une cellule documentaire pour retrouver cette lecture. Une référence à un service voisin ne confirme pas son rattachement.
+
+- [Dossier G191 en JSON](http://127.0.0.1:8017/api/vsf/faits?groupe=191)
+- [Toutes les observations](http://127.0.0.1:8017/api/vsf/faits)
+
+`lectures` contient les interprétations possibles d’une observation. Deux usages de vidange peuvent partager une preuve. `valeur_documentaire` conserve le texte du benchmark. `valeur_actuelle` vient uniquement de la copie locale. `etat_lecture` distingue un champ vide, une valeur masquée, inconnue, absente du relevé ou non lue et une cible non identifiée. La date de collecte ne fixe pas la période de validité.
+
+Ce premier moteur classe les preuves existantes. Il ne fait aucun appel IA et ne décide pas de la publication.
+
 ## Organisation
 
 - `crawler/`, `extraction/`, `storage/` et `search/` assurent la collecte, l’archivage, l’extraction et la recherche.

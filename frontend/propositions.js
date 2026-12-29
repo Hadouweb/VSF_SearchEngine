@@ -3,12 +3,14 @@ export const serviceTypes={water:"Eau",shower:"Douche",electricity:"Électricit�
     toilets:"Toilettes",picnic_table:"Table de pique-nique",trash:"Poubelle"};
 const equipment=new Map(Object.entries(serviceTypes).map(([type,name])=>[name,type]));
 function typeOf(f){
+    if(f.metier)return f.metier.cible.fonction;
     if(f.champ==="Potabilité")return "water";
     if(f.champ==="Tarif électricité")return "electricity";
     if(f.champ==="Tarif vidange")return "dump";
     return f.champ.split(" · ").map(s=>equipment.get(s)).find(Boolean);
 }
 function directlyReferences(f,s){
+    if(f.metier)return f.metier.cible.type==="service"&&f.metier.cible.id===s.id;
     return f.services.includes(s.id)&&!f.indirect.includes(s.id)&&(!typeOf(f)||typeOf(f)===s.type);
 }
 function countTags(facts){

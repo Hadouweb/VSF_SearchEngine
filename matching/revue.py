@@ -5,20 +5,17 @@ import json
 from pathlib import Path
 import re
 from urllib.parse import urlsplit
+from matching.faits import DICTIONARY, interpret, service_type
 
 CACHE = Path(__file__).resolve().parents[1] / "data/revue/docker.json"
-TYPES = {"Eau": "water", "Électricité": "electricity", "Vidange": "dump",
-         "Douche": "shower", "Toilettes": "toilets", "Table de pique-nique": "picnic_table",
-         "Poubelle": "trash"}
 STATUS = {"Apport": "enrich", "Correction possible": "correct",
           "Service candidat": "service", "Confirmation": "confirm",
           "Restriction à vérifier": "restrict", "Conflit documentaire": "conflict",
           "Suppression proposée": "delete", "Service proche": "near"}
-KEYS = {"Capacité totale": "capacity", "Dates d’ouverture": "hours", "Fermeture": "hours",
+KEYS = {"Capacité totale": "capacity", "Dates d’ouverture": "seasonal",
         "Site web": "website", "Séjour maximal": "maxstay", "Durée de stationnement": "maxstay",
         "Ouverture 24 h/24": "hours", "Ouverture annuelle": "seasonal",
-        "Stationnement gratuit": "pricing", "Tarif de nuit": "charge", "Nuitée": "charge",
-        "Disponibilité · Eau": "water", "Disponibilité · Électricité": "electricity"}
+        "Stationnement gratuit": "pricing", "Tarif de nuit": "charge", "Nuitée": "charge"}
 
 
 def domain(url):
@@ -38,7 +35,7 @@ def compare(fact, spot, strong, services, retired):
     for ident in re.findall(r"(?:^| · |Service )(\d+)(?= · | retiré)", old):
         if int(ident) in services or int(ident) in retired:
             ids.add(int(ident))
-    kind = TYPES.get(field.split(" · ")[-1]) or TYPES.get(field.split(" · ")[0])
+    kind = service_type(field)
     if kind:
         linked = [s for s in services.values() if strong and s.get("owner") == spot["id"]
                   and s["type"] == kind]
@@ -72,6 +69,8 @@ def compare(fact, spot, strong, services, retired):
         tag, reason = "review", "Identité du spot à vérifier."
     indirect = [sid for sid in sorted(ids) if sid in services and kind
                 and services[sid]["type"] != kind]
+    if indirect and len(indirect) == len(ids) and tag == "confirm":
+        tag, reason = "review", "Le service cité est d’un autre type. Vérifier l’équipement concerné."
     return dict(**fact, tag=tag, current=value, reason=reason, services=sorted(ids),
                 indirect=indirect)
 
@@ -94,6 +93,8 @@ def build(data):
         facts = [compare(f, spot, strong, services, retired) for f in card["faits"]]
         for s in services.values():
             s["linked"] = bool(strong and s.get("owner") == spot["id"])
+        for f in facts:
+            f["metier"] = interpret(f, spot, strong, services, data["meta"].get("detail_version") == 1)
         tags = Counter(f["tag"] for f in facts)
         if info["categorie"] == "Lieu candidat":
             tags["spot"] = 1
@@ -105,7 +106,7 @@ def build(data):
                            services=list(services.values()), events=events[gid],
                            docs=[{k: d[k] for k in ("id","url","lang","date","lat","lon","extrait")}
                                  for d in card["docs"]]))
-    return dict(meta=data["meta"], groups=groups, counts=counts)
+    return dict(meta={**data["meta"], "dictionnaire": DICTIONARY["version"]}, groups=groups, counts=counts)
 
 
 @lru_cache(maxsize=1)
