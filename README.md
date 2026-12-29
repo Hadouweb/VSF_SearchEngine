@@ -14,6 +14,17 @@ py -3.12 -m venv .venv
 
 Ouvrir [Découvertes](http://127.0.0.1:8017/vsf/revue). Le mode hors ligne lit `data/revue/docker.json` sans interroger le backend VSF. Le fond MapTiler est facultatif. Les archives, les bases SQLite, l’index OSM, les captures et les résultats des benchmarks restent sur le poste. Un clone seul ne contient donc pas les 205 dossiers.
 
+## DATAtourisme
+
+Le client Python utilise la variable d’environnement `DATATOURISME_API_KEY` ou, sous Windows, l’identifiant générique `VSF_SearchEngine/DATATOURISME_API_KEY` de la session utilisateur. Pour enregistrer ou remplacer la clé dans le coffre Windows, utiliser la première commande. La seconde teste la lecture du catalogue avec un seul résultat.
+
+```powershell
+.\.venv\Scripts\python.exe -m crawler.datatourisme --enregistrer
+.\.venv\Scripts\python.exe -m crawler.datatourisme
+```
+
+Le secret GitHub Actions du dépôt porte le même nom. Un workflow doit l’affecter explicitement à la variable d’environnement de l’étape qui en a besoin. Les deux copies sont indépendantes et doivent être renouvelées séparément. Ne pas exposer la clé dans le navigateur.
+
 ## Faits métier
 
 Chaque observation de la revue est reliée en mémoire à une cible, aux clés du dictionnaire et à une preuve datée. Dans Découvertes, ouvrir une cellule documentaire pour retrouver cette lecture. Une référence à un service voisin ne confirme pas son rattachement.

@@ -16,3 +16,4 @@ pymupdf
 lingua-language-detector
 osmium==4.4.0
 shapely==2.1.2
+pywin32; sys_platform == "win32"
