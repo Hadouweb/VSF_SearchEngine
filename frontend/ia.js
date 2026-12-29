@@ -47,7 +47,7 @@ function version(v){
     const r=v.requete;
     const model=r.messages?"Qwen 3.5 4B "+(r.think?"avec réflexion":"sans réflexion"):"GPT-6 Luna";
     const date=v.archive?new Date(typeof v.date==="number"?v.date*1000:v.date).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}):"";
-    return (v.archive?"Essai du "+date:"Aperçu compact v2")+ " · "+model+" · "+targetName(v.cible);
+    return (v.archive?(v.version?v.version+" · ":"")+"Essai du "+date:"Aperçu V3")+ " · "+model+" · "+targetName(v.cible);
 }
 function details(label,content,open=false){
     return `<details ${open?"open":""}><summary>${esc(label)}</summary>${content}</details>`;
@@ -69,7 +69,7 @@ function sources(data){
 function render(result){
     const body=el("ai-body"),modal=el("ai-preview");
     const current=result.apercu.cible;
-    const same=v=>v.cible.nature===current.nature&&v.cible.id===current.id&&
+    const same=v=>v.cible.nature===current.nature&&(v.cible.id??null)===(current.id??null)&&
         (current.id||v.cible.fonction===current.fonction);
     const versions=[result.apercu,...result.historique.filter(same),...result.historique.filter(v=>!same(v))];
     body.innerHTML=`<label class="ai-version">Version consultée<select>${versions.map((v,i)=>
@@ -87,7 +87,8 @@ function render(result){
         const schema=req.text?.format.schema??req.format;
         const split=input.indexOf("\n"),task=input.slice(0,split),data=JSON.parse(input.slice(split+1));
         const count=data.documents?.length??(data.D191?1:0);
-        const status=v.archive?"Reconstitution de l’essai enregistré":"Simulation locale · non envoyée";
+        const status=!v.archive?"Simulation locale · non envoyée":
+            ["V2","V3"].includes(v.version)?"Requête enregistrée lors de l’essai":"Reconstitution de l’essai enregistré";
         const detail=v.archive?(same(v)?"":"Autre cible de ce dossier. "):(result.alerte||"");
         const contact=data.D191?"L’extrait d’origine contient un numéro de téléphone.":"";
         body.querySelector(".ai-status").innerHTML=`<strong>${esc(status)}</strong>

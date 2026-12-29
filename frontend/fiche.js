@@ -1,5 +1,5 @@
 import {showArea} from "./voisinage.js";
-import {showAI} from "./ia.js?v=2";
+import {showAI} from "./ia.js?v=3";
 import {pictos} from "./pictos.js";
 
 const $=id=>document.getElementById(id);

@@ -14,7 +14,7 @@ Le [dictionnaire métier proposé](docs/metier/dictionnaire-vsf-v0.1.json) décr
 
 ## Lecture
 
-Le bouton **Voir l’envoi IA** ouvre l’aperçu compact v2. **Prompt** affiche et copie en texte les consignes, toutes les données et le format de réponse. **JSON complet** montre le corps technique de la requête. Les essais antérieurs restent consultables dans la liste des versions et peuvent contenir des coordonnées. La consultation ne contacte aucun modèle.
+Le bouton **Voir l’envoi IA** ouvre l’aperçu V3. **Prompt** affiche et copie en texte les consignes, toutes les données et le format de réponse. **JSON complet** montre le corps technique de la requête. Si les archives locales sont présentes, la liste des versions permet de comparer la V1 reconstituée aux requêtes enregistrées des lots V2 et V3. Les essais antérieurs peuvent contenir des coordonnées. La consultation ne contacte aucun modèle.
 
 Une requête par cible réunit les extraits de tous les documents du dossier, avec leurs identifiants, langues et dates de collecte. Voir [Pors Mabo](http://127.0.0.1:8017/vsf/revue?groupe=191&cible=spot#ia) et [Paimpol avec trois documents](http://127.0.0.1:8017/vsf/revue?groupe=103&cible=spot#ia). Le modèle doit comparer les sources et signaler les désaccords. Seul un champ éditable omis de la copie détaillée de la cible existante est considéré vide. Les valeurs masquées ou inconnues restent explicites. La réponse attendue est une liste de propositions qui peut être vide.
 

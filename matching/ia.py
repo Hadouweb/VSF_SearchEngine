@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ESSAIS = ROOT / "data/essais"
 PROMPT = (ROOT / "config/prompt_luna_v1.txt").read_text(encoding="utf-8").strip()
-COMPACT_PROMPT = (ROOT / "config/prompt_luna_v2.txt").read_text(encoding="utf-8").strip()
+COMPACT_PROMPT = (ROOT / "config/prompt_luna_v3.txt").read_text(encoding="utf-8").strip()
 FIELDS = ["fiche", "pricing", "charge", "hours", "maxstay", "seasonal", "description"]
 ACTIONS = ["conserver", "ajouter", "remplacer", "verifier", "fait_interne", "abstention"]
 TAGS = {"fee", "charge", "maxstay", "opening_hours", "capacity", "access", "seasonal",
@@ -52,6 +52,16 @@ def luna_request(system, prompt, output):
 
 
 def archived(gid):
+    # Les lots récents conservent le corps envoyé. Ne pas le reconstruire avec le prompt courant.
+    for version in ("v3", "v2"):
+        folder = ESSAIS / f"luna20-{version}-20261229"
+        result, requests = folder / f"G{gid}.json", folder / "requetes.json"
+        if result.is_file() and requests.is_file():
+            record = json.loads(result.read_bytes())
+            request = json.loads(requests.read_bytes()).get(str(gid))
+            if request and record["groupe"] == gid and record["statut"] == "completed":
+                yield {"archive": True, "version": version.upper(), "date": record["date"],
+                       "cible": record["cible"], "requete": request}
     if gid == 191:
         for name in ("G191-gpt6-luna-20261229T110708Z", "G191-qwen-reflexion-20261229T104824Z",
                      "G191-qwen-20261229T102623Z"):
@@ -69,7 +79,7 @@ def archived(gid):
         record = json.loads(result.read_bytes())
         data = json.loads(inputs.read_bytes()).get(str(gid))
         if data and record["cible"] == data["cible"]:
-            yield {"archive": True, "date": record["date"], "cible": data["cible"],
+            yield {"archive": True, "version": "V1", "date": record["date"], "cible": data["cible"],
                    "requete": archived_request(data)}
 
 
