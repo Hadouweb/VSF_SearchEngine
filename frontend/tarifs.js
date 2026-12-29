@@ -1,6 +1,9 @@
 // Le moteur fournit les décisions. L'interface ne recalcule aucun score.
 export const titles={charge:"Tarif",pricing:"Tarification",hours:"Horaires et restrictions",
-    seasonal:"Saison d’ouverture",maxstay:"Durée maximale",height:"Hauteur maximale",access:"Conditions d’accès"};
+    seasonal:"Saison d’ouverture",maxstay:"Durée maximale",height:"Hauteur maximale",access:"Conditions d’accès",
+    name:"Nom",category:"Catégorie",gps:"Coordonnées GPS",website:"Site web"};
+export const titleFor=(key,nature)=>key==="category"&&nature==="service"?"Type de service":titles[key];
+const distance=c=>c.distance_m==null?"":c.distance_m.toLocaleString("fr-FR",{maximumFractionDigits:1})+" m de la position VSF";
 const actions={ajouter:"Ajouter",modifier:"Modifier",conserver:"Conserver",arbitrer:"À arbitrer"};
 const criteria={autorite:"Autorité",lieu:"Lieu",actualite:"Actualité",precision:"Précision",confirmation:"Confirmation"};
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -38,8 +41,9 @@ export function sourceScores(target,key,refs,showValue){
         if(!proofs.length)return "";
         const scores=proofs.map(p=>p.score);
         const show=showValue||proofs.some(p=>p.source.tag);
+        const values=[...new Set(proofs.map(p=>value(p.valeur)))];
         return `<button class="price-source" data-price="${key}" aria-haspopup="dialog">
-            ${show?value(c.valeur)+" · ":""}Confiance ${Math.max(...scores)}/100 ›</button>`;
+            ${show?"<strong>"+values.join("<br>")+"</strong>":""}${distance(c)?distance(c)+" · ":""}Confiance ${Math.max(...scores)}/100 ›</button>`;
     }).join("");
 }
 function renderProof(proof,target,link){
@@ -56,12 +60,14 @@ function decisionDetail(target,key,link){
     const d=target.decisions[key];
     if(!d?.valeurs.length)return "";
     const change=["ajouter","modifier"].includes(d.action);
+    const format=x=>key==="website"&&x?link(x,x):value(x);
     return `<section class="price-detail">
-        <div class="price-head"><b>${titles[key]}</b><span>${actions[d.action]}</span></div>
-        <p>VSF · ${target.id?value(d.actuel):"Fiche à créer ou à identifier"}${change?" → <b>"+value(d.proposition)+"</b>":""}</p>
+        <div class="price-head"><b>${titleFor(key,target.nature)}</b><span>${actions[d.action]}</span></div>
+        <p>VSF · ${target.id?format(d.actuel):"Fiche à créer ou à identifier"}${change?" → <b>"+format(d.proposition)+"</b>":""}</p>
         <p>${esc(d.motif)}${d.action==="arbitrer"?" · Aucun changement proposé.":""}</p>
         ${d.valeurs.map(c=>`<article class="price-candidate">
-            <div class="price-head"><strong>${value(c.valeur)}</strong><b>${c.score}/100</b></div>
+            <div class="price-head"><strong>${format(c.valeur)}</strong><b>${c.score}/100</b></div>
+            ${distance(c)?`<small>${distance(c)}</small>`:""}
             <div class="price-parts">${Object.entries(c.detail).map(([k,n])=>`<span>${criteria[k]} <b>+${n}</b></span>`).join("")}</div>
             ${c.preuves.map(proof=>renderProof(proof,target,link)).join("")}
         </article>`).join("")}

@@ -13,7 +13,8 @@ def osm_index(groups):
     objects = defaultdict(list)
     with connect() as db:
         stamp = meta(db)["date"]
-        for row in db.execute("""SELECT DISTINCT l.kind,l.vsf_id,i.key,i.mode,i.version,i.ts,i.tags
+        for row in db.execute("""SELECT DISTINCT l.kind,l.vsf_id,i.key,i.mode,i.version,i.ts,i.tags,
+            i.category,i.lat,i.lon
             FROM links l JOIN items i ON l.item=i.id
             ORDER BY i.key"""):
             key = row["kind"], row["vsf_id"]
@@ -34,7 +35,7 @@ def with_decisions(review, as_of=None):
     as_of = as_of or date.today()
     enriched = []
     for group in groups:
-        targets = analyse_group(group, objects, as_of, practical=True)["cibles"]
+        targets = analyse_group(group, objects, as_of, practical=True, identity=True)["cibles"]
         supported = [target for target in targets if any(
             decision["valeurs"] for decision in target["decisions"].values())]
         enriched.append({**group, "moteur": supported})

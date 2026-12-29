@@ -55,6 +55,12 @@ Dans Découvertes, les filtres « Tous les champs du moteur » et « Décisions 
 
 Les horaires, les restrictions et la saison sont évalués pour les deux types de fiches. La durée et la hauteur maximales concernent les spots. Les conditions d’accès concernent les services. Une nuitée reste distincte de 24 heures. Les dates échues ou futures, les fermetures nocturnes imprécises et les bornes sans rattachement certain demandent un arbitrage. Sur un objet OSM partagé avec le spot, seules les indications propres à un équipement sont évaluées pour ce service. Les périodes mensuelles seules dans `opening_hours` sont rapprochées de la saison.
 
+### Nom, catégorie, GPS et site web
+
+Le moteur lit les titres, les rubriques et les liens du prestataire dans les pages HTML archivées. Les variantes de casse, d’accents ou d’articles peuvent confirmer le nom actuel. Une simple mention de camping-cars ne suffit pas à reclasser un parking. Les domaines sont comparés en tenant compte des chemins pour distinguer deux établissements sur un même site. La disponibilité des liens n’est pas testée en ligne.
+
+Les distances sont mesurées depuis les coordonnées VSF avant arrondi. Une différence de plus d’un mètre ou l’absence de position initiale impose une vérification sur la carte. Pour un équipement mentionné sur l’objet OSM du spot, le type peut être confirmé. Le moteur écarte les coordonnées du spot et ne retient que les noms et sites propres au service. Les liens directs acceptent `#name`, `#category`, `#gps` et `#website`, par exemple [Pors Mabo](http://127.0.0.1:8017/vsf/revue?groupe=191#gps) ou [West Camping](http://127.0.0.1:8017/vsf/revue?groupe=211&champ=website&decision=ajouter#website).
+
 ### Comparaison tarifaire avec la V4
 
 Depuis la racine du moteur, lancer `.\.venv\Scripts\python.exe -B -m benchmarks.benchmark_tarifs --date 2026-12-29`. La date de référence est celle de la comparaison V4. Le benchmark affiche ses compteurs en console. Seule l’option explicite `--rapport` crée un dossier horodaté sous `benchmarks/runs/<instantané>/tarifs/`. Ouvrir `rapport.html` pour filtrer les dossiers et déplier les preuves. Le fichier `resultats.json` contient les valeurs, le détail des scores, les références Web et OSM, les décisions et la comparaison V4. Ces sorties privées restent hors Git.

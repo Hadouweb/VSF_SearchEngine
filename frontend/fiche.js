@@ -1,4 +1,4 @@
-import {titles,decisionTarget,decisionButton,sourceScores,decisionDetails} from "./tarifs.js?v=pratique1";
+import {titles,titleFor,decisionTarget,decisionButton,sourceScores,decisionDetails} from "./tarifs.js?v=identite1";
 import {showArea} from "./voisinage.js";
 import {showAI,loadAI} from "./ia.js?v=4";
 import {pictos} from "./pictos.js";
@@ -36,7 +36,7 @@ function display(v){
     if(String(v)==="24/7")return "24 h/24 · 7 j/7";
     return Object.hasOwn(translate,v)?translate[v]:String(v).replace(/^(\d+) days?$/,"$1 j").replace(/^(\d+) hours?$/,"$1 h");
 }
-const coords=p=>p?.lat!=null&&p?.lon!=null?Number(p.lat).toFixed(5)+", "+Number(p.lon).toFixed(5):"";
+const coords=p=>p?.lat!=null&&p?.lon!=null?Number(p.lat).toFixed(6)+", "+Number(p.lon).toFixed(6):"";
 const address=t=>[t["addr:street"],t["addr:postcode"],t["addr:city"]||t.city].filter(Boolean).join(" · ");
 const missing='<span class="blank">Non renseigné</span>';
 const absent='<span class="no-data" title="Aucune information relevée dans cette source">—</span>';
@@ -374,7 +374,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
             const sourceCells=groups.map(group=>{
                 const matches=row.facts.filter(n=>group.docs.some(d=>d.id===facts[n].document));
                 let text=matches.map(n=>factCell(facts[n],n,note)).join("");
-                if(!text&&row.key==="gps"&&!service){
+                if(!text&&row.key==="gps"&&!service&&!target?.decisions.gps?.valeurs.length){
                     const positions=[...new Set(group.docs.map(coords).filter(Boolean))];
                     text=positions.map(esc).join("<br>");
                 }
@@ -486,7 +486,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
         if(b.dataset.fold)toggleSection(b.dataset.fold);
         if(b.hasAttribute("data-ai-preview"))info("ia");
         if(b.dataset.price){
-            const name=titles[b.dataset.price];
+            const name=titleFor(b.dataset.price,item.kind);
             dialog(name+" · Décision du moteur",decisionDetails([target],b.dataset.price,types,link,meta));
         }
         if(b.dataset.decision){

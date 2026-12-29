@@ -106,7 +106,7 @@ def build(data):
         groups.append(dict(info=info, spot=spot, strong=strong, facts=facts, tags=tags,
                            neighbors=[p for p in spots if p != spot],
                            services=list(services.values()), events=events[gid],
-                           docs=[{k: d[k] for k in ("id","url","lang","date","lat","lon","extrait")}
+                           docs=[{k: d.get(k) for k in ("id","url","lang","date","lat","lon","extrait","hash")}
                                  for d in card["docs"]]))
     return dict(meta={**data["meta"], "dictionnaire": DICTIONARY["version"]}, groups=groups, counts=counts)
 

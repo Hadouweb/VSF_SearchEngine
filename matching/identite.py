@@ -1,0 +1,173 @@
+"""Identité des fiches, exclusivement à partir des archives et des objets OSM liés."""
+from functools import lru_cache
+import gzip
+from html import unescape
+import json
+from pathlib import Path
+import re
+import unicodedata
+from urllib.parse import urlsplit
+
+from matching.service_evidence import distance_m
+
+FIELDS = ("name", "category", "gps", "website")
+ARCHIVES = Path(__file__).parents[1] / "data/raw"
+SPOTS = {"camp_site":"Camping", "parking":"Parking", "parking_cc":"Parking CC", "rest_area":"Aire de repos"}
+SERVICES = {"water":"Eau", "electricity":"Électricité", "dump":"Vidange", "picnic_table":"Table de pique-nique",
+            "toilets":"Toilettes", "trash":"Poubelle", "shower":"Douche"}
+GENERIC = {"parking", "airestationnement", "aireservices", "aireservice", "airecampingcar", "camping"}
+SERVICE_TAGS = {"water":"water_point", "electricity":"power_supply", "dump":"sanitary_dump_station",
+                "toilets":"toilets", "shower":"shower", "trash":"waste_basket", "picnic_table":"picnic_table"}
+TITLE = re.compile(rb"<h1\b[^>]*>(.*?)</h1>", re.I | re.S)
+CRITERIA = re.compile(rb'<(?:ul|span) [^>]*class="(?:criterias-list\b[^"]*|sheet-header-criterias)"[^>]*>(.*?)</(?:ul|span)>', re.S)
+PROVIDER = re.compile(rb'<a\b[^>]*\bdata-event="website"[^>]*>', re.I)
+HREF = re.compile(rb'\bhref="([^"]+)"', re.I)
+
+
+def text(value):
+    return " ".join(unescape(re.sub(r"<[^>]*>", " ", value.decode("utf8", "replace"))).split())
+
+
+@lru_cache(maxsize=512)
+def archived_fields(digest):
+    """Les cartes contiennent les coordonnées et le hash du HTML, mais pas le titre."""
+    if not re.fullmatch(r"[a-f0-9]{64}", digest or ""):
+        return "", "", ()
+    try:
+        with gzip.open(ARCHIVES / digest[:2] / (digest+".html.gz")) as archive:
+            page = archive.read()
+    except (OSError, EOFError):
+        return "", "", ()
+    title = TITLE.search(page)
+    criteria = CRITERIA.search(page, title.end(), title.end()+3000) if title else None
+    urls = dict.fromkeys(unescape(m[1].decode("utf8","replace")).strip()
+                         for tag in PROVIDER.findall(page) if (m := HREF.search(tag)))
+    return text(title[1]) if title else "", text(criteria[1]) if criteria else "", tuple(urls)
+
+
+def name_key(value):
+    plain = "".join(c for c in unicodedata.normalize("NFD", value.casefold()) if not unicodedata.combining(c))
+    return "".join(w for w in re.findall(r"[a-z0-9]+", plain) if w not in {"de","du","la","le","les","des","l","d"})
+
+
+def website_key(value):
+    try:
+        parsed = urlsplit(value if "://" in value else "https://"+value)
+        host = (parsed.hostname or "").removeprefix("www.")
+        if parsed.scheme not in ("http","https") or "." not in host or parsed.username or re.search(r"\s", host):
+            return None
+        path = parsed.path.rstrip("/")
+        if path in ("/fr","/en","/de"):
+            path = ""
+        return host, parsed.port, path, parsed.query
+    except ValueError:
+        return None
+
+
+def value_key(field, value):
+    if field == "website":
+        return website_key(value) or value
+    if field == "name":
+        return name_key(value) or value
+    return value
+
+
+def coords(point):
+    lat, lon = point.get("lat"), point.get("lon")
+    if lat is not None and lon is not None and -90 <= lat <= 90 and -180 <= lon <= 180:
+        return f"{lat:.6f}, {lon:.6f}"
+
+
+def current(point, field):
+    if field == "gps":
+        return coords(point)
+    if field == "category":
+        return SERVICES.get(point.get("type"), point.get("type"))
+    return point.get(field)
+
+
+def spot_category(criteria, title):
+    if re.search(r"terrain de camping|graded campsite|klassifizierter campingplatz|aire dans un camping", criteria, re.I):
+        return "Camping"
+    if re.search(r"parking space for camper vans|avec une aire de stationnement intégrée|motorhome service area with parking|mit parkplätzen", criteria, re.I):
+        return "Parking CC"
+    if re.search(r"aire de (?:stationnement|camping[ -]?cars?)|parkfläche|parkplatz|parking area", criteria+" "+title, re.I):
+        return "Parking CC" if re.search(r"camping[ -]?cars?|reisemobile|camper vans", criteria+" "+title, re.I) else None
+    return None
+
+
+def web_values(doc):
+    title, criteria, sites = archived_fields(doc.get("hash"))
+    if title:
+        yield "name", title, "Titre de la fiche · "+title, 15, ""
+    category = spot_category(criteria, title)
+    if category:
+        yield "category", category, "Titre · "+title+"\nRubrique · "+criteria, 15, ""
+    gps = coords(doc)
+    if gps:
+        yield "gps", gps, "Position indiquée sur la fiche · "+gps, 15, ""
+    for url in sites:
+        key = website_key(url)
+        if not key:
+            continue
+        # Un lien de prestataire peut mener à l'accueil d'une mairie ou à un portail de réservation.
+        domain = name_key(key[0].split(".")[0])
+        distinctive = [name_key(w) for w in re.findall(r"\w+", title) if len(w)>=4]
+        matches = any(w in domain for w in distinctive if w not in {"camping","parking","aire","municipal","services"})
+        issue = "" if matches else "Vérifier que le site du prestataire désigne bien ce lieu"
+        yield "website", url, "Lien du prestataire · "+url, 15 if matches else 10, issue
+
+
+def service_category(fact):
+    ref = fact["metier"]["cible"]
+    kind = ref["fonction"]
+    if ref["type"]!="service" or kind not in SERVICES or fact["champ"]!=SERVICES[kind]:
+        return []
+    if ref["statut"] not in {"candidat","rattache","reference"} or fact["tag"] in {"history","near","delete"}:
+        return []
+    return [("category", SERVICES[kind], "")]
+
+
+def osm_values(obj, point, host):
+    """Un indice sur le terrain ne localise pas l'équipement lui-même."""
+    if obj["mode"]=="ancien":
+        return
+    service = point["kind"]=="service"
+    tags = obj["tags"]
+    category = (SERVICES if service else SPOTS).get(obj.get("category"))
+    if category:
+        attrs = {k:tags[k] for k in ("amenity","tourism","highway","leisure","motorhome","sanitary_dump_station",
+                 "power_supply","drinking_water","shower","toilets","waste_basket","picnic_table") if k in tags}
+        yield "category", category, f"Classification OSM · {obj['category']}\n"+json.dumps(attrs,ensure_ascii=False)
+    shared = obj["mode"]!="objet" or (service and obj["key"]==(host or {}).get("originId"))
+    if shared and (not service or point["type"] not in SERVICE_TAGS):
+        return
+    prefix = SERVICE_TAGS[point["type"]]+":" if shared else ""
+    # i.name peut être repris de VSF. Seuls les tags constituent une preuve indépendante de la copie.
+    for key in (prefix+"name",prefix+"official_name",prefix+"name:fr"):
+        if tags.get(key):
+            yield "name", tags[key], key+" · "+tags[key]
+            break
+    gps = coords(obj)
+    if gps and not shared:
+        yield "gps", gps, obj["key"]+" · "+gps
+    for key in (prefix+"website",prefix+"contact:website"):
+        if tags.get(key) and website_key(tags[key]):
+            yield "website", tags[key], key+" · "+tags[key]
+
+
+def gps_blocker(point, choices):
+    if not choices:
+        return ""
+    if not coords(point):
+        return "Emplacement à valider sur la carte avant création"
+    for option in choices:
+        # Le texte affiché est arrondi à six décimales. Mesurer sur les positions originales.
+        distances = []
+        for proof in option["preuves"]:
+            lat, lon = proof["source"]["position"]
+            distances.append(distance_m(lat, lon, point))
+        option["distance_m"] = round(max(distances), 2)
+    if any(c["distance_m"]>1 for c in choices):
+        return "Position différente. Vérifier l’entrée, le centre du lieu et l’emplacement exact sur la carte."
+    return ""

@@ -1,6 +1,6 @@
 import {serviceTypes as types,proposals,serviceView} from "./propositions.js";
-import {mountSheet} from "./fiche.js?v=pratique1";
-import {matchesDecision,titles} from "./tarifs.js?v=pratique1";
+import {mountSheet} from "./fiche.js?v=identite1";
+import {matchesDecision,titles,titleFor} from "./tarifs.js?v=identite1";
 "use strict";
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -78,7 +78,7 @@ let action="edit",kind="spot",filter="all",category="",hostFilter="";
 let fieldFilter="",decisionFilter="";
 const decisionFilters={all:"Avec preuve",arbitrer:"À arbitrer",ajouter:"Ajouter",modifier:"Modifier",conserver:"Conserver",change:"Ajout ou modification"};
 function availableFields(){
-    return Object.fromEntries(Object.entries({tarifs:"Tarif et tarification",...titles})
+    return Object.fromEntries(Object.entries({tarifs:"Tarif et tarification",...titles,category:titleFor("category",kind)})
         .filter(([k])=>kind==="service"?!["maxstay","height"].includes(k):k!=="access"));
 }
 const groupId=item=>item.g.info.groupe;

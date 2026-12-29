@@ -9,6 +9,8 @@
 .price-choice b{font-variant-numeric:tabular-nums}
 .price-choice strong{flex-basis:100%;color:var(--ink);font-weight:550;overflow-wrap:anywhere}
 .matrix .price-source{display:block;margin-top:4px;font-size:12px;font-weight:600;text-align:left;color:#32604c;padding:4px 0}
+.matrix .price-source strong{display:block;margin-bottom:4px;font-weight:550;font-size:14px;color:var(--ink);overflow-wrap:anywhere}
+.matrix .price-source,.price-head strong{max-width:100%;overflow-wrap:anywhere}
 .matrix .price-choice:hover,.matrix .price-choice:focus-visible{filter:brightness(.96);text-decoration:underline}
 .price-details{overflow-wrap:anywhere}
 .price-details h3{margin:18px 0 6px;font-size:14px;color:var(--muted)}

@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
-from matching import pratique
+from matching import identite, pratique
 
 CONFIG = json.loads((Path(__file__).parents[1] / "config/price_sources.json").read_bytes())
 FIELDS = ("pricing", "charge")
@@ -56,6 +56,8 @@ def unit(text):
 
 
 def value_key(field, value):
+    if field in identite.FIELDS:
+        return identite.value_key(field, value)
     if field not in FIELDS:
         return pratique.normalize(field, value)[0]
     if field == "pricing":
@@ -69,8 +71,11 @@ def value_key(field, value):
     return text
 
 
-def evidence(field, value, source, as_of, issue=""):
-    if field not in FIELDS:
+def evidence(field, value, source, as_of, issue="", precision=15):
+    if field in identite.FIELDS:
+        if field=="name" and identite.name_key(value) in identite.GENERIC:
+            precision = 5
+    elif field not in FIELDS:
         value, precision, issue = pratique.measure(field, value, source, as_of, issue)
     else:
         period = unit(value)
@@ -199,8 +204,14 @@ def decide(field, current, choices, blocker):
         if field not in FIELDS and len(choices) > 1:
             blocker += " · Plusieurs valeurs ou conditions différentes"
         return result("arbitrer", blocker)
+    if field=="gps":
+        if current and all(c.get("distance_m", 2)<=1 for c in choices):
+            return result("conserver", "Positions concordantes à un mètre près", current)
+        return result("arbitrer", "Emplacement à valider sur la carte")
     if len(choices) > 1:
         return result("arbitrer", "Plusieurs valeurs ou conditions différentes")
+    if field in identite.FIELDS and current and value_key(field, current)==value_key(field, value):
+        return result("conserver", "La source confirme la valeur VSF", current)
     issue = next((p["reserve"] for p in best["preuves"] if p["reserve"]), "")
     if issue:
         return result("arbitrer", issue)
@@ -211,7 +222,11 @@ def decide(field, current, choices, blocker):
     if current in ("masked", "[masqué]"):
         return result("arbitrer", "Valeur actuelle masquée")
     if current in (None, "", "unknown"):
+        if field=="name" and identite.name_key(value) in identite.GENERIC:
+            return result("arbitrer", "Nom trop générique pour identifier le lieu")
         return result("ajouter", "Valeur documentée et champ non renseigné", value)
+    if field in identite.FIELDS:
+        return result("arbitrer", "Vérifier la différence avec la fiche avant tout remplacement")
     if field == "charge":
         old, new = value_key(field, current), value_key(field, value)
         if not isinstance(old, tuple) or not isinstance(new, tuple) or not old[1] or old[1:] != new[1:]:
@@ -239,7 +254,7 @@ def evaluate(point, observations, blocker=""):
     return dict(pricing=fee, charge=decide("charge", point.get("charge"), options["charge"], rate_blocker))
 
 
-def analyse_group(group, objects, as_of, *, practical=False):
+def analyse_group(group, objects, as_of, *, practical=False, identity=False):
     """Une cible principale et les services rattachés ou explicitement cités."""
     info = group["info"]
     spot = group["spot"]
@@ -256,10 +271,26 @@ def analyse_group(group, objects, as_of, *, practical=False):
                     "candidat" if info["categorie"] == "Lieu candidat" else "à qualifier")
     for p in points:
         targets["service", p["id"], p["type"]] = p, "existant"
+    if identity and (spot or info["categorie"]=="Lieu candidat"):
+        for doc in docs.values():
+            kind, family = source_for(doc["url"])
+            src = dict(ref=f"D{doc['id']}", type=kind, origine=family, url=doc["url"],
+                       lieu=20 if group["strong"] or not spot else 10, collecte=doc["date"][:10],
+                       empreinte=doc.get("hash"), validite=None)
+            for field,value,excerpt,precision,issue in identite.web_values(doc):
+                source = dict(src, extrait=excerpt)
+                if field=="gps":
+                    source["position"] = (doc["lat"], doc["lon"])
+                observations[key].append(evidence(field,value,source,as_of,issue,precision))
     for fact in group["facts"]:
         pairs = web_values(fact)
         if practical:
             pairs += pratique.web_values(fact)
+        if identity:
+            pairs += identite.service_category(fact)
+            if fact["champ"]=="Site web" and not any(o["champ"]=="website" and
+                    o["source"]["ref"]==f"D{fact['document']}" for o in observations[key]):
+                pairs.append(("website", str(fact["documentaire"]), "Lien à vérifier dans la page d’origine"))
         if not pairs:
             continue
         ref = fact["metier"]["cible"]
@@ -291,6 +322,14 @@ def analyse_group(group, objects, as_of, *, practical=False):
                 if practical and (nature=="spot" or p["linked"] or ident in direct):
                     for field, value, src, issue in pratique.osm_values(obj, p, spot):
                         obs.append(evidence(field, value, src, as_of, issue))
+                if identity and (nature=="spot" or p["linked"] or ident in direct):
+                    for field,value,excerpt in identite.osm_values(obj,p,spot):
+                        src = dict(ref=obj["key"], type="osm", origine="osm", lieu=20,
+                                   url="https://www.openstreetmap.org/"+obj["key"].replace(":", "/"),
+                                   version=obj["version"], revision=obj["ts"], validite=None, extrait=excerpt)
+                        if field=="gps":
+                            src["position"] = (obj["lat"], obj["lon"])
+                        obs.append(evidence(field,value,src,as_of))
         blocker = ""
         if status == "à qualifier" or (nature == "spot" and ident and not group["strong"]):
             blocker = "Identité du lieu à confirmer" if nature == "spot" else "Prestation à attribuer"
@@ -308,6 +347,11 @@ def analyse_group(group, objects, as_of, *, practical=False):
         if practical:
             for field in pratique.SERVICE if nature == "service" else pratique.SPOT:
                 decisions[field] = decide(field, p.get(field), candidates(field, obs), scope((field,)))
+        if identity:
+            for field in identite.FIELDS:
+                options = candidates(field, obs)
+                location = identite.gps_blocker(p, options) if field=="gps" else ""
+                decisions[field] = decide(field, identite.current(p,field), options, scope((field,)) or location)
         results.append(dict(nature=nature, id=ident, fonction=p.get("type", function),
                             statut=status, origine=p.get("origin"), objet=p.get("originId"),
                             decisions=decisions))
