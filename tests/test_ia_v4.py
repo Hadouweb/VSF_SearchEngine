@@ -44,7 +44,7 @@ class TestFieldSelection(unittest.TestCase):
         osm[0]["tags"]["opening_hours"] = "09:00-17:00"
         result = preview(self.group, service, "service", "", osm)
         self.assertEqual(result["champs"], ["hours"])
-        self.assertNotIn("maxstay", result["requete"]["input"])
+        self.assertNotIn("maxstay", json.dumps(result["requete"]))
         self.assertIn("maxstay", preview(self.group, self.point, "spot", "", osm)["champs"])
 
     def test_conflict_and_uncertain_identity(self):

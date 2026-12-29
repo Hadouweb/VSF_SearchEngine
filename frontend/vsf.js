@@ -381,7 +381,7 @@ function compactDocument(doc) {
         add("Nom", entity.name);
         add("Description", entity.description);
         add("Téléphone", entity.telephone);
-        add("Horaires", entity.opening_hours);
+        add("Horaires et restrictions", entity.opening_hours);
         add("Horaires détaillés", entity.opening_hours_specification);
         add("Tarifs", entity.price_range);
         add("Offres", entity.offers);

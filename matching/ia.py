@@ -193,7 +193,7 @@ def preview(group, point, kind, category, objects, detailed=True, retired_id=Non
         content = without_empty(data)
         content["champs"] = fields
         task = "Décide pour chaque clé de champs. VSF omis = vide sur fiche détaillée. Indices à contrôler dans les extraits."
-        request = luna_request(ia_v4.PROMPT, task + "\n" + json.dumps(content, ensure_ascii=False, separators=(",",":")),
+        request = luna_request(ia_v4.SERVICE_PROMPT if service else ia_v4.PROMPT, task + "\n" + json.dumps(content, ensure_ascii=False, separators=(",",":")),
                                ia_v4.schema(fields))
     return {"archive": False, "version":"V4", "cible": target, "requete": request,
             "champs":list(fields), "lignes":mapping}

@@ -37,8 +37,8 @@ function render(o){
     const v=o.vsf.map(p=>`<h3><a href="/vsf?${p.kind}=${p.id}">${esc(p.name||p.category)} · Fiche VSF →</a></h3><p>${esc(p.category)} · ${p.kind==="spot"?"Spot":"Service"} #${p.id}</p>
         <p>${esc(p.charge||({free:"Gratuit",paid:"Payant",included:"Inclus",unknown:"Tarif inconnu"}[p.pricing]))}
         ${p.owner_spot_id?" · Hôte #"+p.owner_spot_id:""} ${p.access_type==="customers"?" · Clientèle":p.access_type==="public"?" · Public":""}</p>
-        <p>${esc(p.opening_hours||"")} ${esc(p.kind==="spot"?p.maxstay||"":"")}</p>`).join("");
-    const delta=o.vsf.flatMap(p=>Object.entries(p.changes).filter(([k])=>p.kind==="spot"||k!=="maxstay").map(([k,[before,after]])=>
+        <p>${esc(p.opening_hours||"")} ${esc(p.maxstay||"")}</p>`).join("");
+    const delta=o.vsf.flatMap(p=>Object.entries(p.changes).map(([k,[before,after]])=>
         `<section class="fact"><div class="facttitle"><b>${esc(k)}</b> #${p.id}</div><div class="compare"><div><small>Tag de l’export VSF</small>${esc(before)}</div><div><small>Tag OSM régional</small><strong>${esc(after)}</strong></div></div></section>`)).join("");
     $("detail").innerHTML=`<section class="heading"><div class="line"><small>${esc(category(o))} · ${o.kind==="spot"?"Spot":"Service"}</small>${tag(o.status)}</div>
        <h2>${esc(o.name||category(o))}</h2>

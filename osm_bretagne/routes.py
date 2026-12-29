@@ -37,6 +37,12 @@ def detail(db, row):
     data.pop("search")
     data["vsf"]=[dict(json.loads(info),changes=json.loads(diff)) for info,diff in db.execute(
         "SELECT info,changes FROM links WHERE item=?",(row["id"],))]
+    # Les anciens index conservent le tag partagé avec le parking.
+    if data["kind"] == "service":
+        data["tags"].pop("maxstay", None)
+        for ref in data["vsf"]:
+            ref.pop("maxstay", None)
+            ref["changes"].pop("maxstay", None)
     data["docs"]=[dict(r) for r in db.execute("SELECT gid,relation,distance FROM documents WHERE item=? ORDER BY relation DESC,distance",(row["id"],))]
     if "candidates_within_500m" in meta(db):
         data["vicinity"]=[dict(r) for r in db.execute("SELECT spot,name,distance FROM vicinity WHERE item=? ORDER BY distance",(row["id"],))]

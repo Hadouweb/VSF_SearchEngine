@@ -5,6 +5,10 @@ from urllib.parse import urlsplit
 
 PROMPT = (Path(__file__).resolve().parents[1] / "config/prompt_luna_v4.txt").read_text(encoding="utf-8").strip()
 
+# Garder les arbitrages archivés des spots quand leurs entrées restent identiques.
+SERVICE_PROMPT = re.sub(r"maxstay [^.]+\. ", "", PROMPT).replace(
+    "hours = ouverture,", "hours = horaires et restrictions horaires explicites du service,")
+
 # Les clés sont aussi les identifiants de lignes dans la matrice Découvertes.
 SPOT = {
     "Tarif de nuit":"charge", "Forfait camping-car":"charge", "Forfait journalier":"charge",
