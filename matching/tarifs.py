@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
+from matching import pratique
+
 CONFIG = json.loads((Path(__file__).parents[1] / "config/price_sources.json").read_bytes())
 FIELDS = ("pricing", "charge")
 WEB_RATES = {"Nuitée", "Forfait journalier", "Forfait camping-car", "Tarif de nuit",
@@ -54,6 +56,8 @@ def unit(text):
 
 
 def value_key(field, value):
+    if field not in FIELDS:
+        return pratique.normalize(field, value)[0]
     if field == "pricing":
         return value
     text = " ".join(value.lower().split())
@@ -66,11 +70,14 @@ def value_key(field, value):
 
 
 def evidence(field, value, source, as_of, issue=""):
-    period = unit(value)
-    if field == "pricing" or period == "nuit" or (period and "camping" in value.lower()):
-        precision = 15
+    if field not in FIELDS:
+        value, precision, issue = pratique.measure(field, value, source, as_of, issue)
     else:
-        precision = 10 if period else 5
+        period = unit(value)
+        if field == "pricing" or period == "nuit" or (period and "camping" in value.lower()):
+            precision = 15
+        else:
+            precision = 10 if period else 5
     parts = dict(autorite=CONFIG["authority"][source["type"]], lieu=source["lieu"],
                  actualite=freshness(source.get("validite"), as_of), precision=precision)
     return dict(champ=field, valeur=value, source=source, detail=parts,
@@ -185,10 +192,12 @@ def decide(field, current, choices, blocker):
     def result(action, reason, value=None):
         return dict(actuel=current, action=action, proposition=value, motif=reason, valeurs=choices)
     if not choices:
-        return result("sans_preuve", "Aucune preuve tarifaire ciblée")
+        return result("sans_preuve", "Aucune preuve tarifaire ciblée" if field in FIELDS else "Aucune preuve ciblée")
     best = choices[0]
     value = best["valeur"]
     if blocker:
+        if field not in FIELDS and len(choices) > 1:
+            blocker += " · Plusieurs valeurs ou conditions différentes"
         return result("arbitrer", blocker)
     if len(choices) > 1:
         return result("arbitrer", "Plusieurs valeurs ou conditions différentes")
@@ -211,7 +220,8 @@ def decide(field, current, choices, blocker):
         p["source"]["type"] == "gestionnaire" and p["detail"]["actualite"] >= 12
         for p in best["preuves"]
     ):
-        return result("modifier", "Tarif récent du gestionnaire pour la même prestation", value)
+        return result("modifier", "Tarif récent du gestionnaire pour la même prestation" if field in FIELDS
+                      else "Information récente du gestionnaire pour cette fiche", value)
     return result("arbitrer", "Remplacement à justifier")
 
 
@@ -229,7 +239,7 @@ def evaluate(point, observations, blocker=""):
     return dict(pricing=fee, charge=decide("charge", point.get("charge"), options["charge"], rate_blocker))
 
 
-def analyse_group(group, objects, as_of):
+def analyse_group(group, objects, as_of, *, practical=False):
     """Une cible principale et les services rattachés ou explicitement cités."""
     info = group["info"]
     spot = group["spot"]
@@ -238,6 +248,8 @@ def analyse_group(group, objects, as_of):
     observations = defaultdict(list)
     excluded = []
     cited = {i for f in group["facts"] for i in f["services"] if i not in f["indirect"]}
+    direct = {f["metier"]["cible"]["id"] for f in group["facts"]
+              if f["tag"] not in ("near", "delete", "history") and f["metier"]["cible"]["type"]=="service"}
     points = [p for p in group["services"] if p["linked"] or p["id"] in cited]
     key = ("spot", (spot or {}).get("id"), "spot")
     targets[key] = (spot or {}, "existant" if spot else
@@ -246,6 +258,8 @@ def analyse_group(group, objects, as_of):
         targets["service", p["id"], p["type"]] = p, "existant"
     for fact in group["facts"]:
         pairs = web_values(fact)
+        if practical:
+            pairs += pratique.web_values(fact)
         if not pairs:
             continue
         ref = fact["metier"]["cible"]
@@ -265,7 +279,7 @@ def analyse_group(group, objects, as_of):
         for field, value, issue in pairs:
             if src["validite"] and int(src["validite"]) != as_of.year:
                 issue = "Autre année tarifaire"
-            observations[k].append(evidence(field, value, src, as_of, issue))
+            observations[k].append(evidence(field, value, src.copy(), as_of, issue))
     results = []
     for k,(p,status) in targets.items():
         nature, ident, function = k
@@ -274,16 +288,26 @@ def analyse_group(group, objects, as_of):
             for obj in objects.get((nature, ident), []):
                 for field, value, src, issue in osm_values(obj, p, spot):
                     obs.append(evidence(field, value, src, as_of, issue))
+                if practical and (nature=="spot" or p["linked"] or ident in direct):
+                    for field, value, src, issue in pratique.osm_values(obj, p, spot):
+                        obs.append(evidence(field, value, src, as_of, issue))
         blocker = ""
         if status == "à qualifier" or (nature == "spot" and ident and not group["strong"]):
             blocker = "Identité du lieu à confirmer" if nature == "spot" else "Prestation à attribuer"
-        elif nature == "service" and ident and not p["linked"] and any(o["source"]["type"]!="osm" for o in obs):
-            blocker = "Lien au service à confirmer"
         elif nature == "service" and status == "candidat" and info["categorie"] not in ("Correspondance forte", "Lieu candidat"):
             blocker = "Lieu du service à confirmer"
-        elif len({o["valeur"] for o in obs if o["champ"]=="pricing"}) > 1:
-            blocker = "Contradiction sur le caractère payant"
-        decisions = evaluate(p, obs, blocker)
+        def scope(fields):
+            if nature == "service" and ident and not p["linked"] and any(
+                    o["champ"] in fields and o["source"]["type"] != "osm" for o in obs):
+                return "Lien au service à confirmer"
+            return blocker
+        rate_blocker = scope(FIELDS)
+        if not rate_blocker and len({o["valeur"] for o in obs if o["champ"]=="pricing"}) > 1:
+            rate_blocker = "Contradiction sur le caractère payant"
+        decisions = evaluate(p, obs, rate_blocker)
+        if practical:
+            for field in pratique.SERVICE if nature == "service" else pratique.SPOT:
+                decisions[field] = decide(field, p.get(field), candidates(field, obs), scope((field,)))
         results.append(dict(nature=nature, id=ident, fonction=p.get("type", function),
                             statut=status, origine=p.get("origin"), objet=p.get("originId"),
                             decisions=decisions))

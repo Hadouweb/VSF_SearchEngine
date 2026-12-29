@@ -1,4 +1,4 @@
-"""Lecture des mêmes preuves tarifaires pour Découvertes et les essais hors ligne."""
+"""Décisions sur les preuves locales de Découvertes et des essais hors ligne."""
 from collections import defaultdict
 from datetime import date
 import json
@@ -15,14 +15,14 @@ def osm_index(groups):
         stamp = meta(db)["date"]
         for row in db.execute("""SELECT DISTINCT l.kind,l.vsf_id,i.key,i.mode,i.version,i.ts,i.tags
             FROM links l JOIN items i ON l.item=i.id
-            WHERE i.tags LIKE '%fee%' OR i.tags LIKE '%charge%' ORDER BY i.key"""):
+            ORDER BY i.key"""):
             key = row["kind"], row["vsf_id"]
             if key in wanted:
                 objects[key].append(dict(dict(row), tags=json.loads(row["tags"])))
     return stamp, objects
 
 
-def with_prices(review):
+def with_decisions(review, as_of=None):
     # Ne pas modifier le relevé mis en cache ni considérer un index manquant comme une confirmation.
     groups = review["groups"]
     try:
@@ -30,13 +30,13 @@ def with_prices(review):
     except HTTPException as exc:
         if exc.status_code != 503:
             raise
-        return {**review, "meta": {**review["meta"], "tarifs_indisponibles": exc.detail}}
-    as_of = date.today()
+        return {**review, "meta": {**review["meta"], "moteur_indisponible": exc.detail}}
+    as_of = as_of or date.today()
     enriched = []
     for group in groups:
-        targets = analyse_group(group, objects, as_of)["cibles"]
-        priced = [target for target in targets if any(
+        targets = analyse_group(group, objects, as_of, practical=True)["cibles"]
+        supported = [target for target in targets if any(
             decision["valeurs"] for decision in target["decisions"].values())]
-        enriched.append({**group, "tarifs": priced})
+        enriched.append({**group, "moteur": supported})
     return {**review, "groups": enriched, "meta": {**review["meta"],
-            "date_tarifs": as_of.isoformat(), "date_osm": stamp}}
+            "date_moteur": as_of.isoformat(), "date_osm": stamp}}

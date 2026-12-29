@@ -49,9 +49,13 @@ Seul le script manuel utilise Docker Desktop, via le contexte desktop-linux et l
 
 Les distances PostGIS utilisent les coordonnées de toutes les variantes. Le périmètre couvre les spots à 2 km, les 99 références historiques, les services hors antennes à 500 m et les équipements des spots identifiés au-delà de ce rayon. Les données de test de Pléhédel sont exclues. Le fichier est remplacé atomiquement après une lecture réussie. Les preuves, les résultats des benchmarks et les anciens exports restent séparés. Conserver cette copie sur le poste, hors Git. Elle contient des descriptions, adresses, coordonnées et contacts.
 
-## Confiance et décisions tarifaires
+## Confiance et décisions par champ
 
-Dans Découvertes, le filtre « Décisions tarifaires » permet de retrouver les fiches à arbitrer, à compléter ou à conserver. Cliquer sur le score d’un champ pour consulter ses preuves, ou sur « Tarifs du dossier » pour comparer le spot et ses services. Exemple local [Pors Mabo](http://127.0.0.1:8017/vsf/revue?groupe=191#tarifs). Les scores sont recalculés à la date du jour. La colonne IA conserve les décisions V4 archivées.
+Dans Découvertes, les filtres « Tous les champs du moteur » et « Décisions du moteur » s’appliquent ensemble à la même ligne. Cliquer sur un score pour consulter ses preuves ou sur « Décisions du moteur » pour comparer le spot et ses services. Exemples locaux [Pors Mabo](http://127.0.0.1:8017/vsf/revue?groupe=191#moteur) et [accès au service de vidange](http://127.0.0.1:8017/vsf/revue?groupe=137&service=78904&champ=access&decision=conserver#access). Les scores sont recalculés à la date du jour. La colonne IA conserve les décisions V4 archivées.
+
+Les horaires, les restrictions et la saison sont évalués pour les deux types de fiches. La durée et la hauteur maximales concernent les spots. Les conditions d’accès concernent les services. Une nuitée reste distincte de 24 heures. Les dates échues ou futures, les fermetures nocturnes imprécises et les bornes sans rattachement certain demandent un arbitrage. Sur un objet OSM partagé avec le spot, seules les indications propres à un équipement sont évaluées pour ce service. Les périodes mensuelles seules dans `opening_hours` sont rapprochées de la saison.
+
+### Comparaison tarifaire avec la V4
 
 Depuis la racine du moteur, lancer `.\.venv\Scripts\python.exe -B -m benchmarks.benchmark_tarifs --date 2026-12-29`. La date de référence est celle de la comparaison V4. Le benchmark affiche ses compteurs en console. Seule l’option explicite `--rapport` crée un dossier horodaté sous `benchmarks/runs/<instantané>/tarifs/`. Ouvrir `rapport.html` pour filtrer les dossiers et déplier les preuves. Le fichier `resultats.json` contient les valeurs, le détail des scores, les références Web et OSM, les décisions et la comparaison V4. Ces sorties privées restent hors Git.
 

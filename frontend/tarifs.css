@@ -1,3 +1,4 @@
+.matrix .selected-field th[scope=row]{box-shadow:inset 4px 0 #34775b;background:#eef7ef}
 .matrix .price-choice{
     display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;
     margin-top:7px;padding:7px 9px;width:100%;border:1px solid #cfe4d6;border-radius:8px;

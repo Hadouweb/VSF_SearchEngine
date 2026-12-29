@@ -1,22 +1,27 @@
 // Le moteur fournit les décisions. L'interface ne recalcule aucun score.
-const titles={charge:"Tarif",pricing:"Tarification"};
+export const titles={charge:"Tarif",pricing:"Tarification",hours:"Horaires et restrictions",
+    seasonal:"Saison d’ouverture",maxstay:"Durée maximale",height:"Hauteur maximale",access:"Conditions d’accès"};
 const actions={ajouter:"Ajouter",modifier:"Modifier",conserver:"Conserver",arbitrer:"À arbitrer"};
 const criteria={autorite:"Autorité",lieu:"Lieu",actualite:"Actualité",precision:"Précision",confirmation:"Confirmation"};
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const value=x=>esc(({free:"Gratuit",paid:"Payant",included:"Inclus",unknown:"Inconnu"})[x]??x??"Non renseigné");
+const value=x=>esc(({free:"Gratuit",paid:"Payant",included:"Inclus",unknown:"Inconnu","24/7":"24 h/24 · 7 j/7",public:"Public",customers:"Réservé aux clients"})[x]??x??"Non renseigné");
 const date=x=>new Date(x).toLocaleDateString("fr-FR");
-export function priceTarget(item){
+export function decisionTarget(item){
     if(item.action==="remove")return;
-    return item.g.tarifs?.find(t=>t.nature===item.kind&&t.id===(item.point?.id??null)
+    return item.g.moteur?.find(t=>t.nature===item.kind&&t.id===(item.point?.id??null)
         &&(item.kind==="spot"||t.fonction===item.serviceType));
 }
-export function matchesPrice(item,filter){
-    if(!filter)return true;
-    const target=priceTarget(item);
-    return !!target&&Object.values(target.decisions).some(d=>filter==="all"?d.valeurs.length:
-        filter==="change"?["ajouter","modifier"].includes(d.action):d.action===filter);
+export function matchesDecision(item,field,action){
+    if(!field&&!action)return true;
+    const target=decisionTarget(item);
+    return !!target&&Object.entries(target.decisions).some(([k,d])=>{
+        if(!d.valeurs.length)return false;
+        if(field==="tarifs"?!["charge","pricing"].includes(k):field&&field!==k)return false;
+        if(action==="change")return ["ajouter","modifier"].includes(d.action);
+        return !action||action==="all"||d.action===action;
+    });
 }
-export function priceButton(target,key){
+export function decisionButton(target,key){
     const d=target?.decisions[key];
     if(!d?.valeurs.length)return "";
     const scores=d.valeurs.map(c=>c.score+"/100").join(" · ");
@@ -29,10 +34,12 @@ export function sourceScores(target,key,refs,showValue){
     const d=target?.decisions[key];
     if(!d)return "";
     return d.valeurs.map(c=>{
-        const scores=c.preuves.filter(p=>refs.includes(p.source.ref)).map(p=>p.score);
-        if(!scores.length)return "";
+        const proofs=c.preuves.filter(p=>refs.includes(p.source.ref));
+        if(!proofs.length)return "";
+        const scores=proofs.map(p=>p.score);
+        const show=showValue||proofs.some(p=>p.source.tag);
         return `<button class="price-source" data-price="${key}" aria-haspopup="dialog">
-            ${showValue?value(c.valeur)+" · ":""}Confiance ${Math.max(...scores)}/100 ›</button>`;
+            ${show?value(c.valeur)+" · ":""}Confiance ${Math.max(...scores)}/100 ›</button>`;
     }).join("");
 }
 function renderProof(proof,target,link){
@@ -40,7 +47,7 @@ function renderProof(proof,target,link){
     const original=same?" · Origine de la fiche VSF":"";
     const stamp=osm?"Version "+esc(s.version)+" du "+date(s.revision):"Collecté le "+date(s.collecte);
     return `<div class="price-proof"><b>${link(s.url,osm?"OpenStreetMap · "+s.ref:s.ref+" · "+s.origine)}</b>
-        <small>Source · ${proof.score}/100 · ${stamp}${original} · ${s.validite?"Tarif "+esc(s.validite):"Validité non datée"}</small>
+        <small>Source · ${proof.score}/100 · ${stamp}${original} · ${s.validite?"Validité · "+esc(s.validite):"Validité non datée"}</small>
         <blockquote>${esc(s.extrait)}</blockquote>
         ${proof.reserve?`<p class="price-note">${esc(proof.reserve)}</p>`:""}
         ${!osm&&/^D\d+$/.test(s.ref)?`<button data-page="${s.ref.slice(1)}">Lire le document complet →</button>`:""}</div>`;
@@ -60,15 +67,15 @@ function decisionDetail(target,key,link){
         </article>`).join("")}
     </section>`;
 }
-export function priceDetails(targets,key,types,link,meta){
+export function decisionDetails(targets,key,types,link,meta){
     return `<div class="price-details">${targets.map(t=>{
-        const name=t.nature==="spot"?"Spot":types[t.fonction]||"Prestation à identifier";
+        const name=t.nature==="spot"?"Spot":types[t.fonction]||"Service à identifier";
         return `<h3>${esc(name)} ${t.id?"#"+t.id:"· "+esc(t.statut)}</h3>
-            ${(key?[key]:["charge","pricing"]).map(k=>decisionDetail(t,k,link)).join("")}`;
+            ${(key?[key]:Object.keys(titles)).map(k=>decisionDetail(t,k,link)).join("")}`;
     }).join("")}
     <details><summary>Comment lire le score ?</summary>
-    <p>Le score mesure les preuves d’une valeur. Le moteur retient la meilleure source selon son autorité (35), le lieu (20), l’actualité du tarif (15) et la précision (15).</p>
+    <p>Le score mesure les preuves d’une valeur. Le moteur retient la meilleure source selon son autorité (35), le lieu (20), l’actualité de l’information (15) et la précision (15).</p>
     <p>Deux origines concordantes ajoutent 8 points, trois en ajoutent 12 et quatre ou plus en ajoutent 15. Une fiche issue d’OSM ne compte pas comme confirmation indépendante d’OSM.</p>
-    <p>Une date de collecte ne suffit pas à dater le tarif. Une contradiction, une unité incertaine ou un doute sur le lieu peuvent imposer un arbitrage même avec un score élevé.</p>
-    <small>Calcul du ${date(meta.date_tarifs)} · Extrait OSM du ${date(meta.date_osm)}</small></details></div>`;
+    <p>Une date de collecte ne suffit pas à dater une information. Une contradiction, une unité incertaine ou un doute sur le lieu peuvent imposer un arbitrage même avec un score élevé.</p>
+    <small>Calcul du ${date(meta.date_moteur)} · Extrait OSM du ${date(meta.date_osm)}</small></details></div>`;
 }

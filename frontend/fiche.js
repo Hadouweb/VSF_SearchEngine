@@ -1,4 +1,4 @@
-import {priceTarget,priceButton,sourceScores,priceDetails} from "./tarifs.js";
+import {titles,decisionTarget,decisionButton,sourceScores,decisionDetails} from "./tarifs.js?v=pratique1";
 import {showArea} from "./voisinage.js";
 import {showAI,loadAI} from "./ia.js?v=4";
 import {pictos} from "./pictos.js";
@@ -107,7 +107,7 @@ function rowsFor(service,facts,p,draft,preview){
         let key=preview?.lignes[f.champ]??alias[f.champ];
         if(f.champ.startsWith("Capacité"))key="capacity";
         if(key==="proposal"||key==="type"||service&&equipment.has(key))key="category";
-        if(key==="overnight"||f.champ==="Restriction nocturne")key="hours";
+        if(key==="overnight"||f.champ==="Restriction nocturne"||f.champ.startsWith("Disponibilité · "))key="hours";
         if(!service&&f.champ==="Nuitée"&&!/€|EUR/i.test(f.documentaire))key="hours";
         if(f.champ==="Configuration")key=null;
         const context=["Accueil véhicule","Sites distincts","Identité"].includes(f.champ);
@@ -201,13 +201,13 @@ function followPage(){
 }
 window.addEventListener("scroll",followPage,{passive:true});
 window.addEventListener("resize",followPage);
-export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof}){
+export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,price,link,proof}){
     const panel=$("detail"),i=g.info,p=item.point,service=item.kind==="service";
     const showNotes=location.hash==="#description";
     const draft=service&&item.action==="new",selection=service?p?.id||0:0;
     const facts=service?item.facts.filter(f=>alias[f.champ]!=="maxstay"):item.facts;
     let rows=rowsFor(service,facts,p||{type:item.serviceType},draft);
-    const target=priceTarget(item);
+    const target=decisionTarget(item);
     const loading=loadAI(item);
     let preview=null,decisions=null,review={},aiStatus="Lecture locale…";
     const actions={ajouter:"Ajouter",modifier:"Modifier",conserver:"Conserver",verifier:"Vérifier"};
@@ -240,7 +240,7 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
           </div>
         </div>
         <div class="profile-actions">
-          ${g.tarifs?.length?'<button data-panel="tarifs" aria-haspopup="dialog">'+icon("price")+' Tarifs du dossier</button>':""}
+          ${g.moteur?.length?'<button data-panel="moteur" aria-haspopup="dialog">'+icon("info")+' Décisions du moteur</button>':""}
           <button data-panel="ia" aria-haspopup="dialog">${icon("info")} Voir l’envoi IA</button>
           <button data-panel="sources">${icon("docs")} Pages · ${allDocs.length}</button>
           <button id="copy" aria-label="Copier le lien" title="Copier le lien">${icon("share")}</button>
@@ -282,9 +282,9 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
             <div class="sources"><button data-page="${d.id}">Texte intégral</button><a href="/api/documents/${d.id}/raw" download>Archive ↓</a></div></section>`).join("");
     }
     function info(which){
-        if(which==="tarifs"){
-            const targets=target?[target,...g.tarifs.filter(t=>t!==target)]:g.tarifs;
-            dialog("Tarifs du dossier · G"+i.groupe,priceDetails(targets,null,types,link,meta));
+        if(which==="moteur"){
+            const targets=target?[target,...g.moteur.filter(t=>t!==target)]:g.moteur;
+            dialog("Décisions du moteur · G"+i.groupe,decisionDetails(targets,null,types,link,meta));
         }else if(which==="ia"){
             showAI(item,loading);
         }else if(which==="context"){
@@ -383,18 +383,21 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
             }).join("");
             const oCells=objects.map((o,idx)=>{
                 if(note&&o.mode!=="objet")return `<td>${absent}</td>`;
-                const tariff=["charge","pricing"].includes(row.key);
-                const shared=service&&tariff&&(o.mode!=="objet"||o.key===g.spot?.originId);
-                const derived=tariff&&!o.tags[osmFields[row.key]];
+                const shared=service&&Object.hasOwn(titles,row.key)&&(o.mode!=="objet"||o.key===g.spot?.originId);
+                const derived=Object.hasOwn(titles,row.key)&&!o.tags[osmFields[row.key]];
                 const score=sourceScores(target,row.key,[o.key],shared||derived);
-                if(shared)return `<td class="osm-cell">${score||'<small class="muted">Aucun tarif propre au service</small>'}</td>`;
+                if(shared)return `<td class="osm-cell">${score||'<small class="muted">Aucune donnée propre au service</small>'}</td>`;
                 const delta=osmDelta(o,row,p);
+                if(row.key==="hours"&&target?.decisions.seasonal?.valeurs.some(c=>
+                    c.preuves.some(v=>v.source.ref===o.key&&v.source.tag==="opening_hours"))){
+                    return '<td class="osm-cell"><small class="muted">Voir Saison d’ouverture</small></td>';
+                }
                 const raw=derived&&score&&!delta?"":osmValue(o,row,p,link,types);
                 return `<td class="osm-cell${delta?" changed":""}">${raw}${score}${delta?`<button data-osm="${idx}">Voir l’écart →</button>`:""}</td>`;
             }).join("")||`<td>${absent}</td>`;
             const value=baseline(row);
-            return heading+`<tr data-group="${section}" data-field="${esc(row.key)}"${hidden?" hidden":""}><th scope="row"><div class="field-name">${icon(row.picto)} ${esc(row.label)}</div>
-                ${value?`<div class="field-value">${value}</div>`:""}${priceButton(target,row.key)}</th>${sourceCells}${oCells}<td class="ai-cell">${decisionCell(row)}</td></tr>`;
+            return heading+`<tr class="${row.key===selectedField?"selected-field":""}" data-group="${section}" data-field="${esc(row.key)}"${hidden?" hidden":""}><th scope="row"><div class="field-name">${icon(row.picto)} ${esc(row.label)}</div>
+                ${value?`<div class="field-value">${value}</div>`:""}${decisionButton(target,row.key)}</th>${sourceCells}${oCells}<td class="ai-cell">${decisionCell(row)}</td></tr>`;
         }).join("");
         const heading=p?"Fiche VSF":item.action==="new"?"Fiche proposée":"Sans fiche VSF";
         const subtitle=p?"Copie Docker · "+date(meta.date):item.action==="new"?"Création à vérifier":"Rattachement à vérifier";
@@ -483,8 +486,8 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
         if(b.dataset.fold)toggleSection(b.dataset.fold);
         if(b.hasAttribute("data-ai-preview"))info("ia");
         if(b.dataset.price){
-            const name=b.dataset.price==="charge"?"Tarif":"Tarification";
-            dialog(name+" · Décision du moteur",priceDetails([target],b.dataset.price,types,link,meta));
+            const name=titles[b.dataset.price];
+            dialog(name+" · Décision du moteur",decisionDetails([target],b.dataset.price,types,link,meta));
         }
         if(b.dataset.decision){
             const key=b.dataset.decision,entry=decisions[key],row=rows.find(r=>decisionKey(r)===key);

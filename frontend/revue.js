@@ -1,6 +1,6 @@
 import {serviceTypes as types,proposals,serviceView} from "./propositions.js";
-import {mountSheet} from "./fiche.js?v=description1";
-import {matchesPrice} from "./tarifs.js";
+import {mountSheet} from "./fiche.js?v=pratique1";
+import {matchesDecision,titles} from "./tarifs.js?v=pratique1";
 "use strict";
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -75,8 +75,12 @@ const kinds={spot:"Spots",service:"Services"};
 const hosts={identified:"Spot VSF identifié",candidate:"Nouveau spot proposé",uncertain:"Lieu à vérifier"};
 let entries=[],groups=[],meta,current,extra;
 let action="edit",kind="spot",filter="all",category="",hostFilter="";
-let priceFilter="";
-const priceFilters={all:"Avec preuve tarifaire",arbitrer:"À arbitrer",change:"Ajout ou modification",conserver:"À conserver"};
+let fieldFilter="",decisionFilter="";
+const decisionFilters={all:"Avec preuve",arbitrer:"À arbitrer",ajouter:"Ajouter",modifier:"Modifier",conserver:"Conserver",change:"Ajout ou modification"};
+function availableFields(){
+    return Object.fromEntries(Object.entries({tarifs:"Tarif et tarification",...titles})
+        .filter(([k])=>kind==="service"?!["maxstay","height"].includes(k):k!=="access"));
+}
 const groupId=item=>item.g.info.groupe;
 const parent=g=>entries.find(x=>x.g===g&&x.kind==="spot"&&x.action!=="remove");
 function index(g){
@@ -150,20 +154,34 @@ function updateFilters(){
             <p>Position et accès à vérifier pour chaque service.</p>`);
         $("host").onchange=e=>{hostFilter=e.target.value;current=extra=null;refresh(true);};
     }
-    if(meta.tarifs_indisponibles){
-        facets.insertAdjacentHTML("beforeend",'<p role="status">Décisions tarifaires indisponibles · index OSM absent</p>');
-    }else if(action!=="remove"){
-        const choices=Object.entries(priceFilters).map(([k,name])=>[k,name,base.filter(x=>matchesPrice(x,k)).length]);
-        facets.insertAdjacentHTML("beforeend",`<select id="tariffs" aria-label="Décisions tarifaires">
-            <option value="">Décisions tarifaires</option>${choices.map(([k,name,n])=>
-                `<option value="${k}" ${k===priceFilter?"selected":""}>${name} · ${n}</option>`).join("")}</select>`);
-        $("tariffs").onchange=e=>{priceFilter=e.target.value;current=extra=null;refresh(true,true);};
-    }
     if(current?.contextOnly)extra=current;
     if(extra)base.unshift(extra);
     const q=fold($("query").value.trim());
-    return base.filter(x=>(filter==="all"||x.tags[filter])&&(!category||x.serviceType===category)&&
-        (!hostFilter||x.host===hostFilter)&&matchesPrice(x,priceFilter)&&matches(x,q));
+    const pool=base.filter(x=>(filter==="all"||x.tags[filter])&&(!category||x.serviceType===category)&&
+        (!hostFilter||x.host===hostFilter)&&matches(x,q));
+    if(meta.moteur_indisponible){
+        facets.insertAdjacentHTML("beforeend",'<p role="status">Décisions indisponibles · index OSM absent</p>');
+        return pool;
+    }
+    if(action!=="remove"){
+        function selector(id,title,options,selected,match){
+            const choices=Object.entries(options).map(([k,name])=>{
+                const n=pool.filter(x=>match(x,k)).length;
+                return `<option value="${k}" ${k===selected?"selected":""}>${name} · ${n}</option>`;
+            });
+            facets.insertAdjacentHTML("beforeend",`<select id="${id}" aria-label="${title}">
+                <option value="">${title}</option>${choices.join("")}</select>`);
+            $(id).onchange=e=>{
+                if(id==="field")fieldFilter=e.target.value;
+                else decisionFilter=e.target.value;
+                current=extra=null;
+                refresh(true,true);
+            };
+        }
+        selector("field","Tous les champs du moteur",availableFields(),fieldFilter,(x,k)=>matchesDecision(x,k,decisionFilter));
+        selector("decision","Décisions du moteur",decisionFilters,decisionFilter,(x,k)=>matchesDecision(x,fieldFilter,k));
+    }
+    return pool.filter(x=>matchesDecision(x,fieldFilter,decisionFilter));
 }
 function showRegistry(){
     const register=new Map();
@@ -188,7 +206,7 @@ function refresh(toTop=false,push=false){
     $("total").textContent=list.length+(list.length===1?" fiche":" fiches");
     $("results").innerHTML=list.map(itemButton).join("");
     if(current){
-        mountSheet({g:current.g,item:current,meta,labels,types,pointTitle,price,link,proof});
+        mountSheet({g:current.g,item:current,meta,selectedField:fieldFilter,labels,types,pointTitle,price,link,proof});
     }else{
         const none=action==="remove"&&!entries.some(x=>x.action==="remove"&&x.kind===kind);
         $("detail").innerHTML=none?`<section class="empty"><h2>Aucun${kind==="spot"?" spot":" service"} proposé à la suppression</h2>
@@ -204,7 +222,8 @@ function refresh(toTop=false,push=false){
     }
     if(filter!=="all")url.set("type",filter);
     if(category)url.set("equipement",category);
-    if(priceFilter)url.set("tarifs",priceFilter);
+    if(fieldFilter)url.set("champ",fieldFilter);
+    if(decisionFilter)url.set("decision",decisionFilter);
     if(hostFilter)url.set("lieu",hostFilter);
     if($("query").value.trim())url.set("q",$("query").value.trim());
     const href="?"+url;
@@ -223,7 +242,7 @@ function openItem(x){
     if(!x)return;
     action=x.action;kind=x.kind;current=x;
     extra=entries.includes(x)?null:x;
-    filter="all";priceFilter=category=hostFilter="";$("query").value="";
+    filter="all";fieldFilter=decisionFilter=category=hostFilter="";$("query").value="";
     refresh(true,true);
     if(innerWidth<850)$("detail").scrollIntoView();
 }
@@ -235,7 +254,6 @@ function existing(g,id){
 function restore(){
     const params=new URLSearchParams(location.search);
     const legacy=params.get("type");
-    priceFilter=Object.hasOwn(priceFilters,params.get("tarifs"))?params.get("tarifs"):"";
     const id=Number(params.get("service"));
     const gid=Number(params.get("groupe"));
     const ref=Number(params.get("spot"));
@@ -247,6 +265,9 @@ function restore(){
     action=Object.hasOwn(sections,params.get("section"))||params.get("section")==="unassigned"?params.get("section"):
         legacy==="delete"?"remove":candidate||legacy==="service"||legacy==="spot"?"new":id?"edit":g?parent(g).action:"edit";
     kind=params.get("cible")==="service"||id||candidate||legacy==="service"?"service":"spot";
+    const oldPrice=params.get("tarifs"),field=oldPrice?"tarifs":params.get("champ"),decision=oldPrice||params.get("decision");
+    fieldFilter=action!=="remove"&&Object.hasOwn(availableFields(),field)?field:"";
+    decisionFilter=action!=="remove"&&Object.hasOwn(decisionFilters,decision)?decision:"";
     filter=action==="edit"&&["enrich","correct","conflict","review","restrict","confirm"].includes(legacy)?legacy:"all";
     category=kind==="service"&&action!=="remove"&&Object.hasOwn(types,params.get("equipement"))?params.get("equipement"):"";
     hostFilter=action==="new"&&kind==="service"&&Object.hasOwn(hosts,params.get("lieu"))?params.get("lieu"):"";
@@ -259,9 +280,10 @@ function restore(){
     }else if(g){
         current=entries.find(x=>x.action===action&&x.kind===kind&&x.g===g&&(!candidate||x.serviceType===candidate)&&(!id||x.point?.id===id));
     }else if(!params.size)current=parent(groups.find(g=>g.info.groupe===168));
-    const panel=location.hash.slice(1);
+    const panel=location.hash==="#tarifs"?"moteur":location.hash.slice(1);
     refresh();
-    if(current&&["ia","tarifs"].includes(panel))$("detail").querySelector(`[data-panel="${panel}"]`)?.click();
+    if(current&&["ia","moteur"].includes(panel))$("detail").querySelector(`[data-panel="${panel}"]`)?.click();
+    else if(current&&Object.hasOwn(titles,panel))$("detail").querySelector(`.price-choice[data-price="${panel}"]`)?.click();
     else if(legacy==="history"&&!gid)showRegistry();
 }
 function start(data){
@@ -272,7 +294,7 @@ function start(data){
     $("stamp").textContent="Lecture seule · "+new Date(meta.date).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"});
     $("summary").textContent=groups.length+" dossiers · "+groups.reduce((n,g)=>n+g.docs.length,0)+" pages archivées";
     function reset(){
-        $("query").value="";filter="all";priceFilter=category=hostFilter="";current=extra=null;refresh(true,true);
+        $("query").value="";filter="all";fieldFilter=decisionFilter=category=hostFilter="";current=extra=null;refresh(true,true);
     }
     $("filters").onclick=e=>{
         const b=e.target.closest("[data-action]");if(!b)return;
@@ -298,7 +320,7 @@ function start(data){
                 if(g)current=entries.find(x=>x.g===g&&x.action===action&&x.kind===kind&&target==="g")||parent(g);
             }
             if(current){
-                action=current.action;kind=current.kind;filter="all";priceFilter=category=hostFilter="";
+                action=current.action;kind=current.kind;filter="all";fieldFilter=decisionFilter=category=hostFilter="";
                 if(!entries.includes(current))extra=current;
             }
         }
