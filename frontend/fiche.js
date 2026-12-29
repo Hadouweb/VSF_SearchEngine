@@ -1,6 +1,6 @@
 import {priceTarget,priceButton,sourceScores,priceDetails} from "./tarifs.js";
 import {showArea} from "./voisinage.js";
-import {showAI,loadAI,labels as aiLabels} from "./ia.js?v=4";
+import {showAI,loadAI} from "./ia.js?v=4";
 import {pictos} from "./pictos.js";
 
 const $=id=>document.getElementById(id);
@@ -42,7 +42,11 @@ const missing='<span class="blank">Non renseigné</span>';
 const absent='<span class="no-data" title="Aucune information relevée dans cette source">—</span>';
 const unread='<span class="blank">Non lu</span>';
 const alias={
-    "Tarif de nuit":"charge","Nuitée":"charge","Stationnement gratuit":"pricing","Capacité totale":"capacity",
+    "Forfait camping-car":"charge","Forfait journalier":"charge","Tarif traduit":"charge","Prix anglais":"charge",
+    "Stationnement":"pricing","Stationnement saisonnier":"pricing","Accès":"barrier","Accès camping-car":"barrier",
+    "Ouverture":"hours","Fermeture":"hours","Fermeture de nuit du terrain":"hours","Hauteur maximale":"height",
+    "Tarif électricité":"charge","Tarif vidange":"charge","Période de la borne":"seasonal","Borne 24 h/24":"hours",
+    "Tables":"tables","Abri":"covered","Tarif de nuit":"charge","Nuitée":"charge","Stationnement gratuit":"pricing","Capacité totale":"capacity",
     "Places camping-cars":"motorhomes","Séjour maximal":"maxstay","Durée de stationnement":"maxstay",
     "Durée indiquée":"maxstay","Durée autorisée":"maxstay","Zone bleue":"maxstay",
     "Ouverture 24 h/24":"hours","Dates d’ouverture":"seasonal","Ouverture annuelle":"seasonal",
@@ -63,54 +67,67 @@ const serviceFields={water:[["potable","Potabilité"],["hot","Eau chaude"]],
     shower:[["hot","Eau chaude"]],electricity:[["surcharge","Facturation séparée"],["output","Puissance"]],
     dump:[["grey","Eaux grises"],["chemical","Cassettes chimiques"]],
     picnic_table:[["tables","Nombre de tables"],["covered","Abri"],["shade","Ombrage"]],trash:[["waste","Déchets acceptés"]]};
-const equipment={water:"Eau",electricity:"Électricité",dump:"Vidange",toilets:"Toilettes",shower:"Douche",trash:"Poubelles",picnic:"Table de pique-nique"};
+const equipment=new Set(["water","electricity","dump","toilets","shower","trash","picnic"]);
+const sections={
+    practical:"Informations pratiques",identity:"Fiche et localisation",notes:"Éléments pour la description",
+    mentions:"Mentions de services à vérifier",technical:"Rapprochement et données techniques"
+};
+const folded=["mentions","technical"];
 const richKeys=new Set(["created","locale","origin","originId","score","adminScore","creator","editor","paidFlag","restrictedFlag","proximity","subtype"]);
-function rowsFor(service, facts, p, draft,preview){
+function rowsFor(service,facts,p,draft,preview){
     const rows=[];
     function add(section,fields){
         for(const [key,label,picto] of fields)rows.push({key,label,picto,section,facts:[]});
     }
-    if(draft)add("Service proposé",[["proposal","Type de service","services"]]);
-    add("Informations pratiques",[
-        ["charge","Tarif","price"],["pricing","Tarification","price"],["capacity","Capacité","parking"],
-        ["hours","Horaires et restrictions","time"],...(!service?[["maxstay","Durée maximale","time"]]:[]),["seasonal","Saison d’ouverture","calendar"],
-        ...(service?[["access","Accès"],["owner","Spot de rattachement","vsf"],["subtype","Sous-type"]]:
-        [["height","Hauteur maximale"],["motorhomes","Places camping-cars","parking"],["overnight","Stationnement de nuit"]]),
-        ["conditional","Tarif conditionnel","price"]]);
-    add(service?"Caractéristiques du service":"Équipements et accès",[
-        ...(service?serviceFields[p.type]||[]:Object.entries(equipment).map(([k,v])=>[k,v,"services"])),
+    const category=["category",service?"Type de service":"Catégorie","services"];
+    add("practical",[
+        ...(draft?[category]:[]),["charge","Tarif","price"],["pricing","Tarification","price"],
+        ["hours","Horaires et restrictions","time"],["seasonal","Saison d’ouverture","calendar"],
+        ...(service?[["access","Conditions d’accès"]]:[["maxstay","Durée maximale","time"],["height","Hauteur maximale"]])]);
+    add("identity",[["name","Nom","vsf"],...(draft?[]:[category]),["gps","Coordonnées GPS","map"],
+        ["website","Site web","link"],["description","Description","docs"]]);
+    add("notes",[["capacity","Capacité","parking"],["wheelchair","Accessibilité PMR"],["conditional","Tarif conditionnel","price"],
+        ...(service?serviceFields[p.type]||[]:[
+            ["motorhomes","Places camping-cars","parking"],["reservation","Réservation"],["surface","Revêtement"],["barrier","Accès au lieu"],
+            ["length","Longueur maximale"],["width","Largeur maximale"],["weight","Poids maximal"],["shade","Ombrage"]]),
         ...(service&&p.type==="electricity"?[["sockets","Nombre de prises"]]:[]),
-        ...(service&&p.type==="dump"?[["dumpType","Type de vidange"]]:[]),
-        ["wheelchair","Accessibilité PMR"],...(!service?[["reservation","Réservation"],["surface","Revêtement"],["barrier","Barrière"],
-        ["length","Longueur maximale"],["width","Largeur maximale"],["weight","Poids maximal"],["shade","Ombrage"]]:[])]);
-    add("À propos du lieu",[["description","Description","docs"],["name","Nom","vsf"],["category","Catégorie","services"],
-        ["address","Adresse","vsf"],["gps","Coordonnées GPS","map"],["phone","Téléphone","phone"],["website","Site web","link"]]);
-    // Never map an observation about another equipment type to a service field.
+        ...(service&&p.type==="dump"?[["dumpType","Type de vidange"]]:[])]);
+    add("technical",[["address","Adresse","vsf"],["phone","Téléphone","phone"]]);
+    if(p.id)add("technical",[
+        ...(service?[["owner","Spot de rattachement","vsf"],["subtype","Sous-type"]]:[]),
+        ["id","Identifiant"],["locale","Langue du contenu"],["origin","Origine"],["originId","Identifiant source"],
+        ["score","Score de confiance"],...(!service?[["adminScore","Score administrateur"]]:[["restrictedFlag","Accès restreint · historique"],["proximity","Clés de proximité"]]),
+        ["paidFlag","Payant · historique"],["created","Création","calendar"],["updated","Mise à jour","calendar"],
+        ["creator","Créé par"],["editor","Modifié par"],["raw","Données d’origine"]]);
+    // Les preuves hors cible restent consultables, sans alimenter la description du spot.
     facts.forEach((f,n)=>{
-        const indirect=service&&f.indirect?.includes(p.id);
-        const tariff=service&&["Électricité · prix","Tarif électricité","Tarif vidange"].includes(f.champ);
-        const key=indirect?null:preview?.lignes[f.champ]??(draft&&f.tag==="service"?"proposal":tariff?"charge":alias[f.champ]);
-        let row=rows.find(r=>r.key===key);
+        const ref=f.metier?.cible;
+        const mention=service?f.indirect?.includes(p.id)||ref?.fonction&&ref.fonction!==p.type:
+            ref?.type==="service"||(!ref&&equipment.has(alias[f.champ]));
+        let key=preview?.lignes[f.champ]??alias[f.champ];
+        if(f.champ.startsWith("Capacité"))key="capacity";
+        if(key==="proposal"||key==="type"||service&&equipment.has(key))key="category";
+        if(key==="overnight"||f.champ==="Restriction nocturne")key="hours";
+        if(!service&&f.champ==="Nuitée"&&!/€|EUR/i.test(f.documentaire))key="hours";
+        if(f.champ==="Configuration")key=null;
+        const context=["Accueil véhicule","Sites distincts","Identité"].includes(f.champ);
+        let row=!mention&&!context&&rows.find(r=>r.key===key);
         if(!row){
-            const extraKey=preview?.lignes[f.champ]||"extra:"+f.champ;
+            const section=mention?"mentions":context?"technical":"notes";
+            const extraKey=section+":"+f.champ;
             row=rows.find(r=>r.key===extraKey);
             if(!row){
-                add("Autres observations",[[extraKey,aiLabels[extraKey]||f.champ,"docs"]]);
+                add(section,[[extraKey,f.champ,"docs"]]);
                 row=rows.at(-1);
             }
         }
         row.facts.push(n);
     });
-    for(const key of preview?.champs||[]){
-        if(service&&key==="maxstay")continue;
-        if(!rows.some(r=>r.key===key))add("Autres observations",[[key,aiLabels[key]||key,"info"]]);
-    }
-    if(p?.id)add("Données de la copie VSF",[
-        ["id","Identifiant"],["locale","Langue du contenu"],["origin","Origine"],["originId","Identifiant source"],
-        ["score","Score de confiance"],...(!service?[["adminScore","Score administrateur"]]:[["restrictedFlag","Accès restreint · historique"],["proximity","Clés de proximité"]]),
-        ["paidFlag","Payant · historique"],["created","Création","calendar"],["updated","Mise à jour","calendar"],
-        ["creator","Créé par"],["editor","Modifié par"],["raw","Données d’origine"]]);
-    return rows;
+    return Object.keys(sections).flatMap(section=>rows.filter(r=>r.section===section));
+}
+function noteValue(point,key){
+    const tag=key==="potable"?"drinking_water":osmFields[key];
+    return display(point?.[key]??point?.extra?.[tag]);
 }
 function currentValue(p,key,hasDetails,link){
     if(!p)return '<span class="blank">À préciser</span>';
@@ -126,32 +143,31 @@ function currentValue(p,key,hasDetails,link){
     if(key==="originId"&&p.originId==="masked")return "Identifiant masqué";
     if(key==="height"&&p.height!=null)return esc(p.height)+" m";
     if(key==="height"&&t.maxheight)return missing+`<small>Import · ${esc(t.maxheight)}</small>`;
-    if(key==="phone"||key==="motorhomes"||key.startsWith("extra:"))return '<span class="blank">Sans champ dédié</span>';
+    if(key==="phone"||key.startsWith("technical:"))return '<span class="blank">Sans champ dédié</span>';
     if(key==="address")return hasDetails?esc(address(t))||missing:unread;
-    const rawKey=key==="potable"?"drinking_water":osmFields[key];
-    const rawOnly=["potable","dump","shower","toilets","trash","picnic","wheelchair","reservation","length","width","weight",
-        "surface","shade","barrier","overnight","hot","tables","covered","waste","grey","chemical","surcharge","conditional","output"];
-    if(rawOnly.includes(key)&&!hasDetails)return unread;
-    const value=rawOnly.includes(key)?t[rawKey]:p[key];
-    return esc(display(value))||missing;
+    return esc(display(p[key]))||missing;
 }
 function tagList(values,label){
     const items=Object.entries(values);
     return `<details><summary>${label} · ${items.length}</summary>${items.map(([k,v])=>`<p><b>${esc(k)}</b> · ${esc(v)}</p>`).join("")}</details>`;
 }
-function osmValue(obj,row,p,link){
+function osmValue(obj,row,p,link,types){
     const t=obj.tags,k=row.key;
     if(k==="raw")return tagList(t,"Tous les tags");
     if(k==="gps")return coords(obj)||absent;
     if(k==="address")return esc(address(t))||absent;
     if(k==="originId")return esc(obj.key);
-    if(k==="category")return esc(obj.category);
+    if(k==="category")return esc(types[obj.category]||obj.category)||absent;
     if(k==="updated")return obj.ts?date(obj.ts):absent;
     if(k==="website"&&t.website)return link(t.website);
     const key=k==="potable"?"drinking_water":osmFields[k];
     if(!key)return absent;
     let value=t[key];
     if(key==="phone")value??=t["contact:phone"];
+    if(k==="hours"&&p?.kind==="spot"&&t["motorhome:overnight"]!=null){
+        const night="Stationnement de nuit · "+display(t["motorhome:overnight"]);
+        return esc([display(value),night].filter(Boolean).join(" · "));
+    }
     const change=obj.vsf.find(v=>v.kind===p?.kind&&v.id===p?.id)?.changes?.[key];
     if(value==null&&!change)return absent;
     const text=k==="pricing"&&["yes","no"].includes(value)?(value==="yes"?"Payant":"Gratuit"):display(value);
@@ -161,7 +177,7 @@ function osmDelta(obj,row,p){
     const changes=obj.vsf.find(v=>v.kind===p?.kind&&v.id===p?.id)?.changes||{};
     const attr=row.key==="potable"?"drinking_water":osmFields[row.key];
     if(row.key==="raw")return Object.keys(changes).some(k=>!Object.values(osmFields).includes(k));
-    return !!attr&&Object.hasOwn(changes,attr);
+    return !!attr&&Object.hasOwn(changes,attr)||row.key==="hours"&&p?.kind==="spot"&&Object.hasOwn(changes,"motorhome:overnight");
 }
 function sourceGroups(docs){
     const map=new Map();
@@ -187,6 +203,7 @@ window.addEventListener("scroll",followPage,{passive:true});
 window.addEventListener("resize",followPage);
 export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof}){
     const panel=$("detail"),i=g.info,p=item.point,service=item.kind==="service";
+    const showNotes=location.hash==="#description";
     const draft=service&&item.action==="new",selection=service?p?.id||0:0;
     const facts=service?item.facts.filter(f=>alias[f.champ]!=="maxstay"):item.facts;
     let rows=rowsFor(service,facts,p||{type:item.serviceType},draft);
@@ -195,6 +212,7 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
     let preview=null,decisions=null,review={},aiStatus="Lecture locale…";
     const actions={ajouter:"Ajouter",modifier:"Modifier",conserver:"Conserver",verifier:"Vérifier"};
     let osm=null,error=false,onlyChanges=false;
+    const expanded=new Set();
     const allDocs=draft?g.docs.filter(d=>facts.some(f=>f.document===d.id)):g.docs;
     const groups=sourceGroups(allDocs);
     const origin=g.spot?(g.strong?"Spot #":"Spot possible #")+g.spot.id:g.tags.spot?"Spot candidat":"Lieu à qualifier";
@@ -234,12 +252,15 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
         ${g.events.length?`<button data-panel="context" class="tag history">Registre · ${g.events.length}</button>`:""}
         ${!facts.length?'<span class="muted">Aucune observation directement associée</span>':""}
       </div>
+      ${item.candidates?.length?`<div class="new-services"><strong>Services proposés</strong>
+        ${item.candidates.map(c=>`<button data-candidate="${esc(c.serviceType)}">${esc(types[c.serviceType])} →</button>`).join("")}</div>`:""}
       ${item.related?.length?`<div class="new-services related"><strong>Observations sur des services existants</strong>
         ${item.related.map(c=>`<button data-service="${c.point.id}">${esc(types[c.serviceType])} #${c.point.id} →</button>`).join("")}</div>`:""}
     </div>
     <div id="area"></div>
     <div class="matrix-tools">
         <div class="segment"><button data-mode="all" aria-pressed="true">Tous les champs</button><button data-mode="changes" aria-pressed="false">À examiner</button></div>
+        <button class="note-jump" data-notes hidden>${icon("docs")} Éléments pour la description</button>
         <div class="slide" hidden><button data-slide="-1" aria-label="Colonne précédente">${icon("back")}</button><button data-slide="1" aria-label="Colonne suivante">${icon("arrow")}</button></div>
     </div>
     <div id="source-scroll" tabindex="0" aria-label="Faire défiler les colonnes des sources" hidden><div></div></div>
@@ -287,14 +308,23 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
             <p>Les valeurs VSF et OSM peuvent avoir la même origine. Le tarif du site ne détermine pas celui des services.</p>
             ${tagList(obj.tags,"Tous les tags")}<p>© Contributeurs OpenStreetMap · ODbL</p>`);
     }
-    function factCell(f,n){
+    function factCell(f,n,note){
         const tag=classification(f);
+        const caption=note&&tag==="correct"?"Écart":note&&tag==="enrich"?"Extrait":label(tag);
         const d=allDocs.find(doc=>doc.id===f.document);
-        return `<button class="match ${tag}" data-fact="${n}" title="Voir la preuve du document ${f.document}">
-            <span class="signal">${esc(label(tag))}<small>${esc(d?.lang?.toUpperCase())} · ${f.document} ${icon("arrow")}</small></span>
+        return `<button class="match ${tag}" data-fact="${n}"${note?" data-note":""} title="Voir la preuve du document ${f.document}">
+            <span class="signal">${esc(caption)}<small>${esc(d?.lang?.toUpperCase())} · ${f.document} ${icon("arrow")}</small></span>
             <strong>${esc(f.documentaire)}</strong></button>`;
     }
-    function decisionCell(key){
+    function decisionKey(row){
+        if(row.key==="category"&&preview?.champs.includes("proposal"))return "proposal";
+        return row.key;
+    }
+    function decisionCell(row){
+        const key=decisionKey(row);
+        if(row.section==="notes"||folded.includes(row.section)){
+            return decisions?.[key]?`<button class="context-link" data-decision="${esc(key)}">Avis V4 archivé ${icon("arrow")}</button>`:absent;
+        }
         const entry=decisions?.[key];
         if(!entry)return preview?.champs.includes(key)?'<span class="ai-pending">Non analysé</span>':absent;
         const value=entry.action==="verifier"?"":display(entry.valeur);
@@ -303,13 +333,32 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
             <span>${esc(title)} ${icon("arrow")}</span>${value?`<strong>${esc(value)}</strong>`:""}
             ${review[key]?'<small>Réserve à lire</small>':""}</button>`;
     }
+    function baseline(row){
+        const key=row.key;
+        if(row.section==="notes")return esc(noteValue(p,key));
+        if(row.section==="mentions")return "";
+        if(key==="category"&&service)return esc(types[item.serviceType]||item.serviceType);
+        return currentValue(p,key,meta.detail_version,link);
+    }
+    function sectionHeading(section,num){
+        const title=sections[section];
+        const content=folded.includes(section)?
+            `<button data-fold="${section}" aria-expanded="${expanded.has(section)}">${icon("arrow")} ${title}</button>`:
+            `<span>${title}</span>`;
+        return `<tr class="category" data-section="${section}"><th scope="rowgroup" colspan="${num}">${content}</th></tr>`;
+    }
     function render(){
         const left=matrix.scrollLeft;
         const objects=osm?.items||[];
         const num=2+groups.length+Math.max(1,objects.length);
-        const filtered=rows.filter(row=>!onlyChanges||
-            ["arbitrer","ajouter","modifier"].includes(target?.decisions[row.key]?.action)||preview?.champs.includes(row.key)||row.facts.some(n=>facts[n].tag!=="confirm"||classification(facts[n])==="indirect")||
-            objects.some(o=>osmDelta(o,row,p)));
+        const filtered=rows.filter(row=>{
+            if(row.section==="notes"&&!row.facts.length&&!noteValue(p,row.key)&&
+                !objects.some(o=>o.mode==="objet"&&noteValue({extra:o.tags},row.key)))return false;
+            return !onlyChanges||
+            ["arbitrer","ajouter","modifier"].includes(target?.decisions[row.key]?.action)||preview?.champs.includes(decisionKey(row))||row.facts.some(n=>facts[n].tag!=="confirm"||classification(facts[n])==="indirect")||
+            objects.some(o=>osmDelta(o,row,p));
+        });
+        panel.querySelector("[data-notes]").hidden=!filtered.some(r=>r.section==="notes");
         const docHeaders=groups.map((s,idx)=>`<th scope="col" class="web"><button data-doc="${idx}">
             ${icon("docs")}<span>${esc(s.domain)}
             <small>${s.docs.length>1?s.docs.length+" pages · ":""}${esc(s.docs.map(d=>d.lang?.toUpperCase()).join(" / "))} · ${date(s.docs[0].date)}</small></span></button></th>`).join("");
@@ -318,11 +367,13 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
             `<th scope="col" class="osmh"><div>${icon("map")}<span>OpenStreetMap<small>${error?"Source indisponible":osm?"Aucun lien direct":"Lecture en cours…"}</small></span></div></th>`;
         let section="";
         const body=filtered.map(row=>{
-            const heading=row.section!==section?`<tr class="category"><th scope="rowgroup" colspan="${num}"><span>${row.section}</span></th></tr>`:"";
+            const heading=row.section!==section?sectionHeading(row.section,num):"";
             section=row.section;
+            const note=section==="notes";
+            const hidden=folded.includes(section)&&!expanded.has(section);
             const sourceCells=groups.map(group=>{
                 const matches=row.facts.filter(n=>group.docs.some(d=>d.id===facts[n].document));
-                let text=matches.map(n=>factCell(facts[n],n)).join("");
+                let text=matches.map(n=>factCell(facts[n],n,note)).join("");
                 if(!text&&row.key==="gps"&&!service){
                     const positions=[...new Set(group.docs.map(coords).filter(Boolean))];
                     text=positions.map(esc).join("<br>");
@@ -331,17 +382,19 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
                 return `<td class="document-cell">${text||(!score?absent:"")}${score}</td>`;
             }).join("");
             const oCells=objects.map((o,idx)=>{
+                if(note&&o.mode!=="objet")return `<td>${absent}</td>`;
                 const tariff=["charge","pricing"].includes(row.key);
                 const shared=service&&tariff&&(o.mode!=="objet"||o.key===g.spot?.originId);
                 const derived=tariff&&!o.tags[osmFields[row.key]];
                 const score=sourceScores(target,row.key,[o.key],shared||derived);
                 if(shared)return `<td class="osm-cell">${score||'<small class="muted">Aucun tarif propre au service</small>'}</td>`;
                 const delta=osmDelta(o,row,p);
-                const raw=derived&&score&&!delta?"":osmValue(o,row,p,link);
+                const raw=derived&&score&&!delta?"":osmValue(o,row,p,link,types);
                 return `<td class="osm-cell${delta?" changed":""}">${raw}${score}${delta?`<button data-osm="${idx}">Voir l’écart →</button>`:""}</td>`;
             }).join("")||`<td>${absent}</td>`;
-            return heading+`<tr data-field="${esc(row.key)}"><th scope="row"><div class="field-name">${icon(row.picto)} ${esc(row.label)}</div>
-                <div class="field-value">${row.key==="proposal"?esc(p?.name||types[item.serviceType]||i.nom):currentValue(p,row.key,meta.detail_version,link)}</div>${priceButton(target,row.key)}</th>${sourceCells}${oCells}<td class="ai-cell">${decisionCell(row.key)}</td></tr>`;
+            const value=baseline(row);
+            return heading+`<tr data-group="${section}" data-field="${esc(row.key)}"${hidden?" hidden":""}><th scope="row"><div class="field-name">${icon(row.picto)} ${esc(row.label)}</div>
+                ${value?`<div class="field-value">${value}</div>`:""}${priceButton(target,row.key)}</th>${sourceCells}${oCells}<td class="ai-cell">${decisionCell(row)}</td></tr>`;
         }).join("");
         const heading=p?"Fiche VSF":item.action==="new"?"Fiche proposée":"Sans fiche VSF";
         const subtitle=p?"Copie Docker · "+date(meta.date):item.action==="new"?"Création à vérifier":"Rattachement à vérifier";
@@ -390,14 +443,24 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
         panel.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.mode==="changes")===changes)));
         render();
     }
+    function toggleSection(section){
+        if(expanded.has(section))expanded.delete(section);
+        else expanded.add(section);
+        matrix.querySelector(`[data-fold="${section}"]`).setAttribute("aria-expanded",String(expanded.has(section)));
+        matrix.querySelectorAll(`[data-group="${section}"]`).forEach(row=>row.hidden=!expanded.has(section));
+        followPage();
+    }
     const jumps={};
     panel.querySelector(".profile").onclick=async e=>{
         const jump=e.target.closest("[data-jump]")?.dataset.jump;
         if(jump){
             if(onlyChanges)mode(false);
             const matches=matrix.querySelectorAll(".match."+jump);
+            if(!matches.length)return;
             jumps[jump]=((jumps[jump]??-1)+1)%matches.length;
-            navigate(matches[jumps[jump]]);
+            const match=matches[jumps[jump]],row=match.closest("tr");
+            if(row.hidden)toggleSection(row.dataset.group);
+            navigate(match);
         }
         const trigger=e.target.closest("[data-panel]");
         if(trigger)info(trigger.dataset.panel);
@@ -409,6 +472,7 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
         }
     };
     panel.querySelector(".matrix-tools").onclick=e=>{
+        if(e.target.closest("[data-notes]"))navigate(matrix.querySelector('[data-section="notes"]'));
         const modeButton=e.target.closest("[data-mode]");
         if(modeButton)mode(modeButton.dataset.mode==="changes");
         const slide=e.target.closest("[data-slide]");
@@ -416,13 +480,14 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
     };
     matrix.onclick=e=>{
         const b=e.target.closest("button");if(!b)return;
+        if(b.dataset.fold)toggleSection(b.dataset.fold);
         if(b.hasAttribute("data-ai-preview"))info("ia");
         if(b.dataset.price){
             const name=b.dataset.price==="charge"?"Tarif":"Tarification";
             dialog(name+" · Décision du moteur",priceDetails([target],b.dataset.price,types,link,meta));
         }
         if(b.dataset.decision){
-            const key=b.dataset.decision,entry=decisions[key],row=rows.find(r=>r.key===key);
+            const key=b.dataset.decision,entry=decisions[key],row=rows.find(r=>decisionKey(r)===key);
             const refs=[...new Set(entry.preuve.match(/\bD\d+\b/g)||[])].filter(ref=>g.docs.some(d=>"D"+d.id===ref));
             dialog("Décision IA · "+row.label,`<h3>${esc(actions[entry.action])}</h3>
                 ${entry.valeur?`<p>${esc(entry.valeur)}</p>`:""}
@@ -439,7 +504,7 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
         if(b.dataset.osm!=null)osmInfo(osm.items[+b.dataset.osm]);
     };
     render();
-    loading.then(data=>{
+    const aiReady=loading.then(data=>{
         preview=data.apercu;
         const match=data.historique.find(v=>v.version==="V4"&&v.requete.input===preview.requete?.input&&
             v.requete.instructions===preview.requete.instructions);
@@ -450,8 +515,11 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
         rows=rowsFor(service,facts,p||{type:item.serviceType},draft,preview);
     },()=>{aiStatus="Aperçu indisponible";}).then(()=>{if(matrix.isConnected)render();});
     const query=new URLSearchParams({kind:item.kind,target:p?.id||0});
-    fetch("/api/osm/bretagne/dossier/"+i.groupe+"?"+query,{cache:"no-store"})
+    const osmReady=fetch("/api/osm/bretagne/dossier/"+i.groupe+"?"+query,{cache:"no-store"})
         .then(r=>{if(!r.ok)throw Error();return r.json();})
         .then(data=>{osm=data;},()=>{error=true;})
         .then(()=>{if(matrix.isConnected)render();});
+    if(showNotes)Promise.all([aiReady,osmReady]).then(()=>{
+        if(matrix.isConnected)navigate(matrix.querySelector('[data-section="notes"]')||matrix.querySelector('[data-field="description"]'));
+    });
 }

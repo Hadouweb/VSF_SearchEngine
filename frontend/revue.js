@@ -1,5 +1,5 @@
 import {serviceTypes as types,proposals,serviceView} from "./propositions.js";
-import {mountSheet} from "./fiche.js?v=prix1";
+import {mountSheet} from "./fiche.js?v=description1";
 import {matchesPrice} from "./tarifs.js";
 "use strict";
 const $ = id => document.getElementById(id);
@@ -313,6 +313,8 @@ function start(data){
     };
     $("detail").onclick=e=>{
         if(e.target.closest("[data-registry]"))return showRegistry();
+        const candidate=e.target.closest("[data-candidate]");
+        if(candidate)return openItem(current.candidates.find(c=>c.serviceType===candidate.dataset.candidate));
         const s=e.target.closest("[data-service]");
         if(s)return openItem(+s.dataset.service?existing(current.g,+s.dataset.service):parent(current.g));
     };

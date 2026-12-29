@@ -4,6 +4,8 @@ Ouvrir [la revue](http://127.0.0.1:8017/vsf/revue) après avoir lancé `.\Revue-
 
 Découvertes est l’unique interface. Les anciens chemins de consultation y redirigent. Les preuves peuvent se lire intégralement dans la fiche. Les comparaisons OSM restent visibles lorsqu’un lien existe. La carte intégrée utilise les fonds MapTiler. Les données sources sont conservées.
 
+La comparaison distingue les champs de la fiche des « Éléments pour la description ». Cette section ne présente que les éléments documentés. Le suffixe `#description` y mène directement, par exemple pour [le spot de Paimpol](http://127.0.0.1:8017/vsf/revue?groupe=103#description) ou [la vidange de Pléneuf-Val-André](http://127.0.0.1:8017/vsf/revue?groupe=365&service=82831#description). Les mentions de services restant à attribuer et les données de rapprochement sont consultables dans les volets repliés en bas du tableau. Les requêtes et décisions V4 archivées conservent leur périmètre initial.
+
 Le [dictionnaire métier proposé](docs/metier/dictionnaire-vsf-v0.1.json) décrit les champs de la copie 086, les faits documentaires et les règles de décision envisagées. Les exemples détaillés restent sur le poste dans `docs/metier/DICTIONNAIRE-VSF.md`. Aucune publication automatique n’est activée.
 
 ## Démarrage

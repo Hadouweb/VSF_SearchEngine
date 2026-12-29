@@ -103,6 +103,17 @@ article{display:flex;flex-direction:column;overflow:visible}
 .matrix th[scope=row]{position:sticky;left:0;z-index:1;background:#f9fbf7;font-size:14px}
 .matrix .category th{background:#edf1eb;padding:7px 16px;border-right:none}
 .category span{position:sticky;left:15px;color:#465b4d;font-size:11px;letter-spacing:.8px;text-transform:uppercase}
+.matrix [data-section=notes] th{background:#e2f1ed;border-top:2px solid #c5e0d7}
+.matrix [data-section=notes] span{color:#1d6251}
+.matrix [data-group=notes] th{background:#f3f9f7}
+.matrix [data-group=notes] .field-name{color:#31594e}
+.matrix .match.enrich[data-note]{color:#306757;background:#eaf5f1}
+.note-jump:not([hidden]),.category button{display:inline-flex;align-items:center;gap:6px;color:var(--green);font-size:12px;font-weight:600}
+.note-jump:not([hidden]){padding:6px 9px;border-radius:7px;background:#eaf5f1}
+.category button{position:sticky;left:12px;padding:4px 0}
+.category button[aria-expanded=true] svg{transform:rotate(90deg)}
+.matrix [data-section]:has(button) th{background:#f7f9f6}
+.matrix [data-group][hidden]{display:none}
 .field-name{font-size:12px;font-weight:550;color:#66766d;gap:6px}
 .field-name svg{width:14px;height:14px}
 .field-value{font-size:14px;font-weight:620;padding:2px 0 0 20px;white-space:pre-line}
