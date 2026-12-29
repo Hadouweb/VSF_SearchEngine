@@ -14,7 +14,9 @@ Le [dictionnaire métier proposé](docs/metier/dictionnaire-vsf-v0.1.json) décr
 
 ## Lecture
 
-Le bouton **Voir l’envoi IA** en haut de chaque fiche ouvre les données, le prompt et le corps JSON de la requête. [Exemple de Pors Mabo](http://127.0.0.1:8017/vsf/revue?groupe=191&cible=spot#ia). La liste des versions distingue les essais reconstitués à partir des entrées locales et l’aperçu non envoyé au format du lot Luna. Un autre équipement du même dossier possède sa propre cible. Les essais historiques peuvent inclure des coordonnées de contact. Le bouton Copier reprend la vue sélectionnée. L’ouverture de cette fenêtre ne contacte aucun modèle.
+Le bouton **Voir l’envoi IA** ouvre l’aperçu compact v2. **Prompt** affiche et copie en texte les consignes, toutes les données et le format de réponse. **JSON complet** montre le corps technique de la requête. Les essais antérieurs restent consultables dans la liste des versions et peuvent contenir des coordonnées. La consultation ne contacte aucun modèle.
+
+Une requête par cible réunit les extraits de tous les documents du dossier, avec leurs identifiants, langues et dates de collecte. Voir [Pors Mabo](http://127.0.0.1:8017/vsf/revue?groupe=191&cible=spot#ia) et [Paimpol avec trois documents](http://127.0.0.1:8017/vsf/revue?groupe=103&cible=spot#ia). Le modèle doit comparer les sources et signaler les désaccords. Seul un champ éditable omis de la copie détaillée de la cible existante est considéré vide. Les valeurs masquées ou inconnues restent explicites. La réponse attendue est une liste de propositions qui peut être vide.
 
 Choisir une rubrique, puis **Spots** ou **Services**. Les compteurs portent sur les fiches par dossier. Un dossier peut ainsi présenter une modification de spot et plusieurs créations de services.
 

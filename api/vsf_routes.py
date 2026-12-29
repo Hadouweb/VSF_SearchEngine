@@ -39,7 +39,7 @@ def parse_json(value, default):
 
 @router.get("/vsf/revue")
 def review_page():
-    return FileResponse(ROOT / "frontend" / "revue.html")
+    return FileResponse(ROOT / "frontend" / "revue.html", headers={"Cache-Control": "no-cache"})
 
 
 @router.get("/api/vsf/revue")
@@ -53,7 +53,8 @@ def local_review():
 @router.get("/api/vsf/revue/{gid}/ia")
 def review_ai(gid: int, kind: str = "spot", target: int = 0, category: str = ""):
     try:
-        group = next(g for g in read_review()["groups"] if g["info"]["groupe"] == gid)
+        review = read_review()
+        group = next(g for g in review["groups"] if g["info"]["groupe"] == gid)
     except StopIteration:
         raise HTTPException(404, "Dossier inconnu")
     except FileNotFoundError:
@@ -76,7 +77,8 @@ def review_ai(gid: int, kind: str = "spot", target: int = 0, category: str = "")
             if exc.status_code != 503:
                 raise
             warning = "Index OSM indisponible pour cet aperçu."
-    current = preview(group, point, kind, category if kind == "service" else "", objects)
+    current = preview(group, point, kind, category if kind == "service" else "", objects,
+                      detailed=review["meta"].get("detail_version") == 1)
     return JSONResponse({"apercu": current, "historique": list(archived(gid)), "alerte": warning},
                         headers={"Cache-Control": "no-store"})
 

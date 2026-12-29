@@ -7,6 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ESSAIS = ROOT / "data/essais"
 PROMPT = (ROOT / "config/prompt_luna_v1.txt").read_text(encoding="utf-8").strip()
+COMPACT_PROMPT = (ROOT / "config/prompt_luna_v2.txt").read_text(encoding="utf-8").strip()
 FIELDS = ["fiche", "pricing", "charge", "hours", "maxstay", "seasonal", "description"]
 ACTIONS = ["conserver", "ajouter", "remplacer", "verifier", "fait_interne", "abstention"]
 TAGS = {"fee", "charge", "maxstay", "opening_hours", "capacity", "access", "seasonal",
@@ -23,7 +24,7 @@ def schema(fields, batch):
             "additionalProperties": False}
 
 
-def request_body(data, trial=None):
+def archived_request(data, trial=None):
     """Le lot et le premier essai G191 avaient des rubriques et des consignes différentes."""
     if trial:
         fields = list(trial.get("propositions") or trial["propositions_qwen"])
@@ -40,6 +41,10 @@ def request_body(data, trial=None):
         return {"model": trial["modele"], "stream": False, "think": opts["think"],
                 "keep_alive": "2m", "options": opts["options"], "format": output,
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}]}
+    return luna_request(system, prompt, output)
+
+
+def luna_request(system, prompt, output):
     return {"model": "gpt-6-luna", "instructions": system, "input": prompt,
             "store": False, "service_tier": "default", "reasoning": {"effort": "medium"},
             "max_output_tokens": 6100, "text": {"format": {"type": "json_schema",
@@ -57,7 +62,7 @@ def archived(gid):
                 timestamp = datetime.strptime(name.split("-")[-1], "%Y%m%dT%H%M%SZ")
                 yield {"archive": True, "date": timestamp.replace(tzinfo=timezone.utc).isoformat(),
                        "cible": {"nature": "spot", "id": data["copie_VSF"]["id"]},
-                       "requete": request_body(data, trial)}
+                       "requete": archived_request(data, trial)}
     folder = ESSAIS / "luna20-20261229"
     result, inputs = folder / f"G{gid}.json", folder / "entrees.json"
     if result.is_file() and inputs.is_file():
@@ -65,7 +70,47 @@ def archived(gid):
         data = json.loads(inputs.read_bytes()).get(str(gid))
         if data and record["cible"] == data["cible"]:
             yield {"archive": True, "date": record["date"], "cible": data["cible"],
-                   "requete": request_body(data)}
+                   "requete": archived_request(data)}
+
+
+def without_empty(value):
+    """Les zéros et les booléens sont des valeurs métier."""
+    if isinstance(value, dict):
+        return {k: item for k, v in value.items() if (item := without_empty(v)) is not None} or None
+    if isinstance(value, list):
+        return [item for v in value if (item := without_empty(v)) is not None] or None
+    return None if isinstance(value, str) and not value.strip() else value
+
+
+def request_body(data, detailed=True):
+    """Une seule entrée pour la cible et tous ses documents, une liste de propositions variable."""
+    target = data["cible"]
+    service = target["nature"] == "service"
+    editable = FIELDS[1:] + (["owner", "access"] if service else [])
+    internal = ["specificites"] if service else ["capacite", "nuit_a_bord", "alerte"]
+    actions = ["verifier", "fait_interne"]
+    if target["statut"] == "existant":
+        actions.append("remplacer")
+        task = "Champs éditables : " + ", ".join(editable) + ". "
+        if detailed:
+            actions.append("ajouter")
+            task += "Champ éditable omis de copie_VSF = vide."
+        else:
+            task += "Relevé partiel, valeur absente = inconnue."
+        if service:
+            task += " owner = identifiant du spot hôte, access = public visé."
+    else:
+        actions.append("creer_candidat")
+        task = "Aucune fiche attribuée. Ne propose aucune édition."
+    fields = ["fiche", *editable, *internal] if target["statut"] == "existant" else ["fiche", *internal]
+    props = {"champ": {"type": "string", "enum": fields},
+             "action": {"type": "string", "enum": actions},
+             "valeur": {"type": "string"}, "preuve": {"type": "string"}, "motif": {"type": "string"}}
+    item = {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}
+    output = {"type": "object", "properties": {"propositions": {"type": "array", "items": item}},
+              "required": ["propositions"], "additionalProperties": False}
+    prompt = task + "\n" + json.dumps(without_empty(data), ensure_ascii=False, separators=(",", ":"))
+    return luna_request(COMPACT_PROMPT, prompt, output)
 
 
 def clean(text):
@@ -84,22 +129,36 @@ def compact(point):
             data[key] = "masked"
     elif data["description"]:
         data["description"] = clean(data["description"])
+    if isinstance(data["extra"], dict) and data["capacity"] is not None:
+        data["extra"] = {k: v for k, v in data["extra"].items()
+                         if k != "capacity" or v != data["capacity"]}
     return data
 
 
-def preview(group, point, kind, category, objects):
+def preview(group, point, kind, category, objects, detailed=True):
     info, spot = group["info"], group["spot"]
     service = kind == "service"
     target = {"nature": kind, "id": point["id"] if point else None,
               "fonction": point["type"] if point else category or "spot candidat",
               "statut": "existant" if point else "candidat" if service or group["tags"].get("spot")
               else "à qualifier"}
-    pool = group["services"] if service else group["neighbors"]
+    # Pour un spot déjà identifié avec un lien fort, les parkings voisins ne sont pas la cible.
+    pool = group["services"] if service else ([] if group["strong"] else group["neighbors"])
     neighbors = [p for p in pool if p["id"] != target["id"] and
                  (not service or p["type"] == target["fonction"])]
     nearby = [compact(p) for p in sorted(neighbors, key=lambda p: p["distance"])[:3]]
+    # L'identité figure déjà dans la cible. Ne pas modifier le relevé partagé en cache.
+    current = compact(point)
+    if current:
+        for key in ("kind", "id", "type"):
+            del current[key]
+    host = compact(spot) if service else None
+    if host:
+        # Le spot situe le service. Ne pas répéter son descriptif ou ses attributs techniques.
+        host = {k: host[k] for k in ("id", "name", "type", "distance", "pricing", "charge",
+                                     "hours", "seasonal", "maxstay", "originId")}
     data = dict(groupe=info["groupe"], lieu=info["nom"], commune=info["commune"], cible=target,
-                copie_VSF=compact(point), spot_contexte=compact(spot) if service else None,
+                copie_VSF=current, spot_contexte=host,
                 lien_au_lieu="fort" if group["strong"] else "incertain" if spot else "non attribué",
                 voisins=[{k: p[k] for k in ("id", "name", "type", "distance", "owner")} for p in nearby],
                 retraits_sur_site=[{k:e[k] for k in ("ancien_service", "decision", "conserve")}
@@ -108,4 +167,4 @@ def preview(group, point, kind, category, objects):
                      for o in objects],
                 documents=[dict(id=f"D{d['id']}", langue=d["lang"], collecte=d["date"][:10],
                                 extrait=clean(d["extrait"])) for d in group["docs"]])
-    return {"archive": False, "cible": target, "requete": request_body(data)}
+    return {"archive": False, "cible": target, "requete": request_body(data, detailed)}
