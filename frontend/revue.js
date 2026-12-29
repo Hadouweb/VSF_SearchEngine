@@ -1,5 +1,5 @@
 import {serviceTypes as types,proposals,serviceView} from "./propositions.js";
-import {mountSheet} from "./fiche.js?v=ia3";
+import {mountSheet} from "./fiche.js?v=ia4";
 "use strict";
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

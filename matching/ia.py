@@ -3,6 +3,7 @@ import json
 import re
 from datetime import datetime, timezone
 from pathlib import Path
+from matching import ia_v4
 
 ROOT = Path(__file__).resolve().parents[1]
 ESSAIS = ROOT / "data/essais"
@@ -53,15 +54,21 @@ def luna_request(system, prompt, output):
 
 def archived(gid):
     # Les lots récents conservent le corps envoyé. Ne pas le reconstruire avec le prompt courant.
-    for version in ("v3", "v2"):
+    for version in ("v4", "v3", "v2"):
         folder = ESSAIS / f"luna20-{version}-20261229"
         result, requests = folder / f"G{gid}.json", folder / "requetes.json"
         if result.is_file() and requests.is_file():
             record = json.loads(result.read_bytes())
             request = json.loads(requests.read_bytes()).get(str(gid))
             if request and record["groupe"] == gid and record["statut"] == "completed":
-                yield {"archive": True, "version": version.upper(), "date": record["date"],
-                       "cible": record["cible"], "requete": request}
+                entry = {"archive": True, "version": version.upper(), "date": record["date"],
+                         "cible": record["cible"], "requete": request}
+                if version == "v4":
+                    entry["decisions"] = record["propositions"]
+                    notes = folder / "relecture.json"
+                    if notes.is_file():
+                        entry["relecture"] = json.loads(notes.read_bytes()).get(str(gid), {})
+                yield entry
     if gid == 191:
         for name in ("G191-gpt6-luna-20261229T110708Z", "G191-qwen-reflexion-20261229T104824Z",
                      "G191-qwen-20261229T102623Z"):
@@ -145,13 +152,15 @@ def compact(point):
     return data
 
 
-def preview(group, point, kind, category, objects, detailed=True):
+def preview(group, point, kind, category, objects, detailed=True, retired_id=None):
     info, spot = group["info"], group["spot"]
     service = kind == "service"
     target = {"nature": kind, "id": point["id"] if point else None,
               "fonction": point["type"] if point else category or "spot candidat",
               "statut": "existant" if point else "candidat" if service or group["tags"].get("spot")
               else "à qualifier"}
+    if retired_id:
+        target.update(id=retired_id, statut="retiré")
     # Pour un spot déjà identifié avec un lien fort, les parkings voisins ne sont pas la cible.
     pool = group["services"] if service else ([] if group["strong"] else group["neighbors"])
     neighbors = [p for p in pool if p["id"] != target["id"] and
@@ -177,4 +186,14 @@ def preview(group, point, kind, category, objects, detailed=True):
                      for o in objects],
                 documents=[dict(id=f"D{d['id']}", langue=d["lang"], collecte=d["date"][:10],
                                 extrait=clean(d["extrait"])) for d in group["docs"]])
-    return {"archive": False, "cible": target, "requete": request_body(data, detailed)}
+    mapping = ia_v4.prepare(group, point, data, objects, detailed)
+    fields = data.pop("champs")
+    request = None
+    if fields:
+        content = without_empty(data)
+        content["champs"] = fields
+        task = "Décide pour chaque clé de champs. VSF omis = vide sur fiche détaillée. Indices à contrôler dans les extraits."
+        request = luna_request(ia_v4.PROMPT, task + "\n" + json.dumps(content, ensure_ascii=False, separators=(",",":")),
+                               ia_v4.schema(fields))
+    return {"archive": False, "version":"V4", "cible": target, "requete": request,
+            "champs":list(fields), "lignes":mapping}

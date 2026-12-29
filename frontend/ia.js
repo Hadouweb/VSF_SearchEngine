@@ -4,7 +4,10 @@ const el=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const json=value=>JSON.stringify(value,null,2);
 const block=text=>`<pre>${esc(text)}</pre>`;
-const labels={name:"Nom",id:"Identifiant",type:"Type",pricing:"Tarification",charge:"Tarif",hours:"Horaires",
+export const labels={name:"Nom",id:"Identifiant",type:"Type",pricing:"Tarification",charge:"Tarif",hours:"Horaires",
+    proposal:"Identité ou candidature",phone:"Téléphone",overnight:"Stationnement de nuit",restriction:"Restriction",
+    champs:"Champs à arbitrer",potable:"Potabilité",dumpType:"Type de vidange",address:"Adresse",sockets:"Nombre de prises",
+    barrier:"Accès au lieu",height:"Hauteur maximale",length:"Longueur maximale",indices:"Indices documentaires",
     maxstay:"Durée maximale",seasonal:"Saison",description:"Description",access:"Accès",owner:"Spot hôte",
     origin:"Origine",originId:"Objet source",distance:"Distance (m)",capacity:"Capacité",extra:"Attributs",kind:"Nature",website:"Site web",
     groupe:"Dossier",lieu:"Lieu",commune:"Commune",cible:"Cible",nature:"Nature",statut:"Statut",fonction:"Fonction",
@@ -25,6 +28,11 @@ function plain(value,indent=""){
     return rows.join(indent?"\n":"\n\n")||"(vide)";
 }
 function promptText(system,task,data,schema){
+    if(data.champs){
+        const rules=schema.required.map(k=>(labels[k]||k)+" ("+k+") — "+schema.properties[k].properties.action.enum.join(", "));
+        return ["CONSIGNE SYSTÈME",system,"DEMANDE",task,"DONNÉES DE LA REQUÊTE",plain(data),
+            "UNE DÉCISION PAR CHAMP",rules.join("\n"),"Par décision — action, valeur, preuve, motif"].join("\n\n");
+    }
     const props=schema.properties.propositions?.items?.properties;
     const fields=props?.champ.enum??schema.required;
     const row=props??schema.properties[fields[0]].properties;
@@ -45,18 +53,20 @@ function targetName(t){
 }
 function version(v){
     const r=v.requete;
-    const model=r.messages?"Qwen 3.5 4B "+(r.think?"avec réflexion":"sans réflexion"):"GPT-6 Luna";
+    const model=r?.messages?"Qwen 3.5 4B "+(r.think?"avec réflexion":"sans réflexion"):"GPT-6 Luna";
     const date=v.archive?new Date(typeof v.date==="number"?v.date*1000:v.date).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}):"";
-    return (v.archive?(v.version?v.version+" · ":"")+"Essai du "+date:"Aperçu V3")+ " · "+model+" · "+targetName(v.cible);
+    return (v.archive?(v.version?v.version+" · ":"")+"Essai du "+date:"Aperçu V4")+ " · "+model+" · "+targetName(v.cible);
 }
 function details(label,content,open=false){
     return `<details ${open?"open":""}><summary>${esc(label)}</summary>${content}</details>`;
 }
 function sources(data){
-    const {copie_VSF,documents,D191,OSM,spot_contexte,...context}=data;
+    const {copie_VSF,documents,D191,OSM,spot_contexte,champs,...context}=data;
     const docs=documents||(D191?[{id:"D191",...D191}]:[]);
     const objects=Array.isArray(OSM)?OSM:OSM?[OSM]:[];
     let html=details("Fiche VSF",copie_VSF?table(copie_VSF):"<p>Aucune fiche attribuée.</p>",true);
+    if(champs)html+=details("Champs à arbitrer · "+Object.keys(champs).length,table(Object.fromEntries(
+        Object.entries(champs).map(([k,v])=>[k,[v.VSF??"Non renseigné",v.prudence].filter(Boolean).join(" · ")]))),true);
     for(const doc of docs){
         const {id,extrait,texte,complements,...meta}=doc;
         html+=details("Document "+id+" · "+(doc.langue||"fr").toUpperCase(),
@@ -82,17 +92,26 @@ function render(result){
     let view="prompt",text="";
     function draw(){
         const v=versions[+select.value],req=v.requete;
+        copy.disabled=!req;
+        if(!req){
+            body.querySelector(".ai-status").textContent="Aucun écart retenu pour cette cible. Aucune requête à envoyer.";
+            body.querySelector(".ai-content").innerHTML="";
+            body.querySelector(".ai-switch").hidden=true;
+            return;
+        }
+        body.querySelector(".ai-switch").hidden=false;
         const system=req.instructions??req.messages[0].content;
         const input=req.input??req.messages[1].content;
         const schema=req.text?.format.schema??req.format;
         const split=input.indexOf("\n"),task=input.slice(0,split),data=JSON.parse(input.slice(split+1));
         const count=data.documents?.length??(data.D191?1:0);
         const status=!v.archive?"Simulation locale · non envoyée":
-            ["V2","V3"].includes(v.version)?"Requête enregistrée lors de l’essai":"Reconstitution de l’essai enregistré";
+            ["V2","V3","V4"].includes(v.version)?"Requête enregistrée lors de l’essai":"Reconstitution de l’essai enregistré";
         const detail=v.archive?(same(v)?"":"Autre cible de ce dossier. "):(result.alerte||"");
         const contact=data.D191?"L’extrait d’origine contient un numéro de téléphone.":"";
         body.querySelector(".ai-status").innerHTML=`<strong>${esc(status)}</strong>
             <span>${esc(targetName(v.cible))} · ${count} document${count>1?"s":""} · 1 requête · ${(system.length+input.length).toLocaleString("fr-FR")} caractères hors schéma</span>
+            ${data.champs?`<span>${Object.keys(data.champs).length} champ(s) soumis · ${v.decisions?"Décisions dans Données":"Aperçu"}</span>`:""}
             ${detail||contact?`<p>${esc(detail)} ${esc(contact)}</p>`:""}`;
         for(const b of body.querySelectorAll("[data-view]"))b.setAttribute("aria-pressed",b.dataset.view===view);
         text=view==="json"?json(req):view==="prompt"?promptText(system,task,data,schema):json(data);
@@ -100,6 +119,8 @@ function render(result){
             '<pre class="ai-prompt">'+esc(text)+'</pre>';
         body.querySelector(".ai-content").innerHTML=view==="data"?sources(data):view==="prompt"?prompt:
             '<p>Corps de la requête, sans en-têtes HTTP ni clé API.</p>'+block(text);
+        if(v.decisions&&view==="data")body.querySelector(".ai-content").insertAdjacentHTML("afterbegin",
+            details("Décisions IA · V4",table(v.decisions),true));
         copy.textContent="Copier";
         copy.title="Copier le contenu de cette vue";
         modal.scrollTop=0;
@@ -113,16 +134,19 @@ function render(result){
     draw();
 }
 let sequence=0;
-export async function showAI(item){
+export async function loadAI(item){
+    const params=new URLSearchParams({kind:item.kind,target:item.point?.id||0,category:item.serviceType||""});
+    const r=await fetch("/api/vsf/revue/"+item.g.info.groupe+"/ia?"+params,{cache:"no-store"});
+    if(!r.ok)throw Error();
+    return r.json();
+}
+export async function showAI(item,loading){
     const token=++sequence,modal=el("ai-preview"),body=el("ai-body"),gid=item.g.info.groupe;
     el("ai-title").textContent="Envoi IA · G"+gid;
     body.textContent="Lecture des données locales…";
     modal.showModal();
-    const params=new URLSearchParams({kind:item.kind,target:item.point?.id||0,category:item.serviceType||""});
     try{
-        const r=await fetch("/api/vsf/revue/"+gid+"/ia?"+params,{cache:"no-store"});
-        if(!r.ok)throw Error();
-        const data=await r.json();
+        const data=await loading;
         if(token===sequence&&modal.open)render(data);
     }catch{
         if(token===sequence)body.textContent="L’aperçu local est indisponible. Aucune donnée envoyée.";

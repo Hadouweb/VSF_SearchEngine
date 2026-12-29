@@ -1,5 +1,5 @@
 import {showArea} from "./voisinage.js";
-import {showAI} from "./ia.js?v=3";
+import {showAI,loadAI,labels as aiLabels} from "./ia.js?v=4";
 import {pictos} from "./pictos.js";
 
 const $=id=>document.getElementById(id);
@@ -63,7 +63,7 @@ const serviceFields={water:[["potable","Potabilité"],["hot","Eau chaude"]],
     picnic_table:[["tables","Nombre de tables"],["covered","Abri"],["shade","Ombrage"]],trash:[["waste","Déchets acceptés"]]};
 const equipment={water:"Eau",electricity:"Électricité",dump:"Vidange",toilets:"Toilettes",shower:"Douche",trash:"Poubelles",picnic:"Table de pique-nique"};
 const richKeys=new Set(["created","locale","origin","originId","score","adminScore","creator","editor","paidFlag","restrictedFlag","proximity","subtype"]);
-function rowsFor(service, facts, p, draft){
+function rowsFor(service, facts, p, draft,preview){
     const rows=[];
     function add(section,fields){
         for(const [key,label,picto] of fields)rows.push({key,label,picto,section,facts:[]});
@@ -87,18 +87,21 @@ function rowsFor(service, facts, p, draft){
     facts.forEach((f,n)=>{
         const indirect=service&&f.indirect?.includes(p.id);
         const tariff=service&&["Électricité · prix","Tarif électricité","Tarif vidange"].includes(f.champ);
-        const key=indirect?null:draft&&f.tag==="service"?"proposal":tariff?"charge":alias[f.champ];
+        const key=indirect?null:preview?.lignes[f.champ]??(draft&&f.tag==="service"?"proposal":tariff?"charge":alias[f.champ]);
         let row=rows.find(r=>r.key===key);
         if(!row){
-            const extraKey="extra:"+f.champ;
+            const extraKey=preview?.lignes[f.champ]||"extra:"+f.champ;
             row=rows.find(r=>r.key===extraKey);
             if(!row){
-                add("Autres observations",[[extraKey,f.champ,"docs"]]);
+                add("Autres observations",[[extraKey,aiLabels[extraKey]||f.champ,"docs"]]);
                 row=rows.at(-1);
             }
         }
         row.facts.push(n);
     });
+    for(const key of preview?.champs||[]){
+        if(!rows.some(r=>r.key===key))add("Autres observations",[[key,aiLabels[key]||key,"info"]]);
+    }
     if(p?.id)add("Données de la copie VSF",[
         ["id","Identifiant"],["locale","Langue du contenu"],["origin","Origine"],["originId","Identifiant source"],
         ["score","Score de confiance"],...(!service?[["adminScore","Score administrateur"]]:[["restrictedFlag","Accès restreint · historique"],["proximity","Clés de proximité"]]),
@@ -183,7 +186,10 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
     const panel=$("detail"),i=g.info,p=item.point,service=item.kind==="service";
     const draft=service&&item.action==="new",selection=service?p?.id||0:0;
     const facts=item.facts;
-    const rows=rowsFor(service,facts,p||{type:item.serviceType},draft);
+    let rows=rowsFor(service,facts,p||{type:item.serviceType},draft);
+    const loading=loadAI(item);
+    let preview=null,decisions=null,review={},aiStatus="Lecture locale…";
+    const actions={ajouter:"Ajouter",modifier:"Modifier",conserver:"Conserver",verifier:"Vérifier"};
     let osm=null,error=false,onlyChanges=false;
     const allDocs=draft?g.docs.filter(d=>facts.some(f=>f.document===d.id)):g.docs;
     const groups=sourceGroups(allDocs);
@@ -251,7 +257,7 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
     }
     function info(which){
         if(which==="ia"){
-            showAI(item);
+            showAI(item,loading);
         }else if(which==="context"){
             dialog("Rapprochement · G"+i.groupe,`<h3>${esc(i.nom)}</h3><p>${esc(i.commune)} · ${coords({lat:i.latitude,lon:i.longitude})}</p><p>${link(i.source)}</p>
             <p>${esc(i.decision)}</p>
@@ -280,11 +286,20 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
             <span class="signal">${esc(label(tag))}<small>${esc(d?.lang?.toUpperCase())} · ${f.document} ${icon("arrow")}</small></span>
             <strong>${esc(f.documentaire)}</strong></button>`;
     }
+    function decisionCell(key){
+        const entry=decisions?.[key];
+        if(!entry)return preview?.champs.includes(key)?'<span class="ai-pending">Non analysé</span>':absent;
+        const value=entry.action==="verifier"?"":display(entry.valeur);
+        const title=key==="proposal"&&entry.action==="ajouter"?"Ajouter un candidat":actions[entry.action];
+        return `<button class="ai-decision ${esc(entry.action)}" data-decision="${esc(key)}" aria-haspopup="dialog">
+            <span>${esc(title)} ${icon("arrow")}</span>${value?`<strong>${esc(value)}</strong>`:""}
+            ${review[key]?'<small>Réserve à lire</small>':""}</button>`;
+    }
     function render(){
         const left=matrix.scrollLeft;
         const objects=osm?.items||[];
-        const num=1+groups.length+Math.max(1,objects.length);
-        const filtered=rows.filter(row=>!onlyChanges||row.facts.some(n=>facts[n].tag!=="confirm"||classification(facts[n])==="indirect")||
+        const num=2+groups.length+Math.max(1,objects.length);
+        const filtered=rows.filter(row=>!onlyChanges||preview?.champs.includes(row.key)||row.facts.some(n=>facts[n].tag!=="confirm"||classification(facts[n])==="indirect")||
             objects.some(o=>osmDelta(o,row,p)));
         const docHeaders=groups.map((s,idx)=>`<th scope="col" class="web"><button data-doc="${idx}">
             ${icon("docs")}<span>${esc(s.domain)}
@@ -307,12 +322,13 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
             }).join("");
             const oCells=objects.map((o,idx)=>`<td class="osm-cell${osmDelta(o,row,p)?" changed":""}">${osmValue(o,row,p,link)}${osmDelta(o,row,p)?`<button data-osm="${idx}">Voir l’écart →</button>`:""}</td>`).join("")||`<td>${absent}</td>`;
             return heading+`<tr data-field="${esc(row.key)}"><th scope="row"><div class="field-name">${icon(row.picto)} ${esc(row.label)}</div>
-                <div class="field-value">${row.key==="proposal"?esc(types[item.serviceType]):currentValue(p,row.key,meta.detail_version,link)}</div></th>${sourceCells}${oCells}</tr>`;
+                <div class="field-value">${row.key==="proposal"?esc(p?.name||types[item.serviceType]||i.nom):currentValue(p,row.key,meta.detail_version,link)}</div></th>${sourceCells}${oCells}<td class="ai-cell">${decisionCell(row.key)}</td></tr>`;
         }).join("");
         const heading=p?"Fiche VSF":item.action==="new"?"Fiche proposée":"Sans fiche VSF";
         const subtitle=p?"Copie Docker · "+date(meta.date):item.action==="new"?"Création à vérifier":"Rattachement à vérifier";
         matrix.innerHTML=`<table style="--cols:${num}" aria-label="Fiche et sources">
-            <thead><tr><th scope="col" class="baseline"><div>${icon("vsf")}<span>${heading}<small>${subtitle}</small></span></div></th>${docHeaders}${osmHeaders}</tr></thead>
+            <thead><tr><th scope="col" class="baseline"><div>${icon("vsf")}<span>${heading}<small>${subtitle}</small></span></div></th>${docHeaders}${osmHeaders}
+            <th scope="col" class="ai-heading"><button data-ai-preview>${icon("info")}<span>Décision IA<small>${esc(aiStatus)}</small></span></button></th></tr></thead>
             <tbody>${body||`<tr><td colspan="${num}" class="empty">Aucun champ à examiner. Choisissez « Tous les champs » pour voir la fiche complète.</td></tr>`}</tbody></table>
             <div class="footnote"><p>— Aucune valeur relevée dans cette source. Les éléments du site ne s’appliquent pas nécessairement à chacun de ses services.</p>
             ${osm?.nearby?.length&&!objects.length?`<p>Voisins OSM à vérifier · ${osm.nearby.map(o=>link("https://www.openstreetmap.org/"+o.key.replace(":","/"),o.name||o.key)+" · "+o.distance+" m").join(" / ")}</p>`:""}
@@ -381,6 +397,17 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
     };
     matrix.onclick=e=>{
         const b=e.target.closest("button");if(!b)return;
+        if(b.hasAttribute("data-ai-preview"))info("ia");
+        if(b.dataset.decision){
+            const key=b.dataset.decision,entry=decisions[key],row=rows.find(r=>r.key===key);
+            const refs=[...new Set(entry.preuve.match(/\bD\d+\b/g)||[])].filter(ref=>g.docs.some(d=>"D"+d.id===ref));
+            dialog("Décision IA · "+row.label,`<h3>${esc(actions[entry.action])}</h3>
+                ${entry.valeur?`<p>${esc(entry.valeur)}</p>`:""}
+                <p>${esc(entry.motif)}</p>${review[key]?`<div class="ai-caution"><b>Réserve de relecture</b><p>${esc(review[key])}</p></div>`:""}
+                <h3>Preuve citée</h3><p>${esc(entry.preuve)}</p>
+                <div class="sources">${refs.map(ref=>`<button data-page="${ref.slice(1)}">Lire ${ref}</button>`).join("")}</div>
+                <p class="muted">GPT-6 Luna · V4 · ${p?"Simulation":"Fiche candidate"} · Aucune modification appliquée</p>`);
+        }
         if(b.dataset.fact!=null){
             const f=facts[+b.dataset.fact];
             dialog("Preuve · document "+f.document,proof(f,true,selection));
@@ -389,6 +416,16 @@ export function mountSheet({g,item,meta,labels,types,pointTitle,price,link,proof
         if(b.dataset.osm!=null)osmInfo(osm.items[+b.dataset.osm]);
     };
     render();
+    loading.then(data=>{
+        preview=data.apercu;
+        const match=data.historique.find(v=>v.version==="V4"&&v.requete.input===preview.requete?.input&&
+            v.requete.instructions===preview.requete.instructions);
+        decisions=match?.decisions;
+        review=match?.relecture||{};
+        aiStatus=decisions?"Luna V4 · "+Object.keys(decisions).length+" décision"+(Object.keys(decisions).length>1?"s":""):
+            preview.champs.length?"V4 · Non analysé":"V4 · Aucun écart retenu";
+        rows=rowsFor(service,facts,p||{type:item.serviceType},draft,preview);
+    },()=>{aiStatus="Aperçu indisponible";}).then(()=>{if(matrix.isConnected)render();});
     const query=new URLSearchParams({kind:item.kind,target:p?.id||0});
     fetch("/api/osm/bretagne/dossier/"+i.groupe+"?"+query,{cache:"no-store"})
         .then(r=>{if(!r.ok)throw Error();return r.json();})
