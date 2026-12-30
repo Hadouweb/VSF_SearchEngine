@@ -94,4 +94,4 @@ def exploration(coverage):
         sizes={p.get("sha256"):p.get("packed",0) for p in subset}
         r["impact"]=dict(apports.counts(coverage["records"],r["host"]),pages=len(subset),storage=sum(sizes.values()))
     directory["impact"]=apports.counts(coverage["records"])
-    return dict(directory,communes=coverage["communes"],zone=coverage["zone"],snapshot=coverage["date"])
+    return dict(directory,stats=coverage.get("stats"),communes=coverage["communes"],zone=coverage["zone"],snapshot=coverage["date"])

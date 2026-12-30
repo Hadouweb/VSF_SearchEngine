@@ -168,9 +168,21 @@ def dossier(p, parent, groups, osm, catalog, web, today, explorations, assigned=
                               valeurs=[dict(valeur=v["valeur"],score=v["score"],
                                             refs=sorted({x["source"]["ref"] for x in v["preuves"]}))
                                        for v in d["valeurs"]])
+    contributions=list(apports.results(target["decisions"],p["partial"]))
+    # Comparer la même fiche et les mêmes sources sans les pages du pilote.
+    if any(item["status"]=="new" for item in contributions):
+        before=tarifs.analyse_group(group,{k:osm},today,practical=True,identity=True)
+        baseline=next(t["decisions"] for t in before["cibles"] if (t["nature"],t["id"])==k)
+        for item in contributions:
+            if item["status"]!="new":
+                continue
+            field=item["field"]
+            old=baseline[field]
+            if old["action"]=="ajouter" and tarifs.value_key(field,old["proposition"])==tarifs.value_key(field,item["value"]):
+                item.update(previous=True,label="Ajout déjà proposé hors Exploration")
     return dict(kind=p["kind"], id=p["id"], type=p["type"], name=p.get("name"), slug=p["slug"],
                 lat=p["lat"], lon=p["lon"], owner=p.get("owner"), partial=p["partial"],
-                contributions=list(apports.results(target["decisions"],p["partial"])),
+                contributions=contributions,
                 groups=[g["info"]["groupe"] for g in groups], decisions=choices,
                 score=result["score"], niveau=result["niveau"], motif=result["motif"],
                 alerte=result["alerte"], detail=result["detail"], penalite=result["penalite"],
@@ -194,6 +206,7 @@ def build(review):
         records.append(dossier(p,parent,refs[k],osm[k],catalog,web or {},today,explorations,assigned[k]))
     for row in records:
         known.update(v for link in row["sources"]+row["pistes"] if (v:=pilot_urls.identity(link["url"])))
+    analysed=bool(directory["pages"]) and all("facts" in page for page in directory["pages"])
     for page in directory["pages"]:
         page.pop("facts",None)
     directory.pop("exploration",None)  # Annuaire détaillé réservé à la rubrique Exploration.
@@ -206,6 +219,8 @@ def build(review):
     directory["pages"] = [p for p in directory["pages"] if pilot_urls.identity(p["url"]) not in known]
     zone = "territoire" in (review.get("nouveautes_dt") or {})
     stats = communal_status.summary(records,zone,review["meta"]["date"])
+    if analysed and web is not None and catalog[0]:
+        stats["exploration"]=communal_status.breakdown(records)
     return dict(stats=stats, internet=dict(**directory,known=sorted(known)),
                 date=review["meta"]["date"], osm=review["meta"].get("date_osm"), dt=catalog[0],
                 zone=zone, web=web is not None,

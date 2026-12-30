@@ -16,7 +16,32 @@ const gauge=(title,value,max,format=fmt)=>`<div class="ex-gauge"><div class="ex-
 function impact(a){
     if(!a)return "";
     return `<div class="ex-impact"><b>${count(a.files,"dossier")} · ${count(a.spots,"spot")} et ${count(a.services,"service")}</b>
-        <p>${count(a.new,"enrichissement")} · ${count(a.confirmed,"confirmation")} · ${count(a.conflict,"contradiction")} · ${count(a.correction,"correction")} · ${fmt(a.review)} à vérifier</p></div>`;
+        <p>${fmt(a.new)+(a.new>1?" ajouts proposés":" ajout proposé")} · ${count(a.confirmed,"confirmation")} · ${count(a.conflict,"contradiction")} · ${count(a.correction,"correction")} · ${fmt(a.review)} à vérifier</p></div>`;
+}
+
+function breakdown(stats,communes,esc){
+    if(!stats?.exploration)return '<p class="ex-alert">Bilan par commune indisponible. Sources incomplètes.</p>';
+    const kinds=["spot","service"];
+    const metrics=[["new","Enrichis"],["confirmed","Avec confirmation"],["conflict","Avec contradiction"],["review","À vérifier"]];
+    const lines=["Discovery · "+date(stats.date)+(stats.zone?"":" · Relevé partiel")];
+    const tables=Object.entries(stats.exploration).map(([slug,byKind])=>{
+        const city=communes[slug];
+        for(const kind of kinds){
+            const n=byKind[kind],d=n.dossiers;
+            lines.push(city+" · "+(kind==="spot"?"Spots":"Services")+" · "+stats.communes[slug][kind]+" dossiers, "+
+                d.new+" enrichis, "+d.confirmed+" avec confirmation, "+d.conflict+" avec contradiction, "+d.review+" à vérifier. "+
+                "Champs confirmés "+n.confirmed+", contradictions "+n.conflict+".");
+        }
+        return `<table class="ex-breakdown"><thead><tr><th scope="col">${esc(city)}</th><th scope="col">Spots</th><th scope="col">Services</th></tr></thead>
+            <tbody><tr><th scope="row">Dossiers recensés</th>${kinds.map(k=>`<td>${stats.communes[slug][k]}</td>`).join("")}</tr>
+            ${metrics.map(([key,label])=>`<tr><th scope="row">${label}</th>${kinds.map(k=>`<td>${byKind[k].dossiers[key]}</td>`).join("")}</tr>`).join("")}
+            </tbody></table>`;
+    }).join("");
+    return `<div class="ex-line"><h2>Dossiers par commune</h2><button id="ex-copy-stats">Copier le bilan</button></div>
+        <p>Lecture VSF du ${date(stats.date)} · Paris${stats.zone?"":" · relevé partiel"}</p>
+        <p>Un dossier est enrichi si Exploration apporte au moins une nouvelle proposition d’ajout. Chaque ligne compte les dossiers distincts. Un dossier peut figurer sur plusieurs lignes.</p>
+        ${tables}<p id="ex-stats-note" role="status"></p><pre hidden id="ex-stats-text">${esc(lines.join("\n"))}</pre>
+        <small>Les propositions restent dans Discovery. Les données VSF sont en lecture seule.</small>`;
 }
 
 function assessment(q,esc){
@@ -111,7 +136,7 @@ export async function mount({esc,link}){
     main.innerHTML='<a href="?">‹ Découvertes</a><p role="status">Lecture du bilan…</p>';
     const r=await fetch("/api/vsf/revue?section=exploration",{cache:"no-store"});
     if(!r.ok)throw Error();
-    const {exploration:x,impact:overall,pages,date:stamp,communes,snapshot,zone}=await r.json();
+    const {exploration:x,impact:overall,stats,pages,date:stamp,communes,snapshot,zone}=await r.json();
     if(!x)throw Error();
     const limits=x.limits,sites=Object.entries(x.sites),total=key=>sites.reduce((sum,[,s])=>sum+s[key],0);
     const current=pages.filter(p=>p.checked===stamp);
@@ -141,6 +166,7 @@ export async function mount({esc,link}){
         <div class="ex-grid"><div>
         <section><h2>Par commune</h2><div id="ex-towns"></div>
         <p>Les rapprochements par nom ou distance sont à vérifier. Ils ne modifient ni les scores ni les fiches VSF.</p></section>
+        <section id="dossiers">${breakdown(stats,communes,esc)}</section>
         <section id="apports"><h2>Apports aux dossiers</h2>
         ${impact(overall)}
         <p>${pages.filter(p=>p.observations).length} pages avec des informations extraites sur ${pages.length}. Un champ est compté une seule fois par dossier. Les fiches VSF restent en lecture seule.</p>
@@ -170,6 +196,17 @@ export async function mount({esc,link}){
             <p>${count(spots(current.filter(p=>host(p)===domain)),"spot")} avec piste · profondeur ${s.depth}/${limits.depth}</p></details>`).join("")}
         <p>${total("ignored")} URL écartées · ${total("duplicates")} doublons évités · ${count(x.changed,"fichier")} dont le contenu brut a changé</p></section>
         </div><section id="ex-pages"></section></div>`;
+    if(el("ex-copy-stats"))el("ex-copy-stats").onclick=async()=>{
+        const report=el("ex-stats-text");
+        try{
+            await navigator.clipboard.writeText(report.textContent);
+            el("ex-stats-note").textContent="Bilan copié.";
+        }catch{
+            report.hidden=false;
+            el("ex-stats-note").textContent="Sélectionnez le bilan ci-dessous pour le copier.";
+        }
+    };
+    if(location.hash==="#dossiers")requestAnimationFrame(()=>el("dossiers").scrollIntoView());
     el("ex-refresh").onclick=()=>location.reload();
     el("ex-request").onsubmit=async event=>{
         event.preventDefault();

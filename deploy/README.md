@@ -20,6 +20,16 @@ Les fichiers produits restent dans `data/deployment`. L’installation et les ac
 
 ## Statistiques communales de Discovery
 
-Dans le conteneur applicatif Discovery déjà en service, la commande fixe `python -m matching.communal_status` lit `/cache/review.json` et les sources locales en lecture seule. Elle vérifie la provenance et le mode de lecture, puis affiche la date et les totaux de spots et services par commune. Elle ne reçoit aucun argument ni commande du client. Si le corpus est disponible, la commande ajoute les totaux d’Exploration sans identifiants. L’API privée sert les agrégats de Couverture sur `/api/vsf/revue?section=status`.
+Dans le conteneur applicatif Discovery déjà en service, la commande fixe `python -m matching.communal_status` lit `/cache/review.json` et les sources locales en lecture seule. Elle vérifie la provenance et le mode de lecture, puis affiche la date et les totaux de spots et services par commune. Elle ne reçoit aucun argument ni commande du client. Si le corpus est disponible, la commande ajoute les totaux d’Exploration sans identifiants. L’API privée sert les mêmes agrégats de Couverture et d’Exploration sur `/api/vsf/revue?section=status`.
 
 Le gestionnaire SSH restreint, installé séparément dans l’infrastructure privée, doit appeler ce module **dans le conteneur engine**, après ses contrôles habituels de l’opération `status`, pour inclure ces lignes dans sa sortie. Conserver l’identité non privilégiée du conteneur et les montages en lecture seule. La livraison applicative ne change pas la commande SSH forcée. Vérifier la sortie par une demande `status` après installation du raccordement.
+
+La branche SSH `status` doit conserver la révision et le contrôle de lecture seule. Ajouter au moyen du lanceur Compose du projet, sous le compte Discovery, l'appel fixe suivant à cette seule branche.
+
+```sh
+docker compose exec -T engine python -m matching.communal_status
+```
+
+Aucun paramètre utilisateur ne complète cette commande. Contrôler que la sortie comporte six lignes « Exploration » et six lignes « Champs » sur un relevé complet. Si une source est indisponible, signaler le bilan incomplet. Vérifier la concordance avec `/vsf/revue?section=exploration#dossiers` à date de lecture égale.
+
+Chaque dossier est identifié par sa nature et son identifiant. Le compteur « enrichis » exige une proposition d’ajout absente du calcul de référence sur la même lecture sans les pages du pilote. Un ajout déjà proposé, une confirmation ou un champ à arbitrer ne suffit pas. Les dossiers avec confirmation ou contradiction se comptent séparément et peuvent se recouper. Les lignes « Champs » dédupliquent les URL portant la même information. Aucun identifiant n’est transmis au journal.

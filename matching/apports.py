@@ -120,20 +120,27 @@ def results(decisions,partial):
                            reason=proof["reserve"] or d["motif"])
 
 
-def counts(records,host=None):
+def counts(records,host=None,*,detail=False):
     targets=set()
-    fields=defaultdict(set)
+    fields=defaultdict(list)
     for row in records:
         target=(row["kind"],row["id"])
         for f in row.get("contributions",[]):
             if host and urlsplit(f["url"]).hostname!=host:
                 continue
             targets.add(target)
-            fields[target,f["field"]].add(f["status"])
+            fields[target,f["field"]].append(f)
     # Plusieurs URL identiques ne multiplient pas le nombre de champs.
     totals=dict.fromkeys(OUTCOMES,0)
-    for values in fields.values():
+    dossiers=defaultdict(set)
+    for (target,field),proofs in fields.items():
+        values={f["status"] for f in proofs}
         key=next(k for k in ("conflict","review","correction","new","confirmed") if k in values)
         totals[key]+=1
+        if key=="new" and all(f.get("previous",False) for f in proofs):
+            key="previous"
+        dossiers[key].add(target)
+    if detail:
+        totals["dossiers"]={k:len(dossiers[k]) for k in (*OUTCOMES,"previous")}
     return dict(totals,files=len(targets),spots=sum(k=="spot" for k,_ in targets),
                 services=sum(k=="service" for k,_ in targets))

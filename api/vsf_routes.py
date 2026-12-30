@@ -63,7 +63,10 @@ def _coverage(path, stamp):
     # Construire une seule fois par lecture VSF, sans charger la revue sur mobile.
     from matching.couverture import build
     with path.open(encoding="utf-8") as stream:
-        return build(json.load(stream))
+        review=json.load(stream)
+    from matching.communal_status import validate
+    validate(review)
+    return build(review)
 
 
 @router.get("/api/vsf/revue")
@@ -73,14 +76,12 @@ def local_review(section: str = ""):
             path = Path("/cache/review.json")
             if not path.is_file():
                 raise HTTPException(503, "Première lecture de production en attente")
-            if section == "status":
-                from matching.communal_status import current
-                with path.open(encoding="utf-8") as file:
-                    return JSONResponse(current(json.load(file)), headers={"Cache-Control": "no-store"})
-            if section in ("couverture","exploration"):
+            if section in ("couverture","exploration","status"):
                 with _coverage_lock:
                     result = _coverage(path, path.stat().st_mtime_ns)
-                if section == "exploration":
+                if section == "status":
+                    result = result["stats"]
+                elif section == "exploration":
                     from matching.pilot_urls import exploration
                     result = exploration(result)
                 return JSONResponse(result, headers={"Cache-Control": "no-store"})

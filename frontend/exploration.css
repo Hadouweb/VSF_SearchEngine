@@ -50,3 +50,11 @@
 .ex-score,.ex-target,.ex-impact{overflow-wrap:anywhere}
 #ex-index label{display:flex;align-items:center;gap:7px;margin:10px 0}
 #ex-index input[type=checkbox]{width:18px;height:18px;accent-color:#12654f}
+.ex-breakdown{width:100%;margin:12px 0 16px;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+.ex-breakdown th,.ex-breakdown td{text-align:right;padding:7px 4px;border-bottom:1px solid var(--edge)}
+.ex-breakdown th:first-child{text-align:left}
+.ex-breakdown tbody th{font-weight:400}
+.ex-breakdown thead,.ex-breakdown tbody tr:nth-child(2){color:#075b46;background:#edf7f3}
+.ex-breakdown tbody tr:nth-child(2)>*{font-weight:700}
+#ex-stats-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+#dossiers{scroll-margin:80px}
