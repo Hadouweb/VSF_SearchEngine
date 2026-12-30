@@ -35,7 +35,17 @@ def lines(data):
 
 def main():
     with Path("/cache/review.json").open(encoding="utf-8") as file:
-        print(*lines(current(json.load(file))),sep="\n")
+        review=json.load(file)
+    print(*lines(current(review)),sep="\n")
+    from matching import couverture,apports
+    # Le contrôle SSH n'exporte que les compteurs. Même calcul que la rubrique.
+    if couverture.DOCUMENTS.is_file():
+        records=couverture.build(review)["records"]
+        for slug,(label,_,_) in COMMUNES.items():
+            n=apports.counts([r for r in records if r["slug"]==slug])
+            print(f"Exploration {label} · spots={n['spots']} services={n['services']} "
+                  f"ajouts={n['new']} confirmations={n['confirmed']} contradictions={n['conflict']} "
+                  f"corrections={n['correction']} à vérifier={n['review']}")
 
 
 if __name__=="__main__":

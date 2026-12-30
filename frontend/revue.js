@@ -450,13 +450,17 @@ async function readProof(id){
 const section=new URLSearchParams(location.search).get("section");
 if(section==="exploration"){
     const css=document.createElement("link");
-    css.rel="stylesheet";css.href="/static/exploration.css?v=3";document.head.append(css);
-    import("./exploration.js?v=3").then(m=>m.mount({esc,link}))
+    css.rel="stylesheet";css.href="/static/exploration.css?v=4";document.head.append(css);
+    import("./exploration.js?v=4").then(m=>m.mount({esc,link}))
         .catch(()=>{$("summary").textContent="Exploration indisponible";
             document.querySelector("main").innerHTML='<a href="?">‹ Découvertes</a><p role="alert">Bilan indisponible. Actualisez la page.</p>';});
 }else if(section==="couverture"){
     const css=document.createElement("link");
     css.rel="stylesheet";css.href="/static/couverture.css?v=2";document.head.append(css);
-    import("./couverture.js?v=3").then(m=>m.mount({esc,fold,link,readProof,pointTitle}))
+    import("./couverture.js?v=4").then(m=>m.mount({esc,fold,link,readProof,pointTitle}))
         .catch(()=>{$("summary").textContent="Couverture indisponible. Actualisez la page.";});
-}else readReview().then(start).catch(e=>{$("summary").textContent="Revue indisponible · "+e.message;});
+}else{
+    const css=document.createElement("link");
+    css.rel="stylesheet";css.href="/static/maptiler.css";document.head.append(css);
+    readReview().then(start).catch(e=>{$("summary").textContent="Revue indisponible · "+e.message;});
+}

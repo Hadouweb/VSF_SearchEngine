@@ -8,7 +8,18 @@
       "kind": "html",
       "depth": 1,
       "sha256": "7dc164709852f2cd3ff2905bed47e8bfadf5318185b227d590a9e0509e0939e9",
-      "checked": "2026-12-30T15:56:42+00:00"
+      "checked": "2026-12-30T15:56:42+00:00",
+      "packed": 20352,
+      "place": "Roudou-Hellou",
+      "facts": [
+        {
+          "field": "charge",
+          "value": "15€ / 24 h",
+          "excerpt": " et électricité), la grille tarifaire applicable aux usagers en 2027 est la suivante : 24 heures = 15€",
+          "year": "2027",
+          "issue": "Grille municipale par durée à vérifier"
+        }
+      ]
     },
     {
       "url": "https://www.lanloup.bzh/category/vie-economique/les-commercants/",
@@ -17,7 +28,9 @@
       "kind": "html",
       "depth": 1,
       "sha256": "638e417187e49e743b5cbdd872a8177bd9d74ef637236d53a3077e2b7f7bd412",
-      "checked": "2026-12-30T15:56:42+00:00"
+      "checked": "2026-12-30T15:56:42+00:00",
+      "packed": 8031,
+      "facts": []
     },
     {
       "url": "https://www.ville-paimpol.fr/listes/paimpol-pratique/",
@@ -26,7 +39,9 @@
       "kind": "html",
       "depth": 1,
       "sha256": "438e4e6211c9adfe5fc75bdce872d2c002ee406ebfeeace5f69e4439260d8525",
-      "checked": "2026-12-30T15:56:42+00:00"
+      "checked": "2026-12-30T15:56:42+00:00",
+      "packed": 33145,
+      "facts": []
     },
     {
       "url": "https://www.ville-paimpol.fr/comment-venir/",
@@ -35,7 +50,9 @@
       "kind": "html",
       "depth": 1,
       "sha256": "5696dcedba563a611314f0f8090f185a0d304d2392b808cfbc2c23a61da46d03",
-      "checked": "2026-12-30T15:56:42+00:00"
+      "checked": "2026-12-30T15:56:42+00:00",
+      "packed": 30146,
+      "facts": []
     },
     {
       "url": "https://www.ville-paimpol.fr/aires-de-jeux-et-pique-nique/",
@@ -44,7 +61,9 @@
       "kind": "html",
       "depth": 1,
       "sha256": "8b6bcdaf7fbb6ef7e7df18f2adfff3c6ac5aeccf27225c66f1909565830be5d1",
-      "checked": "2026-12-30T15:56:42+00:00"
+      "checked": "2026-12-30T15:56:42+00:00",
+      "packed": 31166,
+      "facts": []
     },
     {
       "url": "https://www.ville-paimpol.fr/camping/",
@@ -53,7 +72,9 @@
       "kind": "html",
       "depth": 1,
       "sha256": "6b8c92f3e3c1ca6cceebf1b4113b2567206a758d1f0b9a6d7e0f17037aec63af",
-      "checked": "2026-12-30T15:56:42+00:00"
+      "checked": "2026-12-30T15:56:42+00:00",
+      "packed": 32336,
+      "facts": []
     },
     {
       "url": "https://www.ville-paimpol.fr/foire-aux-questions-mobilite-stationnement/",
@@ -62,7 +83,9 @@
       "kind": "html",
       "depth": 2,
       "sha256": "3b247e0dbb2a17b87ca26346dca73f7c6636749d475d0fdaf1e2b4b261e5a44b",
-      "checked": "2026-12-30T15:56:42+00:00"
+      "checked": "2026-12-30T15:56:42+00:00",
+      "packed": 31528,
+      "facts": []
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/hotellerie-de-plein-air/camping-le-neptune-lanloup_TFOHPABRE0220B146CR/",
@@ -73,7 +96,20 @@
       "kind": "html",
       "depth": 1,
       "sha256": "fc611589475fc1b6b406ed3e59bf1ccbcf76a5173d8907f07cafcdb2e4935662",
-      "checked": "2026-12-30T15:56:42+00:00"
+      "checked": "2026-12-30T15:56:42+00:00",
+      "packed": 22627,
+      "facts": [
+        {
+          "field": "name",
+          "value": "Camping Le Neptune",
+          "excerpt": "Camping Le Neptune"
+        },
+        {
+          "field": "gps",
+          "value": "48.714649, -2.966071",
+          "excerpt": "48.714649, -2.966071"
+        }
+      ]
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/hotellerie-de-plein-air/la-ferme-de-kerloury-camping-chez-l-habitant-paimpol_TFOHPABRE022V53MV0E/",
@@ -84,7 +120,20 @@
       "kind": "html",
       "depth": 1,
       "sha256": "2f87055bd7c61e1919b2a2c74c0aa30d25533c26b74456ad531a7470fe20f0bc",
-      "checked": "2026-12-30T15:56:42+00:00"
+      "checked": "2026-12-30T15:56:42+00:00",
+      "packed": 21277,
+      "facts": [
+        {
+          "field": "name",
+          "value": "La Ferme de Kerloury : Camping chez l’habitant",
+          "excerpt": "La Ferme de Kerloury : Camping chez l’habitant"
+        },
+        {
+          "field": "gps",
+          "value": "48.791500, -3.084590",
+          "excerpt": "48.791500, -3.084590"
+        }
+      ]
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/equipements-de-loisirs/plage-de-la-tossen-paimpol_TFOLOIBRE022V50D5EY/",
@@ -95,7 +144,20 @@
       "kind": "html",
       "depth": 1,
       "sha256": "c522dfbbbe143c2086df661be818c636fffa4f1a99b38a176788b65015d09311",
-      "checked": "2026-12-30T15:56:42+00:00"
+      "checked": "2026-12-30T15:56:42+00:00",
+      "packed": 19848,
+      "facts": [
+        {
+          "field": "name",
+          "value": "Plage de la Tossen",
+          "excerpt": "Plage de la Tossen"
+        },
+        {
+          "field": "gps",
+          "value": "48.782993, -3.036190",
+          "excerpt": "48.782993, -3.036190"
+        }
+      ]
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/patrimoine-naturel/pointe-de-guilben-paimpol_TFOPNABRE0220HA62ZA/",
@@ -106,7 +168,20 @@
       "kind": "html",
       "depth": 1,
       "sha256": "a0dab7abac776d467c3b8445348a942135ec98ae97ee5cd05cff8bcf1b06a26d",
-      "checked": "2026-12-30T15:56:42+00:00"
+      "checked": "2026-12-30T15:56:42+00:00",
+      "packed": 19661,
+      "facts": [
+        {
+          "field": "name",
+          "value": "Pointe de Guilben",
+          "excerpt": "Pointe de Guilben"
+        },
+        {
+          "field": "gps",
+          "value": "48.780773, -3.016345",
+          "excerpt": "48.780773, -3.016345"
+        }
+      ]
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/equipements-de-loisirs/port-de-paimpol-paimpol_TFOLOIBRE0220L00050/",
@@ -117,7 +192,20 @@
       "kind": "html",
       "depth": 1,
       "sha256": "567687ef62ea9db37a31c360d28de5c87ebdaf7512ad3349d555b42ffb9d08a8",
-      "checked": "2026-12-30T15:56:42+00:00"
+      "checked": "2026-12-30T15:56:42+00:00",
+      "packed": 21778,
+      "facts": [
+        {
+          "field": "name",
+          "value": "Port de Paimpol",
+          "excerpt": "Port de Paimpol"
+        },
+        {
+          "field": "gps",
+          "value": "48.779781, -3.048828",
+          "excerpt": "48.779781, -3.048828"
+        }
+      ]
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/equipements-de-loisirs/cale-de-kerpalud-paimpol_TFOLOIBRE022V5188P1/",
@@ -128,7 +216,20 @@
       "kind": "html",
       "depth": 1,
       "sha256": "b00cfebdf0f5e6fb5e7ddfe4b63faf404a66619c65e9351e9fbf03f13c3ef56d",
-      "checked": "2026-12-30T15:56:42+00:00"
+      "checked": "2026-12-30T15:56:42+00:00",
+      "packed": 21322,
+      "facts": [
+        {
+          "field": "name",
+          "value": "Cale de Kerpalud",
+          "excerpt": "Cale de Kerpalud"
+        },
+        {
+          "field": "gps",
+          "value": "48.785496, -3.044195",
+          "excerpt": "48.785496, -3.044195"
+        }
+      ]
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/aires/aire-de-stationnement-de-lanloup-parking-du-bourg-lanloup_TFOB0018BRE0220004W/",
@@ -139,7 +240,25 @@
       "kind": "html",
       "depth": 1,
       "sha256": "fc077ed728540766005bac84bc68a5c1593fdfed4e48d97449ac20de87738c5c",
-      "checked": "2026-12-30T15:56:42+00:00"
+      "checked": "2026-12-30T15:56:42+00:00",
+      "packed": 19251,
+      "facts": [
+        {
+          "field": "name",
+          "value": "Aire de stationnement de Lanloup – Parking du Bourg",
+          "excerpt": "Aire de stationnement de Lanloup – Parking du Bourg"
+        },
+        {
+          "field": "gps",
+          "value": "48.713779, -2.964050",
+          "excerpt": "48.713779, -2.964050"
+        },
+        {
+          "field": "seasonal",
+          "value": "Toute l’année",
+          "excerpt": "places réservées aux camping-cars toute l’année"
+        }
+      ]
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/aires/camping-le-neptune-lanloup_TFOB0018BRE02200029/",
@@ -150,7 +269,26 @@
       "kind": "html",
       "depth": 1,
       "sha256": "908fe96cc6d093ac5f8332005d797bd2f65452357c7f4e2851f460a59c20106c",
-      "checked": "2026-12-30T15:56:42+00:00"
+      "checked": "2026-12-30T15:56:42+00:00",
+      "packed": 19763,
+      "facts": [
+        {
+          "field": "name",
+          "value": "Camping Le Neptune",
+          "excerpt": "Camping Le Neptune"
+        },
+        {
+          "field": "gps",
+          "value": "48.713627, -2.966899",
+          "excerpt": "48.713627, -2.966899"
+        },
+        {
+          "field": "seasonal",
+          "value": "Ouvert d’avril à septembre",
+          "excerpt": "Ouvert d’avril à septembre",
+          "issue": "Période sans millésime"
+        }
+      ]
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/aires/aire-de-stationnement-pierre-loti-paimpol_TFOB0018BRE0220000G/",
@@ -161,7 +299,31 @@
       "kind": "html",
       "depth": 1,
       "sha256": "7352858a91b0d12456109a3c5253f67370fa21e933f080ab7f05e9347f4f6f30",
-      "checked": "2026-12-30T15:56:42+00:00"
+      "checked": "2026-12-30T15:56:42+00:00",
+      "packed": 19461,
+      "facts": [
+        {
+          "field": "name",
+          "value": "Aire de stationnement Pierre Loti",
+          "excerpt": "Aire de stationnement Pierre Loti"
+        },
+        {
+          "field": "gps",
+          "value": "48.784328, -3.046314",
+          "excerpt": "48.784328, -3.046314"
+        },
+        {
+          "field": "pricing",
+          "value": "paid",
+          "excerpt": "stationnement payant de 19h à 9h du 15 juin au 30 septembre, gratuit hors saison",
+          "issue": "Tarification partielle ou saisonnière"
+        },
+        {
+          "field": "seasonal",
+          "value": "Toute l’année",
+          "excerpt": "Aire ouverte toute l’année"
+        }
+      ]
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/aires/aire-d-accueil-et-de-service-de-l-etang-plehedel_TFOB0018BRE0220004S/",
@@ -172,7 +334,20 @@
       "kind": "html",
       "depth": 1,
       "sha256": "94506e9499e44d809f98033663d178c4d80462c76a3ddd198a966ffc9831d2bc",
-      "checked": "2026-12-30T15:56:42+00:00"
+      "checked": "2026-12-30T15:56:42+00:00",
+      "packed": 19772,
+      "facts": [
+        {
+          "field": "name",
+          "value": "Aire d’accueil et de service de l’étang",
+          "excerpt": "Aire d’accueil et de service de l’étang"
+        },
+        {
+          "field": "gps",
+          "value": "48.691784, -3.007119",
+          "excerpt": "48.691784, -3.007119"
+        }
+      ]
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/aire-de-services-et-de-stationnement-chateaubriand-paimpol-fr-6594395/",
@@ -184,7 +359,49 @@
       "depth": 2,
       "sha256": "12bb3ad1290710051c60e244174d12523deacee9148fd4f18720075d7175c23d",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 38684,
+      "facts": [
+        {
+          "field": "name",
+          "value": "Aire de services et de stationnement Chateaubriand",
+          "excerpt": "Aire de services et de stationnement Chateaubriand"
+        },
+        {
+          "field": "gps",
+          "value": "48.776177, -3.046765",
+          "excerpt": "48.776177, -3.046765"
+        },
+        {
+          "field": "hours",
+          "value": "24 h/24",
+          "excerpt": "Ouverture 24/24"
+        },
+        {
+          "field": "category",
+          "value": "Eau",
+          "excerpt": "Borne eau",
+          "service": "water"
+        },
+        {
+          "field": "category",
+          "value": "Électricité",
+          "excerpt": "Borne électricité",
+          "service": "electricity"
+        },
+        {
+          "field": "category",
+          "value": "Vidange",
+          "excerpt": "Vidange des eaux usées",
+          "service": "dump"
+        },
+        {
+          "field": "category",
+          "value": "Poubelle",
+          "excerpt": "Poubelle/container",
+          "service": "trash"
+        }
+      ]
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/pointe-de-guilben-paimpol-fr-6594671/",
@@ -196,7 +413,20 @@
       "depth": 2,
       "sha256": "d85ed2883eb7505811d8f55e4bcd18ee31e3db0ceddec09e512731cc4452df09",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 39325,
+      "facts": [
+        {
+          "field": "name",
+          "value": "Pointe de Guilben",
+          "excerpt": "Pointe de Guilben"
+        },
+        {
+          "field": "gps",
+          "value": "48.780773, -3.016345",
+          "excerpt": "48.780773, -3.016345"
+        }
+      ]
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/camping-le-neptune-lanloup-fr-6594860/",
@@ -208,7 +438,32 @@
       "depth": 2,
       "sha256": "1793f786621cf6fc2c6394b3059f3d7c5857b21ceb3eb9dcdcf42b2e5e79a7c0",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 68794,
+      "facts": [
+        {
+          "field": "name",
+          "value": "Camping Le Neptune",
+          "excerpt": "Camping Le Neptune"
+        },
+        {
+          "field": "gps",
+          "value": "48.714648, -2.966071",
+          "excerpt": "48.714648, -2.966071"
+        },
+        {
+          "field": "website",
+          "value": "https://www.leneptune.com/fr/",
+          "excerpt": "https://www.leneptune.com/fr/",
+          "issue": "Site du prestataire à vérifier"
+        },
+        {
+          "field": "category",
+          "value": "Électricité",
+          "excerpt": "Branchements électriques",
+          "service": "electricity"
+        }
+      ]
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/aire-de-stationnement-estivale-gabriel-le-bras-paimpol-fr-6595232/",
@@ -220,7 +475,26 @@
       "depth": 2,
       "sha256": "5aebbaab30a0fd4352a7fa1b89d30711a27eddf77beb59926ec255fe113247fa",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 38013,
+      "facts": [
+        {
+          "field": "name",
+          "value": "Aire de stationnement estivale Gabriel le Bras",
+          "excerpt": "Aire de stationnement estivale Gabriel le Bras"
+        },
+        {
+          "field": "gps",
+          "value": "48.782394, -3.050754",
+          "excerpt": "48.782394, -3.050754"
+        },
+        {
+          "field": "seasonal",
+          "value": "ouverte en juillet-août",
+          "excerpt": "ouverte en juillet-août",
+          "issue": "Période sans millésime"
+        }
+      ]
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/camping-le-neptune-lanloup-fr-6595359/",
@@ -232,7 +506,62 @@
       "depth": 2,
       "sha256": "e9db08ff16046456c15382fc6dca3f99e4da21859d2d7ecf520d1af019f7ab4d",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 54224,
+      "facts": [
+        {
+          "field": "name",
+          "value": "Camping Le Neptune",
+          "excerpt": "Camping Le Neptune"
+        },
+        {
+          "field": "gps",
+          "value": "48.713627, -2.966899",
+          "excerpt": "48.713627, -2.966899"
+        },
+        {
+          "field": "rate",
+          "value": "Forfait journalier (2 adultes, 1 emplacement, 1 camping car) De 16,00 € à 28,00 €",
+          "excerpt": "Forfait journalier (2 adultes, 1 emplacement, 1 camping car) De 16,00 € à 28,00 €",
+          "year": null
+        },
+        {
+          "field": "seasonal",
+          "value": "Ouvert d'avril à septembre",
+          "excerpt": "Ouvert d'avril à septembre",
+          "issue": "Période sans millésime"
+        },
+        {
+          "field": "category",
+          "value": "Eau",
+          "excerpt": "Borne eau",
+          "service": "water"
+        },
+        {
+          "field": "category",
+          "value": "Électricité",
+          "excerpt": "Borne électricité",
+          "service": "electricity"
+        },
+        {
+          "field": "category",
+          "value": "Vidange",
+          "excerpt": "Vidange des eaux usées",
+          "service": "dump"
+        },
+        {
+          "field": "category",
+          "value": "Toilettes",
+          "excerpt": "WC",
+          "service": "toilets"
+        },
+        {
+          "field": "category",
+          "value": "Douche",
+          "excerpt": "Douche",
+          "service": "shower"
+        }
+      ]
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/la-ferme-de-kerloury-camping-chez-lhabitant-paimpol-fr-6595361/",
@@ -244,7 +573,38 @@
       "depth": 2,
       "sha256": "16bcdec4b11859848e7743ae99590904c75588d5f2f7b3573ce4a43c9cb67019",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 58806,
+      "facts": [
+        {
+          "field": "name",
+          "value": "La Ferme de Kerloury : Camping chez l'habitant",
+          "excerpt": "La Ferme de Kerloury : Camping chez l'habitant"
+        },
+        {
+          "field": "gps",
+          "value": "48.791500, -3.084590",
+          "excerpt": "48.791500, -3.084590"
+        },
+        {
+          "field": "website",
+          "value": "https://www.lafermedekerloury.fr/camping",
+          "excerpt": "https://www.lafermedekerloury.fr/camping",
+          "issue": "Site du prestataire à vérifier"
+        },
+        {
+          "field": "rate",
+          "value": "Forfait journalier camping car (2 adultes, 1 emplacement, 1 camping car) électricité, wifi fibre compris À partir de 20,44 €",
+          "excerpt": "Forfait journalier camping car (2 adultes, 1 emplacement, 1 camping car) électricité, wifi fibre compris À partir de 20,44 €",
+          "year": null
+        },
+        {
+          "field": "category",
+          "value": "Électricité",
+          "excerpt": "Branchements électriques",
+          "service": "electricity"
+        }
+      ]
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/aire-de-stationnement-pierre-loti-paimpol-fr-6595379/",
@@ -256,7 +616,42 @@
       "depth": 2,
       "sha256": "9d65bd0bbfb2e78eaa8105bf5a060fd0e67708341d8a58675f8f16b2d8338f71",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 39860,
+      "facts": [
+        {
+          "field": "name",
+          "value": "Aire de stationnement Pierre Loti",
+          "excerpt": "Aire de stationnement Pierre Loti"
+        },
+        {
+          "field": "gps",
+          "value": "48.784329, -3.046314",
+          "excerpt": "48.784329, -3.046314"
+        },
+        {
+          "field": "pricing",
+          "value": "paid",
+          "excerpt": "stationnement payant de 19h à 9h du 15 juin au 30 septembre, gratuit hors saison",
+          "issue": "Tarification partielle ou saisonnière"
+        },
+        {
+          "field": "hours",
+          "value": "24 h/24",
+          "excerpt": "Ouverture 24/24"
+        },
+        {
+          "field": "seasonal",
+          "value": "Toute l’année",
+          "excerpt": "Aire ouverte toute l'année"
+        },
+        {
+          "field": "category",
+          "value": "Poubelle",
+          "excerpt": "Poubelle/container",
+          "service": "trash"
+        }
+      ]
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/aire-de-stationnement-estivale-de-kerraoul-paimpol-fr-6595403/",
@@ -268,7 +663,26 @@
       "depth": 2,
       "sha256": "ec9fc9b7900f0d129777bbeebedc70e27009f63b5d0be8419285a5aee0dddb59",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 37523,
+      "facts": [
+        {
+          "field": "name",
+          "value": "Aire de stationnement estivale de Kerraoul",
+          "excerpt": "Aire de stationnement estivale de Kerraoul"
+        },
+        {
+          "field": "gps",
+          "value": "48.780447, -3.060890",
+          "excerpt": "48.780447, -3.060890"
+        },
+        {
+          "field": "pricing",
+          "value": "paid",
+          "excerpt": "Aire payante de 19h à 9h",
+          "issue": "Tarification partielle ou saisonnière"
+        }
+      ]
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/aire-daccueil-et-de-service-de-letang-plehedel-fr-6595454/",
@@ -280,7 +694,67 @@
       "depth": 2,
       "sha256": "abd03bd6a59d5c8f205da235265a27f4a55a3bd283f0f6b3c0ff1a970b5a1f68",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 47962,
+      "facts": [
+        {
+          "field": "name",
+          "value": "Aire d'accueil et de service de l'étang",
+          "excerpt": "Aire d'accueil et de service de l'étang"
+        },
+        {
+          "field": "gps",
+          "value": "48.691782, -3.007119",
+          "excerpt": "48.691782, -3.007119"
+        },
+        {
+          "field": "hours",
+          "value": "24 h/24",
+          "excerpt": "Ouverture 24/24"
+        },
+        {
+          "field": "category",
+          "value": "Eau",
+          "excerpt": "Borne eau",
+          "service": "water"
+        },
+        {
+          "field": "category",
+          "value": "Électricité",
+          "excerpt": "Borne électricité",
+          "service": "electricity"
+        },
+        {
+          "field": "category",
+          "value": "Vidange",
+          "excerpt": "Vidange des eaux usées",
+          "service": "dump"
+        },
+        {
+          "field": "category",
+          "value": "Toilettes",
+          "excerpt": "WC",
+          "service": "toilets"
+        },
+        {
+          "field": "category",
+          "value": "Douche",
+          "excerpt": "Douche",
+          "service": "shower"
+        },
+        {
+          "field": "category",
+          "value": "Table de pique-nique",
+          "excerpt": "Aire de pique-nique",
+          "service": "picnic_table"
+        },
+        {
+          "field": "category",
+          "value": "Poubelle",
+          "excerpt": "Poubelle/container",
+          "service": "trash"
+        }
+      ]
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/aire-de-stationnement-de-lanloup-parking-du-bourg-lanloup-fr-6595459/",
@@ -292,7 +766,30 @@
       "depth": 2,
       "sha256": "cec0242e22565b192d76d6aea91fee70997c1360663d5057331697168bc9e804",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 39161,
+      "facts": [
+        {
+          "field": "name",
+          "value": "Aire de stationnement de Lanloup - Parking du Bourg",
+          "excerpt": "Aire de stationnement de Lanloup - Parking du Bourg"
+        },
+        {
+          "field": "gps",
+          "value": "48.713781, -2.964050",
+          "excerpt": "48.713781, -2.964050"
+        },
+        {
+          "field": "pricing",
+          "value": "free",
+          "excerpt": "Stationnement gratuit"
+        },
+        {
+          "field": "seasonal",
+          "value": "Toute l’année",
+          "excerpt": "places réservées aux camping-cars toute l'année"
+        }
+      ]
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/camping-de-cruckin-paimpol-fr-6595488/",
@@ -304,7 +801,56 @@
       "depth": 2,
       "sha256": "6edd34a8631e799c3dd791ac3c5302e10323a8f7eabbf2a9c0215039b5733855",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 50825,
+      "facts": [
+        {
+          "field": "name",
+          "value": "Camping de Cruckin",
+          "excerpt": "Camping de Cruckin"
+        },
+        {
+          "field": "gps",
+          "value": "48.769502, -3.021889",
+          "excerpt": "48.769502, -3.021889"
+        },
+        {
+          "field": "seasonal",
+          "value": "Ouvert d'avril à septembre",
+          "excerpt": "Ouvert d'avril à septembre",
+          "issue": "Période sans millésime"
+        },
+        {
+          "field": "category",
+          "value": "Eau",
+          "excerpt": "Borne eau",
+          "service": "water"
+        },
+        {
+          "field": "category",
+          "value": "Électricité",
+          "excerpt": "Borne électricité",
+          "service": "electricity"
+        },
+        {
+          "field": "category",
+          "value": "Vidange",
+          "excerpt": "Vidange des eaux usées",
+          "service": "dump"
+        },
+        {
+          "field": "category",
+          "value": "Toilettes",
+          "excerpt": "WC",
+          "service": "toilets"
+        },
+        {
+          "field": "category",
+          "value": "Douche",
+          "excerpt": "Douche",
+          "service": "shower"
+        }
+      ]
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/plage-de-la-tossen-paimpol-fr-6956371/",
@@ -316,7 +862,20 @@
       "depth": 2,
       "sha256": "fee2d5d822849ebad65a3e6bed198c3e40e42109c1fe9277f4a663c33398bbff",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 46023,
+      "facts": [
+        {
+          "field": "name",
+          "value": "Plage de la Tossen",
+          "excerpt": "Plage de la Tossen"
+        },
+        {
+          "field": "gps",
+          "value": "48.782995, -3.036190",
+          "excerpt": "48.782995, -3.036190"
+        }
+      ]
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/plage-de-kerarzic-paimpol-fr-6956374/",
@@ -328,7 +887,20 @@
       "depth": 2,
       "sha256": "92dc32aaab8b9ac04cfba90d12f4c46aba8361371fa1196648b6f8ace181e2b0",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 45313,
+      "facts": [
+        {
+          "field": "name",
+          "value": "Plage de Kerarzic",
+          "excerpt": "Plage de Kerarzic"
+        },
+        {
+          "field": "gps",
+          "value": "48.766917, -3.005763",
+          "excerpt": "48.766917, -3.005763"
+        }
+      ]
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/port-de-paimpol-paimpol-fr-6956400/",
@@ -340,7 +912,20 @@
       "depth": 2,
       "sha256": "ff9575f5ad519404d2c907470911d65604e9d6fe534f82e0817df01615f8f029",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 41952,
+      "facts": [
+        {
+          "field": "name",
+          "value": "Port de Paimpol",
+          "excerpt": "Port de Paimpol"
+        },
+        {
+          "field": "gps",
+          "value": "48.779782, -3.048828",
+          "excerpt": "48.779782, -3.048828"
+        }
+      ]
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/aire-de-stationnement-et-services-de-la-ferme-de-kerloury-paimpol-fr-6970544/",
@@ -352,7 +937,44 @@
       "depth": 2,
       "sha256": "70eb3f115fae28b6452b2844eded42a6f1c3390bd1f36f354e1db279f2590d2a",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 38125,
+      "facts": [
+        {
+          "field": "name",
+          "value": "Aire de stationnement et services de la Ferme de Kerloury",
+          "excerpt": "Aire de stationnement et services de la Ferme de Kerloury"
+        },
+        {
+          "field": "gps",
+          "value": "48.789600, -3.083390",
+          "excerpt": "48.789600, -3.083390"
+        },
+        {
+          "field": "rate",
+          "value": "Forfait journalier (2 adultes, 1 emplacement, 1 camping car) À partir de 20,44 €",
+          "excerpt": "Forfait journalier (2 adultes, 1 emplacement, 1 camping car) À partir de 20,44 €",
+          "year": null
+        },
+        {
+          "field": "category",
+          "value": "Électricité",
+          "excerpt": "Borne électricité",
+          "service": "electricity"
+        },
+        {
+          "field": "category",
+          "value": "Toilettes",
+          "excerpt": "WC",
+          "service": "toilets"
+        },
+        {
+          "field": "category",
+          "value": "Douche",
+          "excerpt": "Douche",
+          "service": "shower"
+        }
+      ]
     },
     {
       "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-dormir/tous-les-hebergements/la-ferme-de-kerloury-camping-chez-lhabitant-paimpol-fr-4064646/",
@@ -364,7 +986,38 @@
       "depth": 2,
       "sha256": "fa6831ab17f5bc8053fd65599b3f135c2367f3f51589329b0f6723ee6a2edf6b",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 89640,
+      "facts": [
+        {
+          "field": "name",
+          "value": "La Ferme de Kerloury : Camping chez l'habitant",
+          "excerpt": "La Ferme de Kerloury : Camping chez l'habitant"
+        },
+        {
+          "field": "gps",
+          "value": "48.791500, -3.084590",
+          "excerpt": "48.791500, -3.084590"
+        },
+        {
+          "field": "website",
+          "value": "https://www.lafermedekerloury.fr/camping",
+          "excerpt": "https://www.lafermedekerloury.fr/camping",
+          "issue": "Site du prestataire à vérifier"
+        },
+        {
+          "field": "rate",
+          "value": "Forfait journalier camping car (2 adultes, 1 emplacement, 1 camping car) électricité, wifi fibre compris À partir de 20,44 €",
+          "excerpt": "Forfait journalier camping car (2 adultes, 1 emplacement, 1 camping car) électricité, wifi fibre compris À partir de 20,44 €",
+          "year": "2026"
+        },
+        {
+          "field": "category",
+          "value": "Électricité",
+          "excerpt": "Branchements électriques",
+          "service": "electricity"
+        }
+      ]
     },
     {
       "url": "https://www.camping-paimpol.com/",
@@ -374,7 +1027,15 @@
       "depth": 0,
       "sha256": "451fc72e708b1e12eb9d41752fbbedaecc5d9ab646d9c6cc8dce56acc0fd674f",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 15587,
+      "facts": [
+        {
+          "field": "website",
+          "value": "https://www.camping-paimpol.com/",
+          "excerpt": "Camping de Cruckin"
+        }
+      ]
     },
     {
       "url": "https://www.camping-paimpol.com/listes/les-services/",
@@ -384,7 +1045,9 @@
       "depth": 1,
       "sha256": "13dbfb6efa4ad05d8aacfcddcb1415650a7acf6b8e2ea310b97f3b867cf5903c",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 18798,
+      "facts": []
     },
     {
       "url": "https://www.camping-paimpol.com/emplacements/",
@@ -394,7 +1057,9 @@
       "depth": 1,
       "sha256": "4ca198d8ad85e4df571368d03f9df589f7028c763e2cdd2381334f3aa450dee3",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 17733,
+      "facts": []
     },
     {
       "url": "https://www.camping-paimpol.com/stationnement-camping-car/",
@@ -404,7 +1069,9 @@
       "depth": 1,
       "sha256": "57ff09910615616d44ec51e75dea2594539a81ee3ef8493b44ce6bff467ac99d",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 15535,
+      "facts": []
     },
     {
       "url": "https://www.camping-paimpol.com/tarifs/",
@@ -414,7 +1081,9 @@
       "depth": 1,
       "sha256": "4da8d5692a309e34299f3cf2717b1e27d72d2fc1e51029cfbee2a5476f9ba874",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 15669,
+      "facts": []
     },
     {
       "url": "https://www.leneptune.com/fr/",
@@ -424,7 +1093,15 @@
       "depth": 0,
       "sha256": "34805faf5f023c4803f88530e90cb1db8e2e73db7c41378c758f71c113415ccb",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 229063,
+      "facts": [
+        {
+          "field": "website",
+          "value": "https://www.leneptune.com/fr/",
+          "excerpt": "Camping Le Neptune"
+        }
+      ]
     },
     {
       "url": "https://www.leneptune.com/fr/camping-services-paimpol/",
@@ -434,7 +1111,9 @@
       "depth": 1,
       "sha256": "b83e6f3897e6778f36c7bf00582ecb21fc6627ba29b58539d793d8e1e4642bb5",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 49719,
+      "facts": []
     },
     {
       "url": "https://www.leneptune.com/fr/location-emplacements-paimpol/",
@@ -444,7 +1123,9 @@
       "depth": 1,
       "sha256": "13a64594fb51f7255d810e8c8f7a180956032cfae6ec94357603bf4e1d5daf49",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 74418,
+      "facts": []
     },
     {
       "url": "https://www.leneptune.com/fr/camping-pas-cher-cote-armor/",
@@ -454,7 +1135,9 @@
       "depth": 1,
       "sha256": "a74cb2a833f105da12eb0ee2f982c15bf3b935becf23a0a6a13ca6259e57522d",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 49759,
+      "facts": []
     },
     {
       "url": "https://www.lafermedekerloury.fr/camping",
@@ -464,7 +1147,15 @@
       "depth": 0,
       "sha256": "d416b297c3925277da646a768d6e32f7e5d6798478070faa5151801fefd86da5",
       "checked": "2026-12-30T15:56:42+00:00",
-      "new": true
+      "new": true,
+      "packed": 22859,
+      "facts": [
+        {
+          "field": "website",
+          "value": "https://www.lafermedekerloury.fr/camping",
+          "excerpt": "La Ferme de Kerloury"
+        }
+      ]
     }
   ],
   "exploration": {
@@ -478,9 +1169,9 @@
       "traffic": 13298421
     },
     "day": "2026-12-30",
-    "traffic": 37859271,
-    "month": 37859271,
-    "requests": 184,
+    "traffic": 40616085,
+    "month": 40616085,
+    "requests": 249,
     "sites": {
       "plehedel.fr": {
         "visited": 2,
@@ -627,15 +1318,32 @@
         },
         {
           "host": "abbayebeauport.com",
-          "state": "pending",
-          "label": "Accès ou domaine à vérifier",
+          "state": "active",
+          "label": "Autorisation limitée aux pages locales retenues",
           "origins": [
             "DATAtourisme"
           ],
           "via": [],
           "towns": [
             "paimpol"
-          ]
+          ],
+          "qualification": {
+            "score": 90,
+            "parts": {
+              "reference": 25,
+              "geography": 25,
+              "topic": 25,
+              "identity": 15,
+              "recent": 0
+            },
+            "read": 2,
+            "allowed": [
+              {
+                "url": "https://abbayebeauport.com/fr/informations-pratiques.html",
+                "slug": "paimpol"
+              }
+            ]
+          }
         },
         {
           "host": "admin.trustindex.io",
@@ -689,26 +1397,50 @@
         {
           "host": "cinemapaimpol.fr",
           "state": "pending",
-          "label": "Pertinence à vérifier",
+          "label": "Accès incomplet · Lien refusé",
           "origins": [
             "DATAtourisme"
           ],
           "via": [],
           "towns": [
             "paimpol"
-          ]
+          ],
+          "qualification": {
+            "score": 25,
+            "parts": {
+              "reference": 25,
+              "geography": 0,
+              "topic": 0,
+              "identity": 0,
+              "recent": 0
+            },
+            "read": 0,
+            "allowed": []
+          }
         },
         {
           "host": "connaisancedumonde.com",
           "state": "pending",
-          "label": "Pertinence à vérifier",
+          "label": "Accès incomplet · URLError",
           "origins": [
             "DATAtourisme"
           ],
           "via": [],
           "towns": [
             "paimpol"
-          ]
+          ],
+          "qualification": {
+            "score": 25,
+            "parts": {
+              "reference": 25,
+              "geography": 0,
+              "topic": 0,
+              "identity": 0,
+              "recent": 0
+            },
+            "read": 0,
+            "allowed": []
+          }
         },
         {
           "host": "facebook.com",
@@ -733,7 +1465,19 @@
           "via": [],
           "towns": [
             "paimpol"
-          ]
+          ],
+          "qualification": {
+            "score": 65,
+            "parts": {
+              "reference": 25,
+              "geography": 25,
+              "topic": 0,
+              "identity": 15,
+              "recent": 0
+            },
+            "read": 1,
+            "allowed": []
+          }
         },
         {
           "host": "fr.mappy.com",
@@ -800,14 +1544,26 @@
         {
           "host": "paimpol-festival.bzh",
           "state": "pending",
-          "label": "Pertinence à vérifier",
+          "label": "Accès incomplet · Lien refusé",
           "origins": [
             "DATAtourisme"
           ],
           "via": [],
           "towns": [
             "paimpol"
-          ]
+          ],
+          "qualification": {
+            "score": 25,
+            "parts": {
+              "reference": 25,
+              "geography": 0,
+              "topic": 0,
+              "identity": 0,
+              "recent": 0
+            },
+            "read": 0,
+            "allowed": []
+          }
         },
         {
           "host": "pinterest.com",
@@ -946,14 +1702,26 @@
         {
           "host": "www.abbayebeauport.com",
           "state": "pending",
-          "label": "Accès ou domaine à vérifier",
+          "label": "Accès incomplet · Lien refusé",
           "origins": [
             "DATAtourisme"
           ],
           "via": [],
           "towns": [
             "paimpol"
-          ]
+          ],
+          "qualification": {
+            "score": 25,
+            "parts": {
+              "reference": 25,
+              "geography": 0,
+              "topic": 0,
+              "identity": 0,
+              "recent": 0
+            },
+            "read": 0,
+            "allowed": []
+          }
         },
         {
           "host": "www.ajoca.fr",
@@ -989,19 +1757,48 @@
           "via": [
             "www.lanloup.bzh"
           ],
-          "towns": []
+          "towns": [],
+          "qualification": {
+            "score": 65,
+            "parts": {
+              "reference": 25,
+              "geography": 25,
+              "topic": 0,
+              "identity": 15,
+              "recent": 0
+            },
+            "read": 1,
+            "allowed": []
+          }
         },
         {
           "host": "www.brehat-evasion.fr",
-          "state": "pending",
-          "label": "Pertinence à vérifier",
+          "state": "active",
+          "label": "Autorisation limitée aux pages locales retenues",
           "origins": [
             "DATAtourisme"
           ],
           "via": [],
           "towns": [
             "paimpol"
-          ]
+          ],
+          "qualification": {
+            "score": 90,
+            "parts": {
+              "reference": 25,
+              "geography": 25,
+              "topic": 25,
+              "identity": 15,
+              "recent": 0
+            },
+            "read": 1,
+            "allowed": [
+              {
+                "url": "https://www.brehat-evasion.fr/",
+                "slug": "paimpol"
+              }
+            ]
+          }
         },
         {
           "host": "www.breizhgo.bzh",
@@ -1078,15 +1875,27 @@
         },
         {
           "host": "www.bretagne.bzh",
-          "state": "pending",
-          "label": "Pertinence à vérifier",
+          "state": "excluded",
+          "label": "Aucun indice local ou thématique sur les pages lues",
           "origins": [
             "Lien externe"
           ],
           "via": [
             "www.lafermedekerloury.fr"
           ],
-          "towns": []
+          "towns": [],
+          "qualification": {
+            "score": 15,
+            "parts": {
+              "reference": 0,
+              "geography": 0,
+              "topic": 0,
+              "identity": 15,
+              "recent": 0
+            },
+            "read": 3,
+            "allowed": []
+          }
         },
         {
           "host": "www.brittanytourism.com",
@@ -1115,14 +1924,26 @@
         {
           "host": "www.cad22.com",
           "state": "pending",
-          "label": "Source locale à qualifier",
+          "label": "Pertinence à vérifier",
           "origins": [
             "35 domaines initiaux"
           ],
           "via": [
             "www.cotesdarmor.com"
           ],
-          "towns": []
+          "towns": [],
+          "qualification": {
+            "score": 40,
+            "parts": {
+              "reference": 25,
+              "geography": 0,
+              "topic": 0,
+              "identity": 15,
+              "recent": 0
+            },
+            "read": 3,
+            "allowed": []
+          }
         },
         {
           "host": "www.camping-paimpol.com",
@@ -1151,15 +1972,32 @@
         },
         {
           "host": "www.chateaudelanloup.bzh",
-          "state": "pending",
-          "label": "Pertinence à vérifier",
+          "state": "active",
+          "label": "Autorisation limitée aux pages locales retenues",
           "origins": [
             "DATAtourisme"
           ],
           "via": [],
           "towns": [
             "lanloup"
-          ]
+          ],
+          "qualification": {
+            "score": 75,
+            "parts": {
+              "reference": 25,
+              "geography": 25,
+              "topic": 25,
+              "identity": 0,
+              "recent": 0
+            },
+            "read": 1,
+            "allowed": [
+              {
+                "url": "https://www.chateaudelanloup.bzh/",
+                "slug": "lanloup"
+              }
+            ]
+          }
         },
         {
           "host": "www.cotesdarmor.com",
@@ -1193,7 +2031,19 @@
           "via": [],
           "towns": [
             "paimpol"
-          ]
+          ],
+          "qualification": {
+            "score": 50,
+            "parts": {
+              "reference": 25,
+              "geography": 25,
+              "topic": 0,
+              "identity": 0,
+              "recent": 0
+            },
+            "read": 2,
+            "allowed": []
+          }
         },
         {
           "host": "www.facebook.com",
@@ -1257,7 +2107,7 @@
         {
           "host": "www.guingamp-paimpol-agglo.bzh",
           "state": "pending",
-          "label": "Source locale à qualifier",
+          "label": "Page locale précise à identifier",
           "origins": [
             "35 domaines initiaux"
           ],
@@ -1265,7 +2115,19 @@
             "plehedel.fr",
             "www.lanloup.bzh"
           ],
-          "towns": []
+          "towns": [],
+          "qualification": {
+            "score": 75,
+            "parts": {
+              "reference": 25,
+              "geography": 25,
+              "topic": 25,
+              "identity": 0,
+              "recent": 0
+            },
+            "read": 3,
+            "allowed": []
+          }
         },
         {
           "host": "www.guingamp-paimpol.com",
@@ -1287,14 +2149,26 @@
         {
           "host": "www.guingamp-paimpol.mobi",
           "state": "pending",
-          "label": "Source locale à qualifier",
+          "label": "Contenu insuffisant",
           "origins": [
             "35 domaines initiaux"
           ],
           "via": [
             "plehedel.fr"
           ],
-          "towns": []
+          "towns": [],
+          "qualification": {
+            "score": 25,
+            "parts": {
+              "reference": 25,
+              "geography": 0,
+              "topic": 0,
+              "identity": 0,
+              "recent": 0
+            },
+            "read": 1,
+            "allowed": []
+          }
         },
         {
           "host": "www.idevstudio.fr",
@@ -1351,14 +2225,26 @@
         {
           "host": "www.itirando.bzh",
           "state": "pending",
-          "label": "Source locale à qualifier",
+          "label": "Accès incomplet · Format inattendu",
           "origins": [
             "35 domaines initiaux"
           ],
           "via": [
             "www.ville-paimpol.fr"
           ],
-          "towns": []
+          "towns": [],
+          "qualification": {
+            "score": 25,
+            "parts": {
+              "reference": 25,
+              "geography": 0,
+              "topic": 0,
+              "identity": 0,
+              "recent": 0
+            },
+            "read": 0,
+            "allowed": []
+          }
         },
         {
           "host": "www.just.fr",
@@ -1391,14 +2277,26 @@
         {
           "host": "www.lanloup-hebergements.com",
           "state": "pending",
-          "label": "Accès ou domaine à vérifier",
+          "label": "Accès incomplet · URLError",
           "origins": [
             "35 domaines initiaux"
           ],
           "via": [
             "www.lanloup.bzh"
           ],
-          "towns": []
+          "towns": [],
+          "qualification": {
+            "score": 25,
+            "parts": {
+              "reference": 25,
+              "geography": 0,
+              "topic": 0,
+              "identity": 0,
+              "recent": 0
+            },
+            "read": 0,
+            "allowed": []
+          }
         },
         {
           "host": "www.lanloup.bzh",
@@ -1430,14 +2328,26 @@
         {
           "host": "www.limagequiparle.org",
           "state": "pending",
-          "label": "Pertinence à vérifier",
+          "label": "Accès incomplet · Lien refusé",
           "origins": [
             "DATAtourisme"
           ],
           "via": [],
           "towns": [
             "paimpol"
-          ]
+          ],
+          "qualification": {
+            "score": 25,
+            "parts": {
+              "reference": 25,
+              "geography": 0,
+              "topic": 0,
+              "identity": 0,
+              "recent": 0
+            },
+            "read": 0,
+            "allowed": []
+          }
         },
         {
           "host": "www.linkedin.com",
@@ -1455,14 +2365,26 @@
         {
           "host": "www.manoirdelanoeverte.fr",
           "state": "pending",
-          "label": "Pertinence à vérifier",
+          "label": "Accès incomplet · HTTP 503",
           "origins": [
             "35 domaines initiaux"
           ],
           "via": [
             "www.lanloup.bzh"
           ],
-          "towns": []
+          "towns": [],
+          "qualification": {
+            "score": 25,
+            "parts": {
+              "reference": 25,
+              "geography": 0,
+              "topic": 0,
+              "identity": 0,
+              "recent": 0
+            },
+            "read": 0,
+            "allowed": []
+          }
         },
         {
           "host": "www.meteoblue.com",
@@ -1548,7 +2470,19 @@
           "via": [
             "www.tourismebretagne.com"
           ],
-          "towns": []
+          "towns": [],
+          "qualification": {
+            "score": 25,
+            "parts": {
+              "reference": 25,
+              "geography": 0,
+              "topic": 0,
+              "identity": 0,
+              "recent": 0
+            },
+            "read": 1,
+            "allowed": []
+          }
         },
         {
           "host": "www.vacaciones-bretana.com",
@@ -1585,7 +2519,19 @@
           "via": [],
           "towns": [
             "paimpol"
-          ]
+          ],
+          "qualification": {
+            "score": 65,
+            "parts": {
+              "reference": 25,
+              "geography": 0,
+              "topic": 25,
+              "identity": 15,
+              "recent": 0
+            },
+            "read": 3,
+            "allowed": []
+          }
         },
         {
           "host": "www.waze.com",
@@ -1652,7 +2598,12 @@
         "plehedel": 1
       }
     },
-    "storage": 1716158,
-    "warning": false
+    "storage": 1724593,
+    "warning": false,
+    "qualification": {
+      "date": "2026-12-30T16:21:33+00:00",
+      "requests": 44,
+      "traffic": 2756814
+    }
   }
 }

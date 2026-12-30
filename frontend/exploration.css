@@ -45,3 +45,8 @@
 .ex-excluded{background:#eef1f0;color:#516766}
 .ex-selected{border-radius:8px;padding:10px;margin-bottom:8px}
 @media(max-width:410px){.ex-nav{font-size:12px;gap:4px}}
+.ex-impact{padding:10px 12px;border-left:3px solid #13836d;background:#edf7f3;color:#144e43;border-radius:6px;margin:9px 0}
+.ex-target{display:block;color:#12654f;font-weight:650;padding:9px 0}
+.ex-score,.ex-target,.ex-impact{overflow-wrap:anywhere}
+#ex-index label{display:flex;align-items:center;gap:7px;margin:10px 0}
+#ex-index input[type=checkbox]{width:18px;height:18px;accent-color:#12654f}

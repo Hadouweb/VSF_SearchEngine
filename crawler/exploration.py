@@ -184,13 +184,16 @@ class Budget:
 
 
 class Client:
-    def __init__(self, host, budget):
-        if host not in HOSTS:
+    def __init__(self, host, budget, *, sample=False):
+        if host not in HOSTS and not sample:
             raise ValueError("Domaine non autorisé")
         self.base = "https://" + host
         self.host, self.budget = host, budget
         self.delay, self.last = 2, 0
         self.open = build_opener(NoRedirect()).open
+        if sample:
+            from crawler.qualification import public_opener
+            self.open = public_opener(host)
         self.rules = RobotFileParser()
 
     def robots(self):
@@ -207,7 +210,7 @@ class Client:
     def get(self, url, robots=False):
         limits = self.budget.limits
         for _ in range(4):
-            if (not local(url,self.host) or (robots and url!=self.base+"/robots.txt")
+            if (url!=getattr(self,"exact",url) or not local(url,self.host) or (robots and url!=self.base+"/robots.txt")
                     or (not robots and not self.rules.can_fetch(AGENT,url))):
                 raise Skip("Lien refusé")
             self.budget.wait(max(0, self.last+self.delay-time.monotonic()))
@@ -390,7 +393,7 @@ def visit(host, budget, waiting, external, seen=None):
     return stats,pages
 
 
-def monitor(budget, minutes):
+def monitor(budget, minutes, qualified=(), untested=()):
     start = time.monotonic()
     manual = minutes is not None
     if manual:
@@ -420,6 +423,25 @@ def monitor(budget, minutes):
                 stats["depth"] = max(stats["depth"],previous.get("depth",0))
                 sites[host] = dict(stats,requests=budget.data["hosts"].get(host,0))
                 print(host, sites[host],flush=True)
+            if info["passes"]==1:
+                from crawler.qualification import collect
+                for row in qualified:
+                    host=row["host"]
+                    before=len(pages)
+                    error=""
+                    try:
+                        for page in collect(row,budget):
+                            pages[page["url"]]=page
+                    except Expired:
+                        raise
+                    except (Skip,OSError,HTTPException,ValueError,Stop) as err:
+                        error=str(err) if isinstance(err,(Skip,Stop)) else type(err).__name__
+                    count=len(pages)-before
+                    sites[host]=dict(visited=count,retained=count,requests=budget.data["hosts"].get(host,0),
+                                     pending=0,ignored=0,duplicates=0,dropped=0,depth=0,errors=int(bool(error)),stop=error)
+                if manual and untested:
+                    from crawler.qualification import screen
+                    screen(untested,budget)
             if not manual:
                 break
             budget.check()
@@ -440,7 +462,7 @@ def monitor(budget, minutes):
     return info,sites,pages,external,waiting
 
 
-def run(root=ROOT, output=OUTPUT, limits=LIMITS, *, minutes=None):
+def run(root=ROOT, output=OUTPUT, limits=LIMITS, *, minutes=None, qualify=False):
     if minutes is not None and (type(minutes) is not int or minutes<=0 or minutes>1440):
         raise ValueError("Durée en minutes de 1 à 1440 requise")
     with locked(root):
@@ -458,7 +480,17 @@ def run(root=ROOT, output=OUTPUT, limits=LIMITS, *, minutes=None):
         if minutes is None and d.get("done") and last.get("day") == d["day"]:
             print("Bilan du jour déjà disponible")
             return previous
-        info,sites,pages,external,waiting = monitor(budget,minutes)
+        prior=last.get("directory",{}).get("records",[])
+        from crawler.qualification import apply
+        sample_file=root/"samples.json"
+        samples=json.loads(sample_file.read_bytes()) if sample_file.exists() else {"samples":[]}
+        reviewed=directory(set(),prior)["records"]
+        apply(reviewed,samples)
+        qualified=[r for r in reviewed if r.get("qualification",{}).get("allowed")]
+        untested=[r for r in prior if r["state"]=="pending" and "qualification" not in r]
+        info,sites,pages,external,waiting = monitor(budget,minutes,qualified,untested if qualify else ())
+        if sample_file.exists():
+            samples=json.loads(sample_file.read_bytes())
         if not sites:
             raise Stop(info["reason"])
 
@@ -478,6 +510,11 @@ def run(root=ROOT, output=OUTPUT, limits=LIMITS, *, minutes=None):
                                   for u,r in pages.items() if u in old))
         report["directory"] = directory(external,last.get("directory",{}).get("records",[]))
         payload = dict(date=stamp,pages=[*pages.values(),*saved],exploration=report)
+        apply(report["directory"]["records"],samples)
+        if "date" in samples:
+            report["qualification"]={k:samples[k] for k in ("date","requests","traffic")}
+        from crawler.observations import enrich
+        enrich(payload["pages"],root)
         # Le journal final inclut le marqueur de fin, écrit après le bilan.
         report["storage"] = sum(p.stat().st_size for p in root.iterdir() if p.is_file() and p!=budget.path)
         report["storage"] += len(json.dumps(dict(d,done=True), indent=2).encode())+1
@@ -495,8 +532,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--minutes", type=int, help="Collecte manuelle avec suivi pendant la durée indiquée")
     args = parser.parse_args()
-    run(minutes=args.minutes)
+    run(minutes=args.minutes,qualify=True)
 
 
 if __name__=="__main__":
-    main()
+    # Utiliser les mêmes classes Stop et Expired dans le collecteur et le qualificateur.
+    from crawler.exploration import main as launch
+    launch()

@@ -1,0 +1,139 @@
+"""Comparer les archives du pilote dans la revue privée, sans aucune écriture."""
+from collections import defaultdict
+import re
+from urllib.parse import urlsplit
+from crawler.annuaire import OPERATORS
+from crawler.communes import DIRECTORY,TOWNS
+from matching import tarifs,identite
+from matching.service_evidence import distance_m
+
+OUTCOMES=("new","confirmed","conflict","correction","review")
+LABELS=dict(new="Enrichissement",confirmed="Confirmation",conflict="Contradiction",
+            correction="Correction proposée",review="À vérifier")
+
+
+def assign(items,pages):
+    from matching.pilot_urls import tokens
+    result=defaultdict(list)
+    spots=[p for p in items.values() if p["kind"]=="spot"]
+    services=defaultdict(list)
+    for p in items.values():
+        if p["kind"]=="service" and p.get("owner"):
+            services[p["owner"],p["slug"],p["type"]].append(p["id"])
+    for page in pages:
+        if not page.get("facts"):
+            continue
+        host=urlsplit(page["url"]).hostname
+        title=page.get("place",page["title"].split(" · ")[0])
+        # Une fiche de plage ou de port ne décrit pas le parking voisin.
+        if not (page.get("place") or re.search(r"\b(aire|camping|parking|stationnement)\b",title,re.I)):
+            continue
+        terms=tokens(title)-{"municipal","services","estivale","stationnements","accueil","ferme","habitant","pratique"}
+        candidates=[]
+        for p in spots:
+            if p["slug"]!=page["slug"]:
+                continue
+            overlap=terms & tokens(p.get("name"))
+            if "lat" in page:
+                distance=distance_m(p["lat"],p["lon"],page)
+                bourg=(distance<20 and identite.name_key(p.get("name") or "")=="parkingbourg"
+                       and "parkingbourg" in identite.name_key(title))
+                if distance>100 or not (overlap or bourg):
+                    continue
+            elif not overlap:
+                continue
+            elif host in OPERATORS:
+                if p.get("type") not in {"Camping","camp_site"}:
+                    continue
+            elif not ((page.get("place") and terms<=overlap) or
+                      (page.get("qualified") and identite.name_key(p.get("name") or "")==identite.name_key(title))):
+                continue
+            candidates.append(p)
+        if len(candidates)!=1:
+            continue
+        spot=candidates[0]
+        for fact in page["facts"]:
+            if kind:=fact.get("service"):
+                ids=services[spot["id"],spot["slug"],kind]
+                if len(ids)!=1 or distance_m(spot["lat"],spot["lon"],items["service",ids[0]])>150:
+                    continue
+                target="service",ids[0]
+            else:
+                target="spot",spot["id"]
+            result[target].append((page,fact))
+    return result
+
+
+def evidence(assigned,today):
+    for p,f in assigned:
+        host=urlsplit(p["url"]).hostname
+        kind,family=tarifs.source_for(p["url"])
+        if host in OPERATORS or host in TOWNS:
+            kind,family="gestionnaire",host
+        elif host==DIRECTORY:
+            kind,family="organisme","cotes-armor"
+        # Une fiche touristique syndiquée ne vaut pas plusieurs confirmations.
+        if host==DIRECTORY or kind in ("office","organisme"):
+            family="tourisme-pilote"
+        src=dict(type=kind,origine=family,lieu=20,url=p["url"],collecte=p["checked"][:10],
+                 ref="E"+p["sha256"][:12],empreinte=p["sha256"],validite=f.get("year"),
+                 extrait=f["excerpt"],pilot=True)
+        if f["field"]=="gps":
+            src["position"]=(p["lat"],p["lon"])
+        pairs=[(f["field"],f["value"],f.get("issue",""))]
+        if f["field"]=="rate":
+            pairs=tarifs.web_values(dict(champ="Forfait journalier",documentaire=f["value"],tag="info"))
+        for field,value,issue in pairs:
+            if f.get("year") and int(f["year"])!=today.year:
+                issue="Grille d’une autre année · "+f["year"]
+            yield tarifs.evidence(field,value,src.copy(),today,issue)
+
+
+def results(decisions,partial):
+    """Une seule décision par champ. Garder les références et le contexte d'origine."""
+    for field,d in decisions.items():
+        current=d["actuel"]
+        action=d["action"]
+        for option in d["valeurs"]:
+            for proof in option["preuves"]:
+                src=proof["source"]
+                if not src.get("pilot"):
+                    continue
+                outcome="review"
+                if not (partial and field not in ("name","gps","category")) and not proof["reserve"]:
+                    if action=="conserver":
+                        outcome="confirmed"
+                    elif action=="ajouter":
+                        outcome="new"
+                    elif action=="modifier":
+                        outcome="correction"
+                    elif field=="pricing" and current in ("paid","free") and current!=proof["valeur"]:
+                        outcome="conflict"
+                    elif field=="pricing" and len(d["valeurs"])>1:
+                        outcome="conflict"
+                    elif field=="charge" and current and current not in ("masked","[masqué]","unknown"):
+                        old,new=(tarifs.value_key(field,v) for v in (current,proof["valeur"]))
+                        if isinstance(old,tuple) and isinstance(new,tuple) and old[1] and old[1:]==new[1:] and old!=new:
+                            outcome="conflict"
+                yield dict(field=field,value=proof["valeur"],url=src["url"],date=src["collecte"],
+                           excerpt=src["extrait"],ref=src["ref"],status=outcome,label=LABELS[outcome],
+                           reason=proof["reserve"] or d["motif"])
+
+
+def counts(records,host=None):
+    targets=set()
+    fields=defaultdict(set)
+    for row in records:
+        target=(row["kind"],row["id"])
+        for f in row.get("contributions",[]):
+            if host and urlsplit(f["url"]).hostname!=host:
+                continue
+            targets.add(target)
+            fields[target,f["field"]].add(f["status"])
+    # Plusieurs URL identiques ne multiplient pas le nombre de champs.
+    totals=dict.fromkeys(OUTCOMES,0)
+    for values in fields.values():
+        key=next(k for k in ("conflict","review","correction","new","confirmed") if k in values)
+        totals[key]+=1
+    return dict(totals,files=len(targets),spots=sum(k=="spot" for k,_ in targets),
+                services=sum(k=="service" for k,_ in targets))

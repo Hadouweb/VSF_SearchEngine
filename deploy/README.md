@@ -20,6 +20,6 @@ Les fichiers produits restent dans `data/deployment`. L’installation et les ac
 
 ## Statistiques communales de Discovery
 
-Dans le conteneur applicatif Discovery déjà en service, la commande fixe `python -m matching.communal_status` lit uniquement `/cache/review.json`. Elle vérifie la provenance et le mode de lecture, puis affiche la date et les totaux de spots et services par commune. Elle ne reçoit aucun argument ni commande du client. L’API privée sert les mêmes agrégats sur `/api/vsf/revue?section=status`.
+Dans le conteneur applicatif Discovery déjà en service, la commande fixe `python -m matching.communal_status` lit `/cache/review.json` et les sources locales en lecture seule. Elle vérifie la provenance et le mode de lecture, puis affiche la date et les totaux de spots et services par commune. Elle ne reçoit aucun argument ni commande du client. Si le corpus est disponible, la commande ajoute les totaux d’Exploration sans identifiants. L’API privée sert les agrégats de Couverture sur `/api/vsf/revue?section=status`.
 
 Le gestionnaire SSH restreint, installé séparément dans l’infrastructure privée, doit appeler ce module **dans le conteneur engine**, après ses contrôles habituels de l’opération `status`, pour inclure ces lignes dans sa sortie. Conserver l’identité non privilégiée du conteneur et les montages en lecture seule. La livraison applicative ne change pas la commande SSH forcée. Vérifier la sortie par une demande `status` après installation du raccordement.

@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import sqlite3
 
-from matching import communal_status, pilot_urls
+from matching import communal_status, pilot_urls, apports
 from matching import datatourisme as dt, exploration, fiabilite, identite, tarifs
 from matching.service_evidence import distance_m
 from matching.territoire import COMMUNES, locate
@@ -107,7 +107,7 @@ def references(groups):
     return refs
 
 
-def dossier(p, parent, groups, osm, catalog, web, today, explorations):
+def dossier(p, parent, groups, osm, catalog, web, today, explorations, assigned=()):
     k = key(p)
     city = COMMUNES[p["slug"]][0]
     spot = p if p["kind"]=="spot" else parent
@@ -155,7 +155,8 @@ def dossier(p, parent, groups, osm, catalog, web, today, explorations):
         proof = fiabilite.osm_proof(p,obj,spot)
         evidence[proof["ref"]] = dict(proof,channel="osm")
     result = fiabilite.score(p,list(evidence.values()),today)
-    analysis = tarifs.analyse_group(group,{k:osm},today,practical=True,identity=True)
+    analysis = tarifs.analyse_group(group,{k:osm},today,practical=True,identity=True,
+                                     pilot=(k,list(apports.evidence(assigned,today))))
     target = next(t for t in analysis["cibles"] if (t["nature"],t["id"])==k)
     choices = {}
     for field,d in target["decisions"].items():
@@ -169,6 +170,7 @@ def dossier(p, parent, groups, osm, catalog, web, today, explorations):
                                        for v in d["valeurs"]])
     return dict(kind=p["kind"], id=p["id"], type=p["type"], name=p.get("name"), slug=p["slug"],
                 lat=p["lat"], lon=p["lon"], owner=p.get("owner"), partial=p["partial"],
+                contributions=list(apports.results(target["decisions"],p["partial"])),
                 groups=[g["info"]["groupe"] for g in groups], decisions=choices,
                 score=result["score"], niveau=result["niveau"], motif=result["motif"],
                 alerte=result["alerte"], detail=result["detail"], penalite=result["penalite"],
@@ -184,13 +186,16 @@ def build(review):
     web = web_index(known)
     explorations = exploration.read_index()
     today = date.fromisoformat(review["meta"]["date"][:10])
+    directory = pilot_urls.catalog(set())
+    assigned = apports.assign(items,directory["pages"])
     records = []
     for k,p in items.items():
         parent = items.get(("spot",p.get("owner")))
-        records.append(dossier(p,parent,refs[k],osm[k],catalog,web or {},today,explorations))
+        records.append(dossier(p,parent,refs[k],osm[k],catalog,web or {},today,explorations,assigned[k]))
     for row in records:
         known.update(v for link in row["sources"]+row["pistes"] if (v:=pilot_urls.identity(link["url"])))
-    directory = pilot_urls.catalog(set())
+    for page in directory["pages"]:
+        page.pop("facts",None)
     directory.pop("exploration",None)  # Annuaire détaillé réservé à la rubrique Exploration.
     for row in records:
         matches = pilot_urls.matches(row,directory["pages"])

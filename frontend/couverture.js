@@ -180,6 +180,10 @@ export async function mount({esc,fold,link,readProof,pointTitle}){
             <details><summary>Calcul de la fiabilité</summary>
             ${Object.entries({osm:"OSM",web:"Web et tourisme",usage:"Usage",confirmation:"Confirmation",actualite:"Fraîcheur"}).map(([k,v])=>v+" +"+p.detail[k]).join(" · ")} · Pénalité −${p.penalite}</details></div>
             ${nearby.length?`<h3>${p.kind==="spot"?"Services rattachés":"Spot de rattachement"}</h3><div class="cv-links">${nearby.map(a=>`<button data-open="${key(a)}">${esc(title(a))} #${a.id} →</button>`).join("")}</div>`:""}
+            ${p.contributions?.length?`<h3>Apports d’Exploration</h3>
+            ${p.contributions.map(f=>`<details class="cv-choice cv-impact"><summary>${esc(titleFor(f.field,p.kind))} · ${esc(f.label)}</summary>
+                <p><b>${values(f.value)}</b> · ${day(f.date)} · ${esc(f.ref)}</p><blockquote>${esc(f.excerpt)}</blockquote>
+                <p>${esc(f.reason)}</p>${link(f.url,"Lire la source")}</details>`).join("")}`:""}
             <div id="cv-spot-web"></div>
             <h3>Décisions par champ</h3>${p.partial?"<p>Relevé de zone limité. Les tarifs et horaires actuels ne sont pas lus.</p>":""}
             ${decisions.map(([field,d])=>`<details class="cv-choice"><summary>${esc(titleFor(field,p.kind))} · ${actions[d.action]}</summary>

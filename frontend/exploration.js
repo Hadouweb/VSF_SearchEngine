@@ -13,6 +13,20 @@ const gauge=(title,value,max,format=fmt)=>`<div class="ex-gauge"><div class="ex-
     <span>${format(value)} / ${format(max)}</span></div>
     <progress aria-label="${title}" max="${max}" value="${value}"></progress></div>`;
 
+function impact(a){
+    if(!a)return "";
+    return `<div class="ex-impact"><b>${count(a.files,"dossier")} · ${count(a.spots,"spot")} et ${count(a.services,"service")}</b>
+        <p>${count(a.new,"enrichissement")} · ${count(a.confirmed,"confirmation")} · ${count(a.conflict,"contradiction")} · ${count(a.correction,"correction")} · ${fmt(a.review)} à vérifier</p></div>`;
+}
+
+function assessment(q,esc){
+    if(!q)return "";
+    const names={reference:"Référence",geography:"Commune",topic:"Thème",identity:"Identité",recent:"Actualité"};
+    return `<details class="ex-score"><summary>${q.score}/100 · ${count(q.read,"page")} · Qualification</summary>
+        <p>${Object.entries(q.parts).map(([k,v])=>names[k]+" +"+v).join(" · ")}</p>
+        ${q.allowed.map(a=>`<p>Page autorisée · ${esc(a.url)}</p>`).join("")}</details>`;
+}
+
 function renderDirectory(data,sites,communes,esc,selectHost){
     const box=el("annuaire");
     if(!data){box.hidden=true;return;}
@@ -29,7 +43,7 @@ function renderDirectory(data,sites,communes,esc,selectHost){
     box.innerHTML=`<div class="ex-line"><h2>Annuaire des sources</h2><b>${rows.length} domaines</b></div>
         <div class="ex-tally">${Object.entries(labels).map(([k,label])=>
             `<button data-state="${k}"><b>${tally(k)}</b>${label}</button>`).join("")}</div>
-        <p>Un nouveau domaine doit être validé avant toute exploration. Une même source peut apparaître dans plusieurs listes.</p>
+        <p>Qualification sur trois pages maximum. Dès 75/100, seules les pages pertinentes et accessibles peuvent entrer dans la prochaine collecte. Sous 40, il faut assez de contenu pour écarter un domaine.</p>
         <details id="ex-index" ${open?"open":""}><summary>Consulter les domaines</summary>
             <div class="ex-find">
                 <input type="search" id="ex-find" placeholder="Nom ou domaine" aria-label="Rechercher une source">
@@ -44,20 +58,29 @@ function renderDirectory(data,sites,communes,esc,selectHost){
             ${Object.entries(communes).map(([slug,name])=>`<p>${esc(name)} · ${data.linked[slug]||0} sur ${data.places[slug]||0} avec un site</p>`).join("")}
             <p><a href="https://www.data.gouv.fr/datasets/datatourisme-la-plateforme-nationale-des-donnees-touristiques" rel="noopener noreferrer" target="_blank">ADN Tourisme · DATAtourisme (Licence Ouverte) ↗</a></p>
         </details>`;
+    const assessed=rows.filter(r=>r.qualification);
+    if(assessed.length){
+        const totals=Object.keys(labels).map(k=>assessed.filter(r=>r.state===k).length);
+        el("ex-index").insertAdjacentHTML("beforebegin",`<p>${assessed.length} domaines évalués · ${totals[0]} autorisés · ${totals[1]} en attente · ${totals[2]} écarté(s)</p>`);
+        el("ex-size").parentNode.insertAdjacentHTML("beforebegin",'<label><input id="ex-tested" type="checkbox"> Domaines évalués uniquement</label>');
+        el("ex-tested").onchange=()=>update();
+    }
     let state="";
     function update(){
         const q=normalize(el("ex-find").value.trim()),origin=el("ex-origin").value;
-        const filtered=rows.filter(r=>(!state||state===r.state)&&(!origin||r.origins.includes(origin))&&
+        const filtered=rows.filter(r=>(!el("ex-tested")?.checked||r.qualification)&&(!state||state===r.state)&&(!origin||r.origins.includes(origin))&&
             normalize(r.host+" "+r.label+" "+r.towns.map(k=>communes[k]).join(" ")).includes(q));
         box.querySelectorAll("[data-state]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.state===state));
         el("ex-size").textContent=count(filtered.length,"domaine");
         el("ex-domains").innerHTML=filtered.map(r=>{
-            const n=sites[r.host]?.retained||0;
+            const n=r.impact?.pages??sites[r.host]?.retained??0;
             return `<div class="ex-domain"><div class="ex-line"><b>${esc(r.host)}</b>
                 <span class="ex-${r.state}">${badges[r.state]}</span></div>
                 ${r.label==="Mairie"?"":`<p>${esc(r.label)}</p>`}
                 <small>${r.origins.map(esc).join(" · ")}${r.towns.length?" ("+r.towns.map(k=>esc(communes[k])).join(", ")+")":""}</small>
                 ${r.via?.length?`<p>Référencé par ${r.via.map(h=>esc(named(h))).join(", ")}</p>`:""}
+                ${assessment(r.qualification,esc)}
+                ${n&&r.impact?`<small>${count(n,"page")} · ${size(r.impact.storage)} archivés</small>${impact(r.impact)}`:""}
                 ${n?`<button data-host="${esc(r.host)}">Voir les pistes de ${esc(named(r.host))} (${n}) →</button>`:""}</div>`;
         }).join("")||"<p>Aucune source pour ces critères.</p>";
     }
@@ -66,7 +89,7 @@ function renderDirectory(data,sites,communes,esc,selectHost){
     box.onclick=e=>{
         const b=e.target.closest("button");if(!b)return;
         if(b.dataset.host)return selectHost(b.dataset.host);
-        if(b.id==="ex-clear"){state="";el("ex-find").value=el("ex-origin").value="";}
+        if(b.id==="ex-clear"){state="";if(el("ex-tested"))el("ex-tested").checked=false;el("ex-find").value=el("ex-origin").value="";}
         if(b.dataset.state){
             state=state===b.dataset.state?"":b.dataset.state;
             el("ex-index").open=true;
@@ -88,7 +111,7 @@ export async function mount({esc,link}){
     main.innerHTML='<a href="?">‹ Découvertes</a><p role="status">Lecture du bilan…</p>';
     const r=await fetch("/api/vsf/revue?section=exploration",{cache:"no-store"});
     if(!r.ok)throw Error();
-    const {exploration:x,pages,date:stamp,communes,snapshot,zone}=await r.json();
+    const {exploration:x,impact:overall,pages,date:stamp,communes,snapshot,zone}=await r.json();
     if(!x)throw Error();
     const limits=x.limits,sites=Object.entries(x.sites),total=key=>sites.reduce((sum,[,s])=>sum+s[key],0);
     const current=pages.filter(p=>p.checked===stamp);
@@ -118,8 +141,13 @@ export async function mount({esc,link}){
         <div class="ex-grid"><div>
         <section><h2>Par commune</h2><div id="ex-towns"></div>
         <p>Les rapprochements par nom ou distance sont à vérifier. Ils ne modifient ni les scores ni les fiches VSF.</p></section>
+        <section id="apports"><h2>Apports aux dossiers</h2>
+        ${impact(overall)}
+        <p>${pages.filter(p=>p.observations).length} pages avec des informations extraites sur ${pages.length}. Un champ est compté une seule fois par dossier. Les fiches VSF restent en lecture seule.</p>
+        <p>Les données incomplètes ou ambiguës restent à vérifier. Les résultats par domaine peuvent se recouper.</p></section>
         <section id="annuaire"></section>
-        <section><h2>Budget du pilote</h2><p>Cumul du ${date(stamp).split(" ")[0]} · heure de Paris</p>
+        <section><h2>Budget du pilote</h2><p>Cumul du ${x.day.split("-").reverse().join("/")} · heure de Paris</p>
+        ${x.qualification?`<p>Qualification du ${date(x.qualification.date)} · ${count(x.qualification.requests,"requête")} · ${size(x.qualification.traffic)}</p>`:""}
         ${gauge("Requêtes",x.requests,limits.requests)}
         ${gauge("Téléchargements",x.traffic,limits.traffic,size)}
         ${gauge("Stockage",x.storage,limits.storage,size)}
@@ -136,7 +164,7 @@ export async function mount({esc,link}){
             <button type="submit">Copier la demande</button>
         </form>
         <p id="ex-copy" role="status"></p></section>
-        <section><h2>Sources autorisées</h2>
+        <section><h2>Sources du dernier parcours</h2>
         ${sites.map(([domain,s])=>`<details><summary>${esc(domain.replace(/^www\./,""))} · ${s.retained} URL</summary>
             <p>${s.requests}/${limits.host} requêtes · ${s.visited} réponses analysées · ${s.ignored} URL écartées · ${s.duplicates} doublons évités</p>
             <p>${count(spots(current.filter(p=>host(p)===domain)),"spot")} avec piste · profondeur ${s.depth}/${limits.depth}</p></details>`).join("")}
@@ -170,7 +198,10 @@ export async function mount({esc,link}){
                 ${p.new?" · Nouvelle URL":""}${p.kind==="pdf"?" · PDF":""}${p.known?" · Déjà connue":""}</small>
                 <div>${link(p.url,p.title)}</div>
                 ${p.checked!==stamp?`<p>Ancienne piste · ${date(p.checked)}</p>`:""}
-                ${p.spots.map(s=>`<a class="ex-match" href="?section=couverture&commune=${p.slug}&fiche=spot-${Number(s.id)}">
+                <small>${p.observations?count(p.observations,"observation"):"Aucun fait extrait"} · ${size(p.packed||0)}</small>
+                ${(p.targets||[]).map(t=>`<a class="ex-target" href="?section=couverture&commune=${p.slug}&fiche=${t.kind}-${Number(t.id)}">
+                    ${t.kind==="spot"?"Spot":"Service"} · ${esc(t.name)} #${Number(t.id)} · Voir les apports →</a>`).join("")}
+                ${p.spots.filter(s=>!p.targets?.some(t=>t.kind==="spot"&&s.id===t.id)).map(s=>`<a class="ex-match" href="?section=couverture&commune=${p.slug}&fiche=spot-${Number(s.id)}">
                     ${esc(s.name)} #${Number(s.id)} · ${esc(s.reason)} →</a>`).join("")}</div>`).join("")||"<p>Aucune piste.</p>"}`;
     }
     renderDirectory(x.directory,x.sites,communes,esc,h=>{

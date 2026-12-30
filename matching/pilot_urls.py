@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 
 from crawler.annuaire import STARTS
 from matching.service_evidence import distance_m
+from matching import apports
 
 PAGES = Path(__file__).resolve().parents[1]/"crawler/sources_pilotes.json"
 HOSTS = {h.removeprefix("www.") for h in STARTS} | {"guingamp-paimpol-agglo.bzh"}
@@ -16,7 +17,7 @@ GENERIC = {"parking","stationnement","place","camping","campings","service","ser
 
 
 def tokens(name):
-    value = unicodedata.normalize("NFD",name or "").encode("ascii","ignore").decode().lower()
+    value = unicodedata.normalize("NFD",(name or "").replace("’"," ").replace("–"," ")).encode("ascii","ignore").decode().lower()
     return set(re.findall("[a-z]{4,}",value))-GENERIC
 
 
@@ -35,7 +36,11 @@ def catalog(known):
     if not PAGES.exists():
         return {"date":None,"pages":[]}
     data = json.loads(PAGES.read_text(encoding="utf-8"))
-    data["pages"] = [p for p in data["pages"] if identity(p["url"]) and identity(p["url"]) not in known]
+    allowed={v["url"] for r in data.get("exploration",{}).get("directory",{}).get("records",[])
+             if r["state"]=="active" for v in r.get("qualification",{}).get("allowed",[])
+             if urlsplit(v["url"]).netloc==r["host"] and v["url"].startswith("https://")}
+    data["pages"] = [p for p in data["pages"] if (identity(p["url"]) or p["url"] in allowed)
+                     and identity(p["url"]) not in known]
     return data
 
 
@@ -77,4 +82,16 @@ def exploration(coverage):
         for match in matches(point,pages):
             by_url[match["url"]]["spots"].append(dict(id=point["id"],name=point["name"] or point["type"],
                                                       reason=match["reason"]))
+    for row in pages:
+        row["observations"]=len(row.pop("facts",[]))
+        row["targets"]=[]
+    for record in coverage["records"]:
+        for url in {f["url"] for f in record.get("contributions",[])}:
+            if url in by_url:
+                by_url[url]["targets"].append(dict(id=record["id"],kind=record["kind"],name=record["name"] or record["type"]))
+    for r in directory.get("exploration",{}).get("directory",{}).get("records",[]):
+        subset=[p for p in pages if urlsplit(p["url"]).hostname==r["host"]]
+        sizes={p.get("sha256"):p.get("packed",0) for p in subset}
+        r["impact"]=dict(apports.counts(coverage["records"],r["host"]),pages=len(subset),storage=sum(sizes.values()))
+    directory["impact"]=apports.counts(coverage["records"])
     return dict(directory,communes=coverage["communes"],zone=coverage["zone"],snapshot=coverage["date"])

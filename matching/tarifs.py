@@ -255,7 +255,7 @@ def evaluate(point, observations, blocker=""):
     return dict(pricing=fee, charge=decide("charge", point.get("charge"), options["charge"], rate_blocker))
 
 
-def analyse_group(group, objects, as_of, *, practical=False, identity=False):
+def analyse_group(group, objects, as_of, *, practical=False, identity=False, pilot=None):
     """Une cible principale et les services rattachés ou explicitement cités."""
     info = group["info"]
     spot = group["spot"]
@@ -347,6 +347,14 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False):
                         if field=="gps":
                             src["position"] = (obj["lat"], obj["lon"])
                         obs.append(evidence(field,value,src,as_of))
+        if pilot and (nature,ident)==pilot[0]:
+            # Ne pas compter deux fois une preuve du même document.
+            existing={(o["champ"],value_key(o["champ"],o["valeur"]),o["source"].get("empreinte")) for o in obs}
+            for o in pilot[1]:
+                signature=(o["champ"],value_key(o["champ"],o["valeur"]),o["source"]["empreinte"])
+                if signature not in existing:
+                    obs.append(o)
+                    existing.add(signature)
         blocker = ""
         if status == "à qualifier" or (nature == "spot" and ident and not group["strong"]):
             blocker = "Identité du lieu à confirmer" if nature == "spot" else "Prestation à attribuer"
