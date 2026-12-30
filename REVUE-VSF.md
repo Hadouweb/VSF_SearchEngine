@@ -101,3 +101,13 @@ Exécuter `.\.venv\Scripts\python.exe -B -m unittest tests.test_revue tests.test
 - [Service d’eau](http://127.0.0.1:8017/vsf/revue?service=82940&groupe=103) pour le rattachement par identifiant.
 - [Maison Kerloïck](http://127.0.0.1:8017/vsf/revue?groupe=210) pour un candidat sans spot attribué.
 - [Kerdual](http://127.0.0.1:8017/vsf/revue?groupe=1273&type=history) pour un retrait historique.
+
+## Couverture communale
+
+[Couverture](/vsf/revue?section=couverture) accepte les paramètres `commune=plehedel`, `commune=lanloup` ou `commune=paimpol`. Une fiche se partage avec `fiche=spot-123` ou `fiche=service-123`. Les coordonnées VSF déterminent la commune selon les polygones de l’API Découpage administratif. Les îles et les trous sont pris en compte.
+
+À chaque recalcul, la lecture de voisinage conserve les points de ces communes dans `nouveautes_dt.territoire`, séparés des candidats. L’API assemble automatiquement les dossiers à la première ouverture de Couverture pour chaque instantané. Le cache est remplacé à la prochaine lecture. Aucun accès SQL supplémentaire à VSF. Le relevé détaillé des dossiers de référence complète la zone, qui couvre les spots et six types de services. Un champ non lu reste à vérifier. Les 205 dossiers de référence restent séparés de cet inventaire.
+
+La proportion affichée mesure les fiches avec au moins une source retenue, y compris OSM. Les compteurs par source se recoupent. Le score de fiabilité est calculé séparément. La proximité d’une page géolocalisée est une piste. Les fiches Web supplémentaires sont retenues pour les spots si le titre normalisé correspond à un nom distinctif, la source est reconnue et sa seule position est à 80 m au plus. Les équipements d’un spot nécessitent leur propre preuve. Les dates de collecte sont indépendantes de la lecture VSF.
+
+En local, renouveler le fichier des candidats avec `python -m scripts.discover_datatourisme` à partir d’une capture déjà disponible. Un ancien instantané sans territoire affiche un avertissement et les seules fiches du relevé détaillé.

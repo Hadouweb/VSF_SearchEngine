@@ -1,4 +1,6 @@
 ﻿import sqlite3
+from functools import lru_cache
+from threading import Lock
 import os
 import json
 from pathlib import Path
@@ -53,13 +55,28 @@ def datatourisme_record(uuid: str):
     return {"source":"DATAtourisme","collecte":stamp,"fiche":records[uuid]}
 
 
+_coverage_lock = Lock()
+
+
+@lru_cache(maxsize=1)
+def _coverage(path, stamp):
+    # Construire une seule fois par lecture VSF, sans charger la revue sur mobile.
+    from matching.couverture import build
+    with path.open(encoding="utf-8") as stream:
+        return build(json.load(stream))
+
+
 @router.get("/api/vsf/revue")
-def local_review():
+def local_review(section: str = ""):
     try:
         if os.getenv("DISCOVERY_READONLY") == "1":
             path = Path("/cache/review.json")
             if not path.is_file():
                 raise HTTPException(503, "Première lecture de production en attente")
+            if section == "couverture":
+                with _coverage_lock:
+                    result = _coverage(path, path.stat().st_mtime_ns)
+                return JSONResponse(result, headers={"Cache-Control": "no-store"})
             return FileResponse(path, media_type="application/json", headers={"Cache-Control": "no-store"})
         data = with_decisions(read_review())
         path = ROOT/"data/datatourisme/discovery/candidates.json"
@@ -67,6 +84,9 @@ def local_review():
             candidates = json.loads(path.read_text(encoding="utf-8"))
             if candidates["meta"]["collecte"]==data["meta"].get("datatourisme",{}).get("date"):
                 data["nouveautes_dt"] = candidates
+        if section == "couverture":
+            from matching.couverture import build
+            data = build(data)
         return JSONResponse(data, headers={"Cache-Control": "no-store"})
     except FileNotFoundError:
         raise HTTPException(503, "Lecture Docker à préparer avec Revue-VSF.ps1")

@@ -233,4 +233,9 @@ def discover(capture,groups):
                             proposals=proposals,spot=p["spot"],camp=p["camp"]))
     summary = dict(collecte=stamp,vsf=capture["meta"]["date"],total=len(catalog),eligible=len(eligible),
                    exclusions=stats,retenus=Counter(k for r in records for k in r["proposals"]))
-    return dict(meta=summary,records=records)
+    result = dict(meta=summary, records=records)
+    # La seconde lecture contient aussi les lieux sans dossier documentaire.
+    # Garder les points pilotes avant que le flux de proximité soit libéré.
+    from matching.territoire import inventory
+    result["territoire"] = inventory(capture["points"])
+    return result
