@@ -8,7 +8,7 @@ lxml
 pydantic
 pyyaml
 python-dotenv
-meilisearch
+psycopg[binary]==3.3.11
 fastapi
 uvicorn
 psutil

@@ -594,7 +594,16 @@ class KnowledgeSpider(scrapy.Spider):
 
         doc = result["document"]
 
+        # Le texte complet est transitoire, même dans la file SQLite du collecteur.
+        from crawler.observations import place_facts
+        doc = {**{k:doc[k] for k in ("title", "url", "domain", "canonical_url", "raw_hash",
+               "text_hash", "mime_type", "extracted_at", "language", "categories", "document_type",
+               "coordinates", "addresses", "relevance_score") if k in doc},
+               "metadata":{"http":{k:v for k,v in http.items() if k in ("etag","last_modified","http_status")}},
+               "facts":place_facts(doc.get("full_content") or doc.get("content") or "")}
+        links = result["document"].get("links", [])
         doc["id"] = save_document(doc)
+        result["document"] = dict(doc, links=links)
 
         result["indexed"] = False
 

@@ -4,7 +4,7 @@ import os
 import gzip
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, Response, RedirectResponse
+from fastapi.responses import FileResponse, Response, RedirectResponse, JSONResponse
 from urllib.parse import urlencode
 
 from storage.database import get_statistics
@@ -34,7 +34,7 @@ def review_assets(asset: str):
         if not path.is_file():
             raise HTTPException(404)
         return FileResponse(path)
-    if asset not in {"depart.js", "depart.css", "exploration.js", "exploration.css", "recherche-web.js", "couverture.js", "couverture.css", "revue.js", "revue.css", "fiche.js", "fiche.css", "vsf-logo.png", "pictos.js",
+    if asset not in {"dossiers.js", "dossiers.css", "revue.js", "revue.css", "fiche.js", "fiche.css", "vsf-logo.png", "pictos.js",
                      "propositions.js", "voisinage.js", "voisinage.css", "ia.js", "ia.css", "tarifs.js", "tarifs.css",
                      "fiabilite.js", "fiabilite.css", "nouveautes-dt.js"}:
         raise HTTPException(404)
@@ -91,9 +91,25 @@ def search(
     domain: str | None = None,
     category: str | None = None,
     limit: int = Query(20, ge=1, le=100),
-    offset: int = Query(0, ge=0)
+    offset: int = Query(0, ge=0),
+    family: str = "document",
+    lat: float | None = Query(None, ge=-90, le=90),
+    lon: float | None = Query(None, ge=-180, le=180),
+    radius: int = Query(500, ge=1, le=100000)
 ):
-
+    from storage import discovery
+    if family == "dossier":
+        if (lat is None) != (lon is None):
+            raise HTTPException(422, "Coordonnées incomplètes")
+        if not discovery.enabled():
+            raise HTTPException(503, "PostGIS en attente")
+        from api.vsf_routes import local_review
+        local_review("dossiers")
+        center = None if lat is None else (lat,lon,radius)
+        return JSONResponse(discovery.find("dossier",q,limit,offset,center=center),
+                            headers={"Cache-Control":"no-store"})
+    if family != "document":
+        raise HTTPException(422,"Collection inconnue")
     return search_documents(
         query=q,
         language=language,

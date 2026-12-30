@@ -2,7 +2,29 @@
 
 La [revue privée](https://discovery.vanspotfinder.com/vsf/revue) présente les décisions du moteur et les dates des sources. Le navigateur doit disposer du certificat client propriétaire de Tools. Après un changement dans VSF, actualiser la page après la prochaine lecture, toutes les 15 minutes. Les preuves Web, OSM et DATAtourisme proviennent des dernières collectes importées.
 
-Le projet Compose est indépendant du poste de développement. Il regroupe une API FastAPI, un index Meilisearch sans port publié et un frontal HTTPS. Le navigateur n’accède jamais à la base de production. L’API monte les sources et les résultats en lecture seule.
+Le projet Compose réunit FastAPI, PostgreSQL 17 avec PostGIS 3.5 et le frontal HTTPS. La base Discovery reste sur un réseau interne, sans port publié. Seul le compte applicatif dédié est monté dans le moteur. Les données VSF et les archives historiques sont montées en lecture seule.
+
+## Bascule de l’infrastructure privée
+
+La commande SSH `publish` livre les modules applicatifs et l’interface. Elle laisse les conteneurs en place. Sans `DISCOVERY_PG_HOST`, Découvertes lit le cache existant. L’installation complète nécessite le déploiement du paquet et de sa configuration Compose par l’administrateur du projet Discovery.
+
+Sauvegarder la configuration en service, les volumes, l’image applicative précédente et le cache. Conserver le même projet Compose, le frontal protégé et les montages privés. Vérifier la place disponible pour faire coexister les deux installations. Depuis la racine du paquet décompressé, avec les fichiers privés habituels déjà installés, exécuter les commandes suivantes.
+
+```sh
+python3 deploy/prepare_db.py ../pg-secrets
+docker compose config --quiet
+docker compose up -d --wait postgres
+docker compose build engine
+docker compose run --rm --no-deps engine python -m deploy.index
+docker compose up -d --wait engine
+docker compose exec -T engine python -m deploy.check_postgis
+```
+
+Le répertoire privé des secrets doit rester en mode 0700. Sauvegarder ses deux fichiers séparément sans les afficher. Le script d’initialisation SQL s’applique uniquement à un volume neuf. L’import facultatif `deploy.index` demande la base documentaire historique sous `../inputs/database/documents.db` et copie uniquement ses métadonnées. Les dossiers sont calculés indépendamment à partir du cache. Le contrôle vérifie le moteur actif, les identifiants uniques, le nombre de fiches et une recherche géographique. Il affiche des agrégats par commune.
+
+Vérifier l’accès avec le certificat propriétaire, le refus sans certificat et la date après le prochain cycle de lecture. Adapter les contrôles privés de publication et de statut qui interrogent l’ancien index. Une fois ces vérifications réussies, arrêter uniquement l’ancien service d’indexation avec sa configuration précédente. Conserver son volume pendant la période de retour arrière. En cas d’échec, restaurer la configuration et l’image précédentes puis redémarrer les anciens services. Ne supprimer aucun volume et ne modifier aucune table VSF.
+
+## Préparation des paquets
 
 Pour préparer les éléments hors Git sur le poste documentaire, exécuter depuis la racine du moteur les commandes suivantes.
 

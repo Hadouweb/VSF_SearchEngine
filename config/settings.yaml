@@ -84,14 +84,12 @@ storage:
   crawl_state_directory: "data/crawl_state"
 
   raw_documents:
-    enabled: true
+    enabled: false
     compression: "gzip"
     retention_days: 7
 
 search:
-  engine: "meilisearch"
-  url: "http://127.0.0.1:7700"
-  index_name: "documents"
+  engine: "postgresql"
   default_limit: 20
 
 api:

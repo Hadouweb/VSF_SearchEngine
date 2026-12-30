@@ -4,7 +4,6 @@ import math
 import re
 import time
 import unicodedata
-import requests
 
 from pathlib import Path
 from difflib import SequenceMatcher
@@ -20,7 +19,7 @@ if not __package__:
 from matching import vsf_reader
 DOC_DB = DATA / "documents.db"
 
-MEILI = "http://127.0.0.1:7700"
+from search.search_engine import search_documents
 
 BOUNDS = (48.0, 49.0, -3.8, -1.9)
 
@@ -332,7 +331,7 @@ def score_match(place, doc):
     }
 
 
-def search_candidates(session, place):
+def search_candidates(place):
     queries = set()
 
     if place["tokens"]:
@@ -351,18 +350,7 @@ def search_candidates(session, place):
     ids = set()
 
     for query in sorted(queries):
-        response = session.post(
-            MEILI + "/indexes/documents/search",
-            json={
-                "q": query,
-                "limit": 25,
-                "attributesToRetrieve": ["id"]
-            },
-            timeout=30
-        )
-        response.raise_for_status()
-
-        for hit in response.json().get("hits", []):
+        for hit in search_documents(query=query,limit=25)["hits"]:
             ids.add(int(hit["id"]))
 
     return ids
@@ -400,12 +388,11 @@ def main():
     matched_places = set()
     matched_documents = set()
 
-    session = requests.Session()
 
 
     for i, place in enumerate(places, 1):
 
-        candidate_ids = search_candidates(session, place)
+        candidate_ids = search_candidates(place)
 
         # Include geographically close documents even
         # when the place has no distinctive name.

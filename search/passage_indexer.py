@@ -1,132 +1,10 @@
-﻿import json
-import time
-import requests
-
+import json
 from collections import defaultdict
 
+from storage import discovery
 from storage.passage_repository import get_connection
 
-
-BASE_URL = "http://127.0.0.1:7700"
-
-INDEX = "passages"
-
 BATCH_SIZE = 1000
-
-SESSION = requests.Session()
-
-
-def request(method, path, **kwargs):
-
-    response = SESSION.request(
-        method,
-        BASE_URL + path,
-        timeout=120,
-        **kwargs
-    )
-
-    response.raise_for_status()
-
-    return response.json()
-
-
-def wait_task(task, timeout=600):
-
-    task_id = task["taskUid"]
-
-    start = time.monotonic()
-
-    while True:
-
-        result = request(
-            "GET",
-            f"/tasks/{task_id}"
-        )
-
-        status = result["status"]
-
-        if status == "succeeded":
-            return result
-
-        if status in {"failed", "canceled"}:
-            raise RuntimeError(result)
-
-        if time.monotonic() - start > timeout:
-            raise TimeoutError(task_id)
-
-        time.sleep(0.25)
-
-
-def initialize_index():
-
-    response = SESSION.get(
-        BASE_URL + f"/indexes/{INDEX}",
-        timeout=30
-    )
-
-    if response.status_code == 404:
-
-        wait_task(request(
-            "POST",
-            "/indexes",
-            json={
-                "uid": INDEX,
-                "primaryKey": "id"
-            }
-        ))
-
-    else:
-
-        response.raise_for_status()
-
-        if response.json()["primaryKey"] != "id":
-            raise RuntimeError("Unexpected primary key")
-
-    settings = {
-
-        "searchableAttributes": [
-            "text",
-            "place_names",
-            "localities",
-            "title",
-            "sections",
-            "concepts"
-        ],
-
-        "filterableAttributes": [
-            "document_id",
-            "domain",
-            "language",
-            "document_type",
-            "concepts",
-            "flags",
-            "localities"
-        ],
-
-        "sortableAttributes": [
-            "score"
-        ],
-
-        "rankingRules": [
-            "words",
-            "typo",
-            "proximity",
-            "attribute",
-            "sort",
-            "exactness",
-            "score:desc"
-        ],
-
-        "pagination": {
-            "maxTotalHits": 10000
-        }
-    }
-
-    wait_task(request(
-        "PATCH",
-        f"/indexes/{INDEX}/settings",
-        json=settings
-    ))
 
 
 def load_document_context(connection):
@@ -251,66 +129,19 @@ def iter_batches():
 
 
 def rebuild_index():
-
-    start = time.perf_counter()
-
-    initialize_index()
-
-    # Clear only the derived passages index.
-    # SQLite and the documents index remain unchanged.
-
-    wait_task(request(
-        "DELETE",
-        f"/indexes/{INDEX}/documents"
-    ))
-
-    total = 0
-
-    for batch in iter_batches():
-
-        task = request(
-            "POST",
-            f"/indexes/{INDEX}/documents",
-            json=batch
-        )
-
-        wait_task(task)
-
-        total += len(batch)
-
-        print(
-            "Indexed:", total,
-            "| Time:",
-            round(time.perf_counter() - start, 2),
-            "s",
-            flush=True
-        )
-
-    elapsed = time.perf_counter() - start
-
-    stats = request(
-        "GET",
-        f"/indexes/{INDEX}/stats"
-    )
-
-    summary = {
-        "submitted_passages": total,
-        "indexed_passages": stats["numberOfDocuments"],
-        "duration_seconds": round(elapsed, 2),
-        "passages_per_second": round(
-            total / max(elapsed, 0.001), 2
-        ),
-        "is_indexing": stats["isIndexing"]
-    }
-
-    print("\nFINAL SUMMARY")
-
-    print(json.dumps(summary, indent=2))
-
-    if total != stats["numberOfDocuments"]:
-        raise RuntimeError("Index count mismatch")
+    discovery.initialize()
+    count = 0
+    with discovery.connection() as db:
+        db.execute("DELETE FROM discovery.items WHERE family='passage'")
+        for rows in iter_batches():
+            for r in rows:
+                r["text"] = r["text"][:300]
+                for key in ("sections", "values", "flags", "sources"):
+                    r.pop(key)
+            discovery.write(db, "passage", rows)
+            count += len(rows)
+    return count
 
 
 if __name__ == "__main__":
-
-    rebuild_index()
+    print(rebuild_index())

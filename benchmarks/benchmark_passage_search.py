@@ -1,4 +1,4 @@
-﻿import json
+import json
 import time
 
 from pathlib import Path
@@ -153,7 +153,7 @@ def main():
         print(
             "Hits:", report["estimated_total_hits"],
             "| Documents:", report["distinct_documents_in_hits"],
-            "| Meili:", report["processing_ms"], "ms",
+            "| PostgreSQL", report["processing_ms"], "ms",
             "| Client:", report["client_ms"], "ms"
         )
 

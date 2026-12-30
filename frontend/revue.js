@@ -131,7 +131,7 @@ function updateFilters(){
     const total=(a,k)=>entries.filter(x=>!x.contextOnly&&x.action===a&&(!k||x.kind===k)).length;
     $("filters").innerHTML=Object.entries(sections).map(([k,name])=>
         `<button data-action="${k}" aria-pressed="${action===k}">${name} <b>${total(k)}</b></button>`).join("")+
-        `<button type="button" data-coverage>Couverture</button><button type="button" data-explore>Exploration</button><button type="button" data-depart>Départ de zéro</button><button class="pending" data-action="unassigned" aria-pressed="${action==="unassigned"}" title="Dossiers sans spot identifié ni proposition de spot">À qualifier <b>${total("unassigned")}</b></button>`;
+        `<a class="all-files" href="/vsf/revue">Tous les dossiers</a><button class="pending" data-action="unassigned" aria-pressed="${action==="unassigned"}" title="Dossiers sans spot identifié ni proposition de spot">À qualifier <b>${total("unassigned")}</b></button>`;
     let base=entries.filter(x=>!x.contextOnly&&x.action===action&&x.kind===kind);
     const facets=$("facets");
     facets.innerHTML=action==="unassigned"?
@@ -364,9 +364,6 @@ function start(data){
         $("query").value="";filter="all";fieldFilter=decisionFilter=category=hostFilter="";current=extra=null;refresh(true,true);
     }
     $("filters").onclick=e=>{
-        if(e.target.closest("[data-depart]"))return location.assign("?section=depart");
-        if(e.target.closest("[data-explore]"))return location.assign("?section=exploration");
-        if(e.target.closest("[data-coverage]"))return location.assign("?section=couverture");
         const b=e.target.closest("[data-action]");if(!b)return;
         action=b.dataset.action;
         if(action==="unassigned")kind="spot";
@@ -449,23 +446,17 @@ async function readProof(id){
     }
 }
 const section=new URLSearchParams(location.search).get("section");
-if(section==="depart"){
+const requestParams=new URLSearchParams(location.search);
+const classic=Object.hasOwn(sections,section)||section==="unassigned"||
+    ["groupe","service","spot","document","nouveau","type"].some(key=>requestParams.has(key));
+if(!classic){
     const css=document.createElement("link");
-    css.rel="stylesheet";css.href="/static/depart.css?v=1";document.head.append(css);
-    import("./depart.js?v=1").then(m=>m.mount({esc,link}))
-        .catch(()=>{$("summary").textContent="Comparaison indisponible";
-            document.querySelector("main").innerHTML='<a href="?section=exploration">‹ Exploration</a><p role="alert">La comparaison attend une lecture de production valide. Actualisez la page.</p>';});
-}else if(section==="exploration"){
-    const css=document.createElement("link");
-    css.rel="stylesheet";css.href="/static/exploration.css?v=6";document.head.append(css);
-    import("./exploration.js?v=10").then(m=>m.mount({esc,link}))
-        .catch(()=>{$("summary").textContent="Exploration indisponible";
-            document.querySelector("main").innerHTML='<a href="?">‹ Découvertes</a><p role="alert">Bilan indisponible. Actualisez la page.</p>';});
-}else if(section==="couverture"){
-    const css=document.createElement("link");
-    css.rel="stylesheet";css.href="/static/couverture.css?v=2";document.head.append(css);
-    import("./couverture.js?v=6").then(m=>m.mount({esc,fold,link,readProof,pointTitle}))
-        .catch(()=>{$("summary").textContent="Couverture indisponible. Actualisez la page.";});
+    css.rel="stylesheet";css.href="/static/dossiers.css?v=1";document.head.append(css);
+    import("./dossiers.js?v=1").then(m=>m.mount({esc,fold,link,types,pointTitle,date}))
+        .catch(()=>{
+            $("summary").textContent="Dossiers indisponibles";
+            $("detail").innerHTML='<section class="empty" role="alert">La dernière lecture est indisponible. <a href="?section=edit">Ouvrir les dossiers de référence</a></section>';
+        });
 }else{
     const css=document.createElement("link");
     css.rel="stylesheet";css.href="/static/maptiler.css";document.head.append(css);

@@ -298,16 +298,24 @@ class Town:
         retry_scan=not e["plan"] and (e.get("extractionVersion")!=VERSION or
                                       e.get("retention")=="retry" or
                                       (e.get("kind")=="pdf" and not e.get("readable")))
+        def checked():
+            with self.budget.lock:
+                row=self.budget.journal.data["current"].get(e.get("final",url))
+                if row and row["sha256"]==prior:
+                    row.update(checked=utc(),validators=e.get("validators",{}),extractor=str(VERSION))
+                    self.budget.save(self.budget.journal.path,self.budget.journal.data)
         try:
             final,body=client.get(url,validators=None if retry_scan else e.get("validators"))
         except ex.NotModified:
             if not prior:
                 raise ex.Skip("Version absente")
+            checked()
             self.stats["unchanged"]+=1
             return
         digest=hashlib.sha256(body).hexdigest()
         if digest==prior and final==e.get("final") and not retry_scan:
             e["validators"]=client.validators
+            checked()
             self.stats["unchanged"]+=1
             return
         if final.lower().endswith(".xml")!=e["plan"]:
@@ -334,6 +342,11 @@ class Town:
             if self.selective:
                 keep=info if info["topics"] or not info["readable"] else None
                 entry.update(self.budget.journal.record(final,body,kind,keep))
+                with self.budget.lock:
+                    current=self.budget.journal.data["current"][final]
+                    if client.validators:
+                        current.update(validators=client.validators,extractor=str(VERSION))
+                        self.budget.save(self.budget.journal.path,self.budget.journal.data)
                 if entry["retention"]!="proof":
                     entry["metadataOnly"]=True
                 if not keep:
@@ -585,6 +598,8 @@ def run(minutes,root=ex.ROOT,output=ex.OUTPUT,limits=ex.LIMITS):
                        reason="Durée atteinte" if seconds>=minutes*60 else " · ".join(sorted(reasons)))
         payload=report(old,budget,towns,session)
         ex.write(output,payload)
+        from crawler.import_urls import after_collect
+        after_collect(budget.journal.data)
         print(session,flush=True)
         for host,stats in payload["exploration"]["sites"].items():
             print(host,stats,flush=True)

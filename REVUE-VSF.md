@@ -2,11 +2,17 @@
 
 Ouvrir [la revue](http://127.0.0.1:8017/vsf/revue) après avoir lancé `.\Revue-VSF.ps1 -HorsLigne -Port 8017` depuis le dossier Search Engine Test. Le port par défaut reste 8000 si on omet `-Port`.
 
-Découvertes est l’unique interface. Les anciens chemins de consultation y redirigent. Les preuves peuvent se lire intégralement dans la fiche. Les comparaisons OSM restent visibles lorsqu’un lien existe. La carte intégrée utilise les fonds MapTiler. Les données sources sont conservées.
+Découvertes est l’unique interface. Les anciens chemins de consultation y redirigent. Les preuves peuvent se lire intégralement dans la fiche. Les comparaisons OSM restent visibles lorsqu’un lien existe. La carte intégrée utilise les fonds MapTiler. Les archives historiques restent disponibles.
 
 La comparaison distingue les champs de la fiche des « Éléments pour la description ». Cette section ne présente que les éléments documentés. Le suffixe `#description` y mène directement, par exemple pour [le spot de Paimpol](http://127.0.0.1:8017/vsf/revue?groupe=103#description) ou [la vidange de Pléneuf-Val-André](http://127.0.0.1:8017/vsf/revue?groupe=365&service=82831#description). Les mentions de services restant à attribuer et les données de rapprochement sont consultables dans les volets repliés en bas du tableau. Les requêtes et décisions V4 archivées conservent leur périmètre initial.
 
 Le [dictionnaire métier proposé](docs/metier/dictionnaire-vsf-v0.1.json) décrit les champs de la copie 086, les faits documentaires et les règles de décision envisagées. Les exemples détaillés restent sur le poste dans `docs/metier/DICTIONNAIRE-VSF.md`. Aucune publication automatique n’est activée.
+
+## Écran unique
+
+Les filtres de Découvertes permettent de choisir la commune, le type de fiche et son état. Une découverte sans correspondance reste une proposition. Un relevé de zone incomplet impose une vérification. La fiche du lieu et chaque service ont leurs propres preuves. La date de lecture de VSF et la date de collecte Web peuvent différer.
+
+Le bouton Collecte prépare une demande manuelle. Les anciens liens Couverture, Exploration et Départ de zéro rejoignent la même interface. Les sections techniques ci-dessous décrivent aussi les calculs historiques et leurs anciens écrans. Le [guide de déploiement](deploy/README.md) décrit le passage du cache à PostgreSQL et PostGIS.
 
 ## Démarrage
 
@@ -122,7 +128,7 @@ Dans Couverture, « Dossiers par commune » affiche les trois totaux indépendam
 
 ### Exploration des trois communes
 
-La rubrique `/vsf/revue?section=exploration` présente le bilan de la dernière collecte publique. L’API protégée lit ce catalogue et rapproche les pistes des spots de la dernière lecture VSF. Le champ « spots avec piste » compte les identifiants distincts, y compris les pages déjà connues. Les archives restent hors VPS. Seuls les faits attribués entrent dans les décisions par champ de Couverture. Aucune écriture dans Meilisearch ou VSF.
+La rubrique `/vsf/revue?section=exploration` présente le bilan de la dernière collecte publique. L’API protégée lit ce catalogue et rapproche les pistes des spots de la dernière lecture VSF. Le champ « spots avec piste » compte les identifiants distincts, y compris les pages déjà connues. Les archives restent hors VPS. Seuls les faits attribués entrent dans les décisions par champ de Couverture. VSF reste en lecture seule.
 
 Le lancement est manuel, sans planification. Sur le poste Cloud, dans le dépôt déjà initialisé avec son répertoire persistant `data/exploration`, utiliser `python -m crawler.exploration --minutes 60`. Depuis le téléphone, le formulaire de la rubrique permet de préparer une demande à coller dans la conversation Discovery. Il ne lance aucune requête de collecte. Le VPS reste en lecture seule et ne dispose pas d’une route pour démarrer une collecte.
 
@@ -185,9 +191,9 @@ L’option `--soak` maintient le contrôle jusqu’à la fin de la fenêtre si l
 
 - Une page sans thème utile laisse une entrée technique. Les liens admissibles sont visités et le corps est écarté.
 - Une piste sans observation garde un extrait contigu du texte normalisé ou son titre quand seul celui-ci correspond. Les PDF indiquent la page de l’extrait quand il vient du corps.
-- Pour chaque version qui fournit des observations, le journal conserve le passage, les faits, la date, les réserves et l’empreinte. Une nouvelle empreinte ne remplace pas les preuves de la version précédente. Les PDF lus par reconnaissance optique avec des observations et les sources déjà signalées en contradiction conservent aussi un original compressé.
+- Pour chaque version qui fournit des observations, le journal conserve le passage, les faits, la date, les réserves et l’empreinte. Une nouvelle empreinte ne remplace pas les preuves de la version précédente. La nouvelle collecte écarte aussi le corps des PDF et des pages en contradiction après extraction.
 - Le collecteur public ne reçoit aucune fiche VSF. Les contradictions avec VSF sont déterminées ensuite dans la revue privée. La preuve correspondante comprend l’extrait, la référence, la page si disponible, la date, l’empreinte et le score calculé à ce stade. Une contradiction découverte après coup ne rétablit pas un original écarté.
-- Les documents téléchargés mais sans texte exploitable sont gardés temporairement sous le suffixe `.retry`. Le collecteur vérifie leur expiration au prochain lancement manuel après sept jours. Cette opération ne touche jamais les originaux de preuve. Les erreurs HTTP sont consignées séparément.
+- Les échecs de lecture laissent une trace technique. Le collecteur ne crée plus de fichier de reprise contenant le document. Les anciens originaux peuvent encore servir à une relecture locale.
 
 `python -m crawler.mairies --reprocess` peut relire hors ligne les originaux restants et les scans en attente. Il saute les entrées sans archive, dont les observations restent disponibles. Une nouvelle version de l’extracteur entraîne une relecture réseau au prochain passage. Pour une page municipale modifiée sans thème, l’ancienne piste disparaît du catalogue actif.
 

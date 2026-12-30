@@ -9,16 +9,32 @@ services:
     mem_limit: 2g
     cpus: 2.0
 
-  meilisearch:
-    image: getmeili/meilisearch:latest
-    container_name: search-engine-meilisearch
+  postgres:
+    image: postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:7700:7700"
+    networks: [database]
+    ports: ['127.0.0.1:55432:5432']
+    security_opt: [no-new-privileges:true]
     environment:
-      MEILI_ENV: development
-      MEILI_NO_ANALYTICS: "true"
+      POSTGRES_DB: discovery
+      POSTGRES_PASSWORD_FILE: /run/secrets/discovery_admin
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    secrets: [discovery_admin, discovery_app]
     volumes:
-      - ./data/index:/meili_data
-    mem_limit: 2g
-    cpus: 2.0
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/30-discovery.sh:/docker-entrypoint-initdb.d/30-discovery.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d discovery && psql -U postgres -d discovery -Atc 'SELECT postgis_version() FROM pg_roles WHERE rolname=$$$$discovery_app$$$$' | grep -q GEOS"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    mem_limit: 768m
+networks:
+  database: {}
+volumes:
+  pgdata: {}
+secrets:
+  discovery_app:
+    file: ./data/pg-secrets/app
+  discovery_admin:
+    file: ./data/pg-secrets/admin

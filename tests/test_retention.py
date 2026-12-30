@@ -64,6 +64,7 @@ class Retention(unittest.TestCase):
             fresh.journal.validate(dict(first,facts=second["facts"]))
 
     def test_pdf_page_and_ocr_proof(self):
+        self.b.legacy_archive=True  # Fixture des anciennes archives à migrer
         text="Préface\fParking Pierre Loti : durée maximale de stationnement de 36 heures."
         with patch.object(m,"pdf_text",return_value=text):
             e=self.read("fiche.pdf",b"%PDF-1")
@@ -78,6 +79,7 @@ class Retention(unittest.TestCase):
         self.assertEqual(retention.snapshot(self.b)["modes"],{"facts":1,"proof":1})
 
     def test_retry_expiry_does_not_remove_shared_proof(self):
+        self.b.legacy_archive=True  # Fixture des anciennes archives à migrer
         data=b"%PDF-1"
         retry=dict(readable=False,facts=[])
         self.b.journal.record(BASE+"scan.pdf",data,"pdf",retry,checked=WHEN)
@@ -99,6 +101,7 @@ class Retention(unittest.TestCase):
             self.b.journal.expire()
 
     def test_retry_can_be_reprocessed_without_network(self):
+        self.b.legacy_archive=True  # Fixture des anciennes archives à migrer
         with patch.object(m,"pdf_text",return_value=""),patch.object(m,"scan_text",return_value=""):
             e=self.read("scan.pdf",b"%PDF-3")
         self.assertEqual(e["retention"],"retry")

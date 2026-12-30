@@ -406,6 +406,9 @@ def visit(host, budget, waiting, external, seen=None):
                 stats[kind]+=1
                 from crawler.retention import targeted
                 row=targeted(budget,final,body,kind,row,TOPIC)
+                if getattr(client,"validators",None) and final in budget.journal.data["current"]:
+                    budget.journal.data["current"][final].update(validators=client.validators,extractor="pilot-2")
+                    budget.save(budget.journal.path,budget.journal.data)
                 if not row:
                     if depth:
                         ignored.add(final)
@@ -555,6 +558,8 @@ def run(root=ROOT, output=OUTPUT, limits=LIMITS, *, minutes=None, qualify=False)
         report["warning"] = report["storage"]*100 >= limits["warning"]*limits["storage"]
         write(output,payload)
         write(budget.path,d)
+        from crawler.import_urls import after_collect
+        after_collect(budget.journal.data)
         print(info,len(pages),"pistes")
         return payload
 

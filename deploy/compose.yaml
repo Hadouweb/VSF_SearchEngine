@@ -13,22 +13,35 @@ services:
       context: .
       dockerfile: deploy/Dockerfile
     image: discovery-engine:local
-    networks: [review, search]
+    networks: [review, database]
     volumes: ["../inputs:/app/data:ro", "../cache:/cache:ro"]
     env_file: ../map.env
     mem_limit: 512m
-    depends_on: [index]
-  index:
-    <<: *base
-    image: getmeili/meilisearch:v1.15.2@sha256:fe500cf9cca05cb9f027981583f28eccf17d35d94499c1f8b7b844e7418152fc
-    networks: [search]
     environment:
-      MALLOC_ARENA_MAX: "2"
-      MEILI_NO_ANALYTICS: "true"
-      MEILI_MAX_INDEXING_MEMORY: "100Mb"
-      MEILI_MAX_INDEXING_THREADS: "1"
-    volumes: ["meili:/meili_data"]
-    mem_limit: 1200m
+      DISCOVERY_PG_HOST: postgres
+      DISCOVERY_PG_PASSWORD_FILE: /run/secrets/discovery_app
+    secrets: [discovery_app]
+    depends_on:
+      postgres: {condition: service_healthy}
+  postgres:
+    image: postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6
+    restart: unless-stopped
+    networks: [database]
+    security_opt: [no-new-privileges:true]
+    environment:
+      POSTGRES_DB: discovery
+      POSTGRES_PASSWORD_FILE: /run/secrets/discovery_admin
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    secrets: [discovery_admin, discovery_app]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/30-discovery.sh:/docker-entrypoint-initdb.d/30-discovery.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d discovery && psql -U postgres -d discovery -Atc 'SELECT postgis_version() FROM pg_roles WHERE rolname=$$$$discovery_app$$$$' | grep -q GEOS"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    mem_limit: 768m
   https:
     <<: *base
     image: caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
@@ -43,7 +56,12 @@ services:
 networks:
   edge: {}
   review: {internal: true}
-  search: {internal: true}
+  database: {internal: true}
 volumes:
   tls: {}
-  meili: {}
+  pgdata: {}
+secrets:
+  discovery_app:
+    file: ../pg-secrets/app
+  discovery_admin:
+    file: ../pg-secrets/admin

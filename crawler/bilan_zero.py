@@ -59,6 +59,16 @@ def dossier(group):
         proof = {k:lead[k] for k in ("title", "url", "sha256", "checked")}
         if located:
             proof.update(lat=lead["lat"], lon=lead["lon"])
+            # Liste fermée de faits pratiques. Ne jamais embarquer de texte libre.
+            if lead.get("facts"):
+                from crawler.observations import place_facts
+                proof["facts"] = []
+                for f in lead["facts"]:
+                    if f["field"] not in ("pricing","rate","hours","seasonal","maxstay","height"):
+                        continue
+                    if any(v["field"]==f["field"] and v["value"]==f["value"]
+                           for v in place_facts(f["excerpt"])):
+                        proof["facts"].append({k:f[k] for k in ("field","value","excerpt","issue","year") if k in f})
         else:
             proof["capacity"] = lead["capacity"]
         for code, excerpt in lead["services"].items():

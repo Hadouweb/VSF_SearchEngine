@@ -1,0 +1,45 @@
+#unified{max-width:1380px;padding-bottom:24px}
+#unified #filters{margin-top:16px;align-items:center}
+#unified #filters a,.all-files{font-size:13px;padding:8px}
+#unified #facets{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 15px}
+#unified select,#collect{font:inherit;background:white;border:1px solid var(--edge);color:var(--ink);border-radius:8px;padding:9px}
+#collect{margin-left:auto;background:#134542;color:white}
+#unified #facets a{font-size:13px}
+#unified .work{grid-template-columns:minmax(290px,32%) 1fr}
+#unified .result span{font-size:12px;color:var(--green)}
+.ds-sheet{padding:clamp(15px,2.4vw,27px);overflow-wrap:anywhere}
+.ds-line,.ds-links{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ds-state,.ds-links button,.ds-links a{font-size:13px;background:#e1f3eb;color:#145545;padding:6px 9px;border-radius:8px}
+.ds-links{justify-content:flex-start;margin:12px 0}
+.ds-links:empty{display:none}
+.ds-field{border-top:1px solid var(--edge);margin-top:16px;padding-top:13px}
+.ds-sheet small{font-size:13px}
+.ds-compare{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px;margin:8px 0}
+.ds-compare>div,.ds-proof{background:#f3f7f5;border-radius:9px;padding:10px}
+.ds-compare small{display:block;margin-bottom:4px}
+.ds-proof{margin-top:6px;font-size:13px}
+.ds-proof small{margin-left:8px}
+.ds-field p{font-size:13px;margin:5px 0}
+.ds-field summary{padding:5px 0}
+#unified .notice{font-size:13px;background:#fff2db;color:#754619;border-radius:8px;padding:10px;margin:8px 0}
+@media(max-width:849px){
+#unified #facets{display:grid;grid-template-columns:1fr 1fr}
+#unified select,#collect{min-width:0;width:100%;font-size:16px}
+#unified #facets a{grid-column:span 2}
+#unified #filters{flex-wrap:wrap;white-space:normal;gap:5px}
+#unified #filters button{font-size:12px;padding:6px 7px}
+#unified aside{height:275px}
+#unified .ds-sheet h2{font-size:21px}
+}
+@media(max-width:849px){
+body:has(#unified) nav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 9px}
+body:has(#unified) #stamp{grid-column:1/-1;grid-row:2;margin:0}
+body:has(#unified) #help{grid-column:3;grid-row:1}
+body:has(#unified) #summary{font-size:11px;white-space:normal}
+body:has(#unified) .brand{margin:0}
+body:has(#unified) .brand img{max-width:23vw}
+#unified #filters{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+#unified #filters button,#unified #filters a{flex:none;white-space:nowrap}
+}
+
+#minutes{width:80px;padding:8px;font-size:16px;border:1px solid var(--edge);border-radius:8px;margin:9px 5px}

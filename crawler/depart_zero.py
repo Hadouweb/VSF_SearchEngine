@@ -125,7 +125,7 @@ def inspect_document(host,url,body,budget):
         if loc and CARD.search(title) and (host in PORTALS or host==DIRECTORY):
             observations=place_facts(text)
             services={f["service"]:f["excerpt"] for f in observations if f.get("service")}
-            leads.append(dict(title=title,slug=slug,services=services,evidence=title,origin="fiche",**loc))
+            leads.append(dict(title=title,slug=slug,services=services,evidence=title,origin="fiche",facts=observations,**loc))
         for page_no,page in enumerate(pages,1):
             if not THEME.search(page):
                 continue
@@ -204,6 +204,9 @@ def visit(seed,budget,gate):
                     kind="pdf" if final.lower().endswith(".pdf") else "html"
                     info,links,leads,ocr=inspect_document(host,final,body,budget)
                     rec=budget.journal.record(final,body,kind,info)
+                    with budget.lock:
+                        budget.journal.data["current"][final].update(
+                            validators=getattr(client,"validators",{}), extractor="web-2")
                     for link in links:
                         add(final,link)
                     stats[kind]+=1
@@ -264,6 +267,8 @@ def collect(seconds,output):
         meter.save(output,data)
         if json.loads(output.read_bytes())!=data:
             raise ValueError("Relecture impossible")
+        from crawler.import_urls import after_collect
+        after_collect(data)
         print(total,flush=True)
 
 

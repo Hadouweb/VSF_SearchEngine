@@ -98,21 +98,23 @@ class Journal:
         facts=info.get("facts",[]) if info else []
         conflict=any(f.get("status")=="conflict" for f in facts)
         retry=info is not None and not info.get("readable",True)
-        proof=conflict or (facts and info.get("ocr"))
+        # Only legacy archive migration may need to replay an original.
+        legacy = getattr(b, "legacy_archive", False)
+        proof=legacy and (conflict or (facts and info.get("ocr")))
         mode="retry" if retry else "proof" if proof else "facts" if facts else "excerpt" if info else "metadata"
         name=f"{digest}.{kind}.gz"
         # Mesure comparative uniquement pendant un essai à froid.
         size=len(gzip.compress(body,compresslevel=3,mtime=0)) if getattr(b,"compare",False) else None
         row=dict(sha256=digest,checked=date,mode=mode)
         if info and mode!="retry":
-            row["quotes"]=info["quotes"]
+            row["quotes"]=[dict(q,text=q["text"][:320]) for q in info["quotes"][:8]]
         with getattr(b,"lock",nullcontext()):
             b.check()
             if size is not None:
                 self.baseline[name]=size
             if mode=="proof":
                 b.store(body,kind)
-            if mode=="retry":
+            if legacy and mode=="retry":
                 temporary=f"{digest}.{kind}.retry"
                 self.data["retry"].setdefault(temporary,(datetime.fromisoformat(date)+timedelta(days=7)).isoformat())
             if facts:
@@ -133,7 +135,7 @@ class Journal:
                 row=dict(previous,checked=date)
             self.data["current"][url]=row
             b.save(self.path,self.data)
-            if mode=="retry":
+            if legacy and mode=="retry":
                 b.store(body,kind,temporary=True)
         return dict(sha256=digest,retention=mode,packed=(b.root/name).stat().st_size if mode=="proof" else 0)
 

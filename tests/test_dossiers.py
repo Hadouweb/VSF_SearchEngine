@@ -1,0 +1,80 @@
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+from uuid import uuid4
+
+from crawler import exploration, mairies
+from crawler.import_urls import traces
+from matching import dossiers
+from search.indexer import to_index_document
+from storage import discovery
+from tests.test_couverture import PLACES, point
+
+
+def inventory():
+    rows = []
+    for i,slug in enumerate(PLACES,1):
+        p = point(slug,i,slug=slug,partial=True,contributions=[],decisions={},groups=[],
+                  score=0,niveau="documenter",sources=[],pistes=[])
+        rows.append(p)
+    rows[-1].update(name="Parking Pierre Loti", type="Parking", lat=48.784329,lon=-3.046314)
+    rows.append(dict(rows[-1],kind="service",type="trash",owner=3,name=None))
+    return dict(records=rows,communes=dict.fromkeys(PLACES),zone=True,date="2026-12-30T22:00:00Z")
+
+
+class Dossiers(unittest.TestCase):
+    def test_no_document_storage(self):
+        with tempfile.TemporaryDirectory() as work:
+            budget = mairies.Budget(Path(work),exploration.LIMITS)
+            info = dict(facts=[dict(field="name",value="Test",status="conflict")],
+                        quotes=[dict(text="Parking test")],ocr=True)
+            for i, details in enumerate((info,dict(readable=False,facts=[]),None)):
+                budget.journal.record("https://example.org/"+str(i), b"entire document", "pdf", details)
+            self.assertEqual(list(Path(work).glob("*.gz")),[])
+            self.assertEqual(list(Path(work).glob("*.retry")),[])
+            self.assertNotIn("entire document",budget.journal.path.read_text())
+            self.assertNotIn("quotes",json.dumps(list(traces(budget.journal.data))))
+            doc=to_index_document(dict(id=9,title="Nom",content="secret",full_content="secret"))
+            self.assertNotIn("secret",json.dumps(doc))
+
+    @patch.object(discovery,"enabled",return_value=False)
+    def test_three_towns_and_service_identity(self,_):
+        result=dossiers.build(inventory())
+        self.assertEqual(result["backend"],"cache")
+        records={r["id"]:r for r in result["records"]}
+        self.assertEqual(len(records),len(result["records"]))
+        self.assertEqual({r["slug"] for r in records.values()},set(PLACES))
+        spot=records["spot-3"]
+        self.assertIn("19h",str(spot["proofs"]))
+        service=records["service-3"]
+        self.assertEqual(service["parent"],spot["id"])
+        self.assertTrue(any(f["field"]=="category" for f in service["proofs"]))
+        self.assertFalse(any(f["field"] in ("maxstay","pricing","seasonal","hours") for f in service["proofs"]))
+        self.assertFalse(any(p["state"]=="unmatched" and p["lat"] is None for p in records.values()))
+        self.assertFalse(any(f["field"]=="project" for p in records.values() for f in p["proofs"]))
+
+    @patch.object(discovery,"enabled",return_value=False)
+    def test_incomplete_review_no_claim_of_creation(self,_):
+        data=inventory()
+        data["zone"]=False
+        self.assertNotIn("unmatched",dossiers.build(data)["counts"])
+
+    @unittest.skipUnless(os.getenv("DISCOVERY_TEST_POSTGIS")=="1","PostGIS local optionnel")
+    def test_sql_search_and_distance(self):
+        self.assertIn(os.environ["DISCOVERY_PG_HOST"],("localhost","127.0.0.1"))
+        discovery.initialize()
+        family="test-"+str(uuid4())
+        try:
+            with discovery.connection() as conn:
+                discovery.write(conn,family,[dict(id=k,name="Pléhédel",lat=lat,lon=lon)
+                                              for k,(lat,lon) in PLACES.items()])
+            self.assertEqual(discovery.find(family,"plehedel",offset=10)["estimatedTotalHits"],3)
+            hits=discovery.find(family,"Pléhédel",center=(*PLACES["plehedel"],100))["hits"]
+            self.assertEqual([r["id"] for r in hits],["plehedel"])
+            self.assertEqual(hits[0]["distance_m"],0)
+        finally:
+            with discovery.connection() as conn:
+                conn.execute("DELETE FROM discovery.items WHERE family=%s",(family,))

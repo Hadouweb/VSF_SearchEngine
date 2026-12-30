@@ -149,7 +149,19 @@ def crawl(host, seeds, folder, limit):
                         pending[target] = min(rank, pending.get(target,rank))
             except (ValueError, requests.RequestException, pymupdf.FileDataError, RuntimeError) as exc:
                 errors.append(dict(url=url, error=str(exc)[:400]))
-        report = dict(seed=seed, groups=groups, pages=list(pages.values()), errors=errors, stop=site.stop)
+        from matching.exploration import EQUIPMENT, find_evidence, territory_excerpt
+        specs = json.loads((ROOT/"config/sources_fiabilite.json").read_bytes())
+        compact = []
+        for page in pages.values():
+            text = " ".join(page["text"].split())
+            excerpts = {v[:320] for k in EQUIPMENT if (v:=find_evidence(text,k))}
+            for spec in specs.values():
+                if spec.get("role")=="territoire" and seed in (spec["url"],spec.get("document")):
+                    for k in spec["cibles"]:
+                        if v:=territory_excerpt(text,spec,k):
+                            excerpts.add(v[:320])
+            compact.append(dict(page,text=" … ".join(sorted(excerpts))))
+        report = dict(seed=seed, groups=groups, pages=compact, errors=errors, stop=site.stop)
         (folder/f"{groups[0]}.json").write_text(json.dumps(report,ensure_ascii=False),encoding="utf-8")
         print(groups, host, len(pages), site.stop or (errors[0]["error"][:100] if errors else ""),flush=True)
     site.session.close()

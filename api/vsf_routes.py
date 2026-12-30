@@ -88,9 +88,25 @@ def prepare_depart():
         try:
             path = Path("/cache/review.json")
             if path.is_file():
-                read_depart(path)
+                from storage.discovery import enabled
+                if enabled():
+                    with _coverage_lock:
+                        _dossiers(path, path.stat().st_mtime_ns)
+                else:
+                    read_depart(path)
         except Exception as exc:
-            logging.getLogger(__name__).warning("Départ de zéro indisponible (%s)", type(exc).__name__)
+            logging.getLogger(__name__).warning("Préparation de la revue indisponible (%s)", type(exc).__name__)
+
+
+@lru_cache(maxsize=1)
+def _dossiers(path, stamp):
+    from matching.dossiers import build
+    with path.open(encoding="utf-8") as file:
+        review = json.load(file)
+    cov = _coverage(path, stamp)
+    if path.stat().st_mtime_ns != stamp or review["meta"]["date"] != cov["date"]:
+        raise HTTPException(503, "Actualisation en cours")
+    return build(cov, review.get("nouveautes_dt"))
 
 
 @router.get("/api/vsf/revue")
@@ -100,6 +116,10 @@ def local_review(section: str = ""):
             path = Path("/cache/review.json")
             if not path.is_file():
                 raise HTTPException(503, "Première lecture de production en attente")
+            if section == "dossiers":
+                with _coverage_lock:
+                    result = _dossiers(path, path.stat().st_mtime_ns)
+                return JSONResponse(result, headers={"Cache-Control":"no-store"})
             if section in ("depart", "depart.txt"):
                 try:
                     data = read_depart(path)
@@ -134,7 +154,10 @@ def local_review(section: str = ""):
             candidates = json.loads(path.read_text(encoding="utf-8"))
             if candidates["meta"]["collecte"]==data["meta"].get("datatourisme",{}).get("date"):
                 data["nouveautes_dt"] = candidates
-        if section in ("couverture","exploration"):
+        if section == "dossiers":
+            from matching import couverture, dossiers
+            data = dossiers.build(couverture.build(data), data.get("nouveautes_dt"))
+        elif section in ("couverture","exploration"):
             from matching.couverture import build
             data = build(data)
             if section == "exploration":

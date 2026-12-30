@@ -16,6 +16,19 @@ py -3.12 -m venv .venv
 
 Ouvrir [Découvertes](http://127.0.0.1:8017/vsf/revue). Le mode hors ligne lit `data/revue/docker.json` sans interroger le backend VSF. Le fond MapTiler est facultatif. Les archives, les bases SQLite, l’index OSM, les captures et les résultats des benchmarks restent sur le poste. Un clone seul ne contient donc pas les 205 dossiers.
 
+## PostgreSQL 17 et PostGIS 3.5
+
+Découvertes réunit les spots et services issus des sources publiques avec les fiches VSF de Pléhédel, Lanloup et Paimpol. La base dédiée conserve les dossiers, les preuves courtes et les traces techniques des pages. La lecture de VSF est indépendante. Après installation des dépendances Python et de Docker Compose, activer la base locale avant de démarrer la revue.
+
+```powershell
+.\.venv\Scripts\python.exe deploy/prepare_db.py data/pg-secrets
+docker compose up -d --wait postgres
+$env:DISCOVERY_PG_HOST="127.0.0.1"
+$env:DISCOVERY_PG_PORT="55432"
+```
+
+Sous Linux, utiliser Python 3.12 avec les mêmes commandes et `export DISCOVERY_PG_HOST=127.0.0.1 DISCOVERY_PG_PORT=55432`. Les fichiers de secrets doivent rester privés et hors Git. Pour importer les traces d’un journal existant, lancer `python -m crawler.import_urls data/exploration/retention.json`. Le serveur synchronise les dossiers à partir de la revue. Sans variable d’hôte, la consultation reste disponible depuis le cache. Une panne de la base configurée est signalée.
+
 ## DATAtourisme
 
 Le client Python utilise la variable d’environnement `DATATOURISME_API_KEY` ou, sous Windows, l’identifiant générique `VSF_SearchEngine/DATATOURISME_API_KEY` de la session utilisateur. Pour enregistrer ou remplacer la clé dans le coffre Windows, utiliser la première commande. La seconde teste la lecture du catalogue avec un seul résultat.
