@@ -57,6 +57,8 @@ def unit(text):
 
 
 def value_key(field, value):
+    if field=="capacity":
+        return str(value).strip()
     if field in identite.FIELDS:
         return identite.value_key(field, value)
     if field not in FIELDS:
@@ -73,7 +75,7 @@ def value_key(field, value):
 
 
 def evidence(field, value, source, as_of, issue="", precision=15):
-    if field in identite.FIELDS:
+    if field in identite.FIELDS or field=="capacity":
         if field=="name" and identite.name_key(value) in identite.GENERIC:
             precision = 5
     elif field not in FIELDS:
@@ -369,6 +371,9 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False, pil
         if not rate_blocker and len({o["valeur"] for o in obs if o["champ"]=="pricing"}) > 1:
             rate_blocker = "Contradiction sur le caractère payant"
         decisions = evaluate(p, obs, rate_blocker)
+        if nature=="spot" and any(o["champ"]=="capacity" for o in obs):
+            decisions["capacity"]=decide("capacity",p.get("capacity"),candidates("capacity",obs),
+                                          blocker or ("Capacité non lue" if "capacity" not in p else ""))
         if practical:
             for field in pratique.SERVICE if nature == "service" else pratique.SPOT:
                 decisions[field] = decide(field, p.get(field), candidates(field, obs), scope((field,)))

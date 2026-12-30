@@ -2,7 +2,7 @@ import {serviceTypes as types,proposals,serviceView} from "./propositions.js";
 import {discoveries,mountDiscovery} from "./nouveautes-dt.js";
 import {mountSheet} from "./fiche.js?v=dt2";
 import {addReliability,levels,matchLevel,sorts,rankItems,scoreBadge} from "./fiabilite.js?v=dt1";
-import {matchesDecision,titles,titleFor} from "./tarifs.js?v=dt1";
+import {matchesDecision,titles,titleFor} from "./tarifs.js?v=mairies1";
 "use strict";
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -451,13 +451,13 @@ const section=new URLSearchParams(location.search).get("section");
 if(section==="exploration"){
     const css=document.createElement("link");
     css.rel="stylesheet";css.href="/static/exploration.css?v=6";document.head.append(css);
-    import("./exploration.js?v=6").then(m=>m.mount({esc,link}))
+    import("./exploration.js?v=7").then(m=>m.mount({esc,link}))
         .catch(()=>{$("summary").textContent="Exploration indisponible";
             document.querySelector("main").innerHTML='<a href="?">‹ Découvertes</a><p role="alert">Bilan indisponible. Actualisez la page.</p>';});
 }else if(section==="couverture"){
     const css=document.createElement("link");
     css.rel="stylesheet";css.href="/static/couverture.css?v=2";document.head.append(css);
-    import("./couverture.js?v=4").then(m=>m.mount({esc,fold,link,readProof,pointTitle}))
+    import("./couverture.js?v=5").then(m=>m.mount({esc,fold,link,readProof,pointTitle}))
         .catch(()=>{$("summary").textContent="Couverture indisponible. Actualisez la page.";});
 }else{
     const css=document.createElement("link");

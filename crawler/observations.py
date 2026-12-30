@@ -53,6 +53,15 @@ def extract(page,body):
             add("charge",rate[2]+" / 24 h",rate[0][-102:],year=rate[1],issue="Grille municipale par durée à vérifier")
     if not ((single or page.get("qualified")) and re.search(r"\baire\b|camping|parking", title,re.I)):
         return facts
+    facts.extend(place_facts(text))
+    return facts
+
+
+def place_facts(text):
+    """Tarifs, accès et services d’un passage déjà attribué à un seul lieu."""
+    facts=[]
+    def add(field,value,excerpt=None,**meta):
+        facts.append(dict(field=field,value=value,excerpt=excerpt or value,**meta))
     for rate in RATE.finditer(text):
         if "camping car" in rate[0].lower():
             year = re.search(r"Tarifs (20\d\d) $",text[:rate.start()])
@@ -94,4 +103,5 @@ def enrich(pages,root):
         if hashlib.sha256(body).hexdigest()!=digest:
             raise ValueError("Empreinte invalide")
         p["packed"]=path.stat().st_size
-        p["facts"]=extract(p,body) if p["kind"]=="html" else []
+        if not p.get("municipal"):
+            p["facts"]=extract(p,body) if p["kind"]=="html" else []

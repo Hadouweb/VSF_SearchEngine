@@ -29,9 +29,9 @@ def current(review):
     return summary(points(review).values(),zone,review["meta"]["date"])
 
 
-def breakdown(records):
+def breakdown(records,*,municipal=False):
     from matching.apports import counts
-    return {slug:{kind:counts([r for r in records if r["slug"]==slug and r["kind"]==kind],detail=True)
+    return {slug:{kind:counts([r for r in records if r["slug"]==slug and r["kind"]==kind],detail=True,municipal=municipal)
                   for kind in ("spot","service")} for slug in COMMUNES}
 
 
@@ -57,6 +57,13 @@ def lines(data):
             yield (f"Champs {label} · {noun} · ajouts proposés={n['new']} "
                    f"confirmations={n['confirmed']} contradictions={n['conflict']} "
                    f"corrections={n['correction']} à vérifier={n['review']}")
+
+    if "municipal" in data:
+        for slug,(label,_,_) in COMMUNES.items():
+            for kind in ("spot","service"):
+                d=data["municipal"][slug][kind]["dossiers"]
+                yield (f"Mairie {label} · {kind} · ajouts={d['new']} confirmations={d['confirmed']} "
+                       f"contradictions={d['conflict']} à vérifier={d['review']}")
 
 
 def main():

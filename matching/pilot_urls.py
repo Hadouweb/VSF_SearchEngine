@@ -85,8 +85,14 @@ def exploration(coverage):
         for match in matches(point,pages):
             by_url[match["url"]]["spots"].append(dict(id=point["id"],name=point["name"] or point["type"],
                                                       reason=match["reason"]))
+    labels=dict(capacity="Capacité",category="Équipement",website="Site",pricing="Tarification",
+                maxstay="Durée maximale",charge="Tarif",seasonal="Ouverture",project="Projet",restriction="Restriction")
     for row in pages:
-        row["observations"]=len(row.pop("facts",[]))
+        facts=row.pop("facts",[])
+        row["observations"]=len(facts)
+        if row.get("municipal"):
+            row["readings"]=[dict(f,label=labels.get(f["field"],f["field"]),
+                                  value="Gratuit" if f["value"]=="free" else f["value"]) for f in facts]
         row["targets"]=[]
     for record in coverage["records"]:
         for url in {f["url"] for f in record.get("contributions",[])}:

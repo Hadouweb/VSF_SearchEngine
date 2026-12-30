@@ -508,7 +508,7 @@ def run(root=ROOT, output=OUTPUT, limits=LIMITS, *, minutes=None, qualify=False)
             if url not in old:
                 row["new"] = True
             elif old[url].get("municipal") and row.get("sha256")==old[url].get("sha256"):
-                for key in ("municipal","municipalCycle","topics","places","refs","ocr","temporary"):
+                for key in ("municipal","municipalCycle","topics","places","refs","ocr","temporary","facts"):
                     if key in old[url]:
                         row[key]=old[url][key]
         # Un échec ou une disparition ne doit pas effacer une ancienne piste.

@@ -18,6 +18,7 @@ function municipal(report,esc){
     const names={"plehedel.fr":"Pléhédel","www.lanloup.bzh":"Lanloup","www.ville-paimpol.fr":"Paimpol"};
     return `<section id="mairies">
         <h2>Exploration des mairies</h2>
+        <p><a href="?section=exploration&sources=mairies#dossiers">Bilan des dossiers par mairie →</a></p>
         <p>Dernier passage le ${date(report.date)} · Paris</p>
         <p>La progression porte sur les pages et PDF découverts. Elle peut baisser quand de nouveaux liens apparaissent.</p>
         ${Object.entries(report.sites).map(([domain,s])=>{
@@ -27,6 +28,7 @@ function municipal(report,esc){
                 <progress aria-label="Progression de ${esc(names[domain]||domain)}" max="${Math.max(1,s.found)}" value="${s.read}"></progress>
                 <div class="ex-line"><span>${s.read} / ${s.found} lus</span><span>${s.pending} en attente</span></div>
                 <p>${esc(s.stop)} · ${count(s.sessionRequests,"requête")}${s.failed?" · "+count(s.failed,"échec"):""}</p>
+                ${s.extraction?`<p><b>${count(s.extraction.observations,"observation")}</b> dans ${count(s.extraction.withFacts,"document")} sur ${s.extraction.processed} traités · ${s.extraction.context} hors comparaison</p>`:""}
                 <details><summary>Détail du passage</summary>
                     <p>${s.html} pages HTML et ${s.pdf} PDF analysés · ${s.maps} plans lus · ${s.unchanged} fichiers inchangés</p>
                     <p>${s.mapPending} plans en attente · ${s.mapErrors} plans indisponibles · ${s.failed} documents en échec · ${s.ocr} scans lus par reconnaissance de caractères · ${s.scanned} PDF sans texte exploitable</p>
@@ -45,11 +47,13 @@ function impact(a){
 }
 
 function breakdown(stats,communes,esc){
-    if(!stats?.exploration)return '<p class="ex-alert">Bilan par commune indisponible. Sources incomplètes.</p>';
+    const towns=new URLSearchParams(location.search).get("sources")==="mairies";
+    const data=towns?stats?.municipal:stats?.exploration;
+    if(!data)return '<p class="ex-alert">Bilan par commune indisponible. Sources incomplètes.</p>';
     const kinds=["spot","service"];
     const metrics=[["new","Enrichis"],["confirmed","Avec confirmation"],["conflict","Avec contradiction"],["review","À vérifier"]];
-    const lines=["Discovery · "+date(stats.date)+(stats.zone?"":" · Relevé partiel")];
-    const tables=Object.entries(stats.exploration).map(([slug,byKind])=>{
+    const lines=[(towns?"Discovery · Mairies · ":"Discovery · Toutes sources · ")+date(stats.date)+(stats.zone?"":" · Relevé partiel")];
+    const tables=Object.entries(data).map(([slug,byKind])=>{
         const city=communes[slug];
         for(const kind of kinds){
             const n=byKind[kind],d=n.dossiers;
@@ -63,8 +67,9 @@ function breakdown(stats,communes,esc){
             </tbody></table>`;
     }).join("");
     return `<div class="ex-line"><h2>Dossiers par commune</h2><button id="ex-copy-stats">Copier le bilan</button></div>
+        <p id="ex-scope">${towns?'Mairies uniquement · <a href="?section=exploration#dossiers">Toutes les sources</a>':'Toutes les sources · <a href="?section=exploration&sources=mairies#dossiers">Mairies uniquement</a>'}</p>
         <p>Lecture VSF du ${date(stats.date)} · Paris${stats.zone?"":" · relevé partiel"}</p>
-        <p>Un dossier est enrichi si Exploration apporte au moins une nouvelle proposition d’ajout. Chaque ligne compte les dossiers distincts. Un dossier peut figurer sur plusieurs lignes.</p>
+        <p>Un dossier est enrichi si ${towns?"la mairie apporte une proposition d’ajout absente du calcul sans les mairies":"Exploration apporte au moins une nouvelle proposition d’ajout"}. Chaque ligne compte les dossiers distincts. Un dossier peut figurer sur plusieurs lignes.</p>
         ${tables}<p id="ex-stats-note" role="status"></p><pre hidden id="ex-stats-text">${esc(lines.join("\n"))}</pre>
         <small>Les propositions restent dans Discovery. Les données VSF sont en lecture seule.</small>`;
 }
@@ -255,7 +260,7 @@ export async function mount({esc,link}){
                 <span>${rows.length} URL · ${count(spots(rows),"spot")} <span aria-hidden="true">›</span></span></button>`;
         }).join("");
         const rows=pages.filter(p=>(!city||p.slug===city)&&(!source||host(p)===source)&&(!cycle||p.municipalCycle===cycle))
-            .sort((a,b)=>Number(!!a.temporary)-Number(!!b.temporary)||Number(!!b.new)-Number(!!a.new)||b.spots.length-a.spots.length);
+            .sort((a,b)=>Number(!!b.readings?.length)-Number(!!a.readings?.length)||Number(!!a.temporary)-Number(!!b.temporary)||Number(!!b.new)-Number(!!a.new)||b.spots.length-a.spots.length);
         el("ex-pages").innerHTML=`<div class="ex-line"><h2>Pistes · ${esc(tabs[city])}</h2>
             <a href="#ex-towns">Communes ↑</a></div>
             ${source?`<div class="ex-line ex-selected"><b>${esc(source)}</b><button id="ex-all">Retirer le filtre ×</button></div>`:""}
@@ -265,6 +270,10 @@ export async function mount({esc,link}){
                 <div>${link(p.url,p.title)}</div>
                 ${p.temporary?"<small>Mesure temporaire · Vérifier les dates d’application</small>":""}
                 ${p.topics?.length?`<p class="ex-topics">${p.topics.map(esc).join(" · ")}</p>`:""}
+                ${p.readings?.length?`<details class="ex-readings"><summary>Observations municipales (${p.readings.length})</summary>
+                    ${p.readings.map(f=>`<p><b>${esc(f.place)}</b> · ${esc(f.label)} · ${esc(f.value)}${f.year?" · "+esc(f.year):""}
+                    ${f.page?link(p.url+"#page="+Number(f.page),"Page "+Number(f.page)):""}<br>${esc(f.excerpt)}
+                    ${f.issue?"<br><em>"+esc(f.issue)+"</em>":""}</p>`).join("")}</details>`:""}
                 ${p.refs?.length?`<details class="ex-refs"><summary>Pages à vérifier${p.ocr?" · Texte reconnu sur scan":""}</summary>
                     ${p.refs.map(ref=>`<p>${link(p.url+"#page="+Number(ref.page),"Page "+Number(ref.page))} · ${ref.topics.map(esc).join(" · ")}</p>`).join("")}</details>`:""}
                 ${p.checked!==stamp?`<p>Ancienne piste · ${date(p.checked)}</p>`:""}

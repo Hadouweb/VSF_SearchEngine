@@ -177,9 +177,20 @@ def dossier(p, parent, groups, osm, catalog, web, today, explorations, assigned=
             if item["status"]!="new":
                 continue
             field=item["field"]
-            old=baseline[field]
+            old=baseline.get(field,{"action":"sans_preuve"})
             if old["action"]=="ajouter" and tarifs.value_key(field,old["proposition"])==tarifs.value_key(field,item["value"]):
                 item.update(previous=True,label="Ajout déjà proposé hors Exploration")
+    # Isoler les ajouts dus aux mairies des propositions déjà portées par le reste du pilote.
+    if any(f["municipal"] and f["status"]=="new" for f in contributions):
+        others=[pair for pair in assigned if not pair[0].get("municipal")]
+        before=tarifs.analyse_group(group,{k:osm},today,practical=True,identity=True,
+                                    pilot=(k,list(apports.evidence(others,today))))
+        decisions=next(t["decisions"] for t in before["cibles"] if (t["nature"],t["id"])==k)
+        for f in contributions:
+            if f["municipal"] and f["status"]=="new":
+                old=decisions.get(f["field"],{})
+                f["previousMunicipal"]=old.get("action")=="ajouter" and (
+                    tarifs.value_key(f["field"],old["proposition"])==tarifs.value_key(f["field"],f["value"]))
     return dict(kind=p["kind"], id=p["id"], type=p["type"], name=p.get("name"), slug=p["slug"],
                 lat=p["lat"], lon=p["lon"], owner=p.get("owner"), partial=p["partial"],
                 contributions=contributions,
@@ -206,6 +217,7 @@ def build(review):
         records.append(dossier(p,parent,refs[k],osm[k],catalog,web or {},today,explorations,assigned[k]))
     for row in records:
         known.update(v for link in row["sources"]+row["pistes"] if (v:=pilot_urls.identity(link["url"])))
+    has_municipal=any(page.get("municipal") for page in directory["pages"])
     analysed=bool(directory["pages"]) and all("facts" in page for page in directory["pages"])
     for page in directory["pages"]:
         page.pop("facts",None)
@@ -221,6 +233,8 @@ def build(review):
     stats = communal_status.summary(records,zone,review["meta"]["date"])
     if analysed and web is not None and catalog[0]:
         stats["exploration"]=communal_status.breakdown(records)
+        if has_municipal:
+            stats["municipal"]=communal_status.breakdown(records,municipal=True)
     return dict(stats=stats, internet=dict(**directory,known=sorted(known)),
                 date=review["meta"]["date"], osm=review["meta"].get("date_osm"), dt=catalog[0],
                 zone=zone, web=web is not None,

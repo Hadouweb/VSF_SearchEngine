@@ -22,7 +22,7 @@ from lxml import etree
 from crawler import exploration as ex
 from crawler.communes import TOWNS, local
 from crawler.discovery import normalize_url
-from crawler.observations import extract
+from crawler.municipal_facts import observations, VERSION
 
 MAPS={"plehedel.fr":"/sitemap_index.xml","www.lanloup.bzh":"/sitemap.xml",
       "www.ville-paimpol.fr":"/sitemap.xml"}
@@ -186,7 +186,11 @@ def analyse(url,body,budget):
         topics.update(name for name,pattern in PATTERNS.items() if pattern.search(title))
     if topics=={"Camping"} and urlsplit(url).path=="/" and not places:
         topics.clear()
+    facts=observations(url,pages,ocr,PLACES[urlsplit(url).hostname])
+    if facts and not topics:
+        topics.add("Informations pratiques")
     return dict(title=title or "Document municipal",topics=sorted(topics),readable=bool(text.strip()),
+                facts=facts,extractionVersion=VERSION,
                 refs=refs,places=sorted(places),ocr=ocr),links
 
 
@@ -293,7 +297,8 @@ class Town:
         client=self.client
         prior=e.get("sha256")
         client.validators={}
-        retry_scan=e.get("kind")=="pdf" and not e.get("readable")
+        retry_scan=not e["plan"] and (e.get("extractionVersion")!=VERSION or
+                                      (e.get("kind")=="pdf" and not e.get("readable")))
         try:
             final,body=client.get(url,validators=None if retry_scan else e.get("validators"))
         except ex.NotModified:
@@ -314,13 +319,14 @@ class Town:
         else:
             kind="pdf" if final.lower().endswith(".pdf") else "html"
             cached=self.pdf_cache.get(digest) if kind=="pdf" else None
-            if cached and cached.get("sha256")==digest:
+            if (cached and cached.get("sha256")==digest and cached.get("extractionVersion")==VERSION
+                    and not cached.get("facts")):
                 # Deux chemins peuvent pointer sur le même scan. Seul le titre dépend de l’URL.
                 title=pdf_title(final)
                 topics={name for ref in cached["refs"] for name in ref["topics"]}
                 topics.update(name for name,pattern in PATTERNS.items() if pattern.search(title))
                 info={key:cached[key] for key in ("refs","ocr","places","readable")}
-                info.update(title=title,topics=sorted(topics))
+                info.update(title=title,topics=sorted(topics),facts=[],extractionVersion=VERSION)
                 links=[]
             else:
                 info,links=analyse(final,body,self.budget)
@@ -384,6 +390,7 @@ class Town:
         count=self.budget.data["hosts"].get(self.host,0)
         return dict(**stats,requests=count,sessionRequests=self.budget.by_host[self.host],
                     depth=None,stop=self.stop,cycle=self.cycle,
+                    extraction=metrics(read),
                     found=len(docs),read=len(read),failed=len(finished)-len(read),
                     pending=len(docs)-len(finished),mapPending=sum(not self.finished(e) for e in maps),
                     mapErrors=sum(bool(e.get("error")) and self.finished(e) for e in maps),
@@ -406,13 +413,84 @@ class Town:
                 body=gzip.decompress(path.read_bytes())
                 if hashlib.sha256(body).hexdigest()!=e["sha256"]:
                     raise ex.Stop("Archive municipale invalide")
-                row["facts"]=extract(row,body) if e["kind"]=="html" else []
+            row["facts"]=e.get("facts",[])
             row.update(packed=path.stat().st_size,topics=e["topics"],municipal=True,municipalCycle=e["cycle"],
                        refs=e.get("refs",[]),places=e.get("places",[]),ocr=e.get("ocr",False),
                        checked=stamp if url in self.touched else e["checked"],new=url not in self.known)
             if re.search(r"temporaire|provisoire",unquote(url),re.I):
                 row["temporary"]=True
+            row.pop("place",None)
             yield row
+
+
+def metrics(entries):
+    rows=[e for e in entries if e.get("extractionVersion")==VERSION]
+    return dict(processed=len(rows),withFacts=sum(bool(e["facts"]) for e in rows),
+                observations=sum(len(e["facts"]) for e in rows),
+                context=sum(bool(f.get("contextOnly")) for e in rows for f in e["facts"]))
+
+
+def reprocess(root=ex.ROOT,output=ex.OUTPUT,limits=ex.LIMITS):
+    """Retraiter les archives locales sans démarrer de cycle ni ouvrir de connexion."""
+    with ex.locked(root):
+        data=json.loads(output.read_bytes())
+        if not (root/"budget.json").exists():
+            raise ex.Stop("Journal du pilote absent")
+        budget=Budget(root,limits)
+        x=data["exploration"]
+        report=x["municipal"]
+        pages={p["url"]:p for p in data["pages"]}
+        states=[]
+        for host,slug in TOWNS.items():
+            path=root/("mairie-"+slug+".json")
+            state=json.loads(path.read_bytes())
+            entries=[e for e in state["entries"].values() if e.get("kind") and not e.get("error")]
+            if state["cycle"]!=report["sites"][host]["cycle"] or len([e for e in entries if e["cycle"]==state["cycle"]])!=report["sites"][host]["read"]:
+                raise ex.Stop("Inventaire et bilan désynchronisés")
+            states.append((host,path,state,entries))
+        def process(e):
+            budget.check()
+            sha,kind,url=e["sha256"],e["kind"],e["final"]
+            if not re.fullmatch("[0-9a-f]{64}",sha) or kind not in ("html","pdf"):
+                raise ex.Stop("Archive municipale invalide")
+            body=gzip.decompress((root/(sha+"."+kind+".gz")).read_bytes())
+            if hashlib.sha256(body).hexdigest()!=sha:
+                raise ex.Stop("Empreinte invalide")
+            info,_=analyse(url,body,budget)
+            if e.get("readable") and not info["readable"]:
+                raise ex.Stop("Extraction incomplète, vérifier Poppler et Tesseract")
+            return info
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            for host,path,state,entries in states:
+                for e,info in zip(entries,pool.map(process,entries)):
+                    url=e["final"]
+                    e.update(info)
+                    if not info["topics"]:
+                        continue
+                    page=pages.get(url)
+                    if page is None:
+                        page=dict(url=url,slug=TOWNS[host],sha256=e["sha256"],kind=e["kind"],
+                                  checked=e["checked"],new=False,municipal=True,municipalCycle=e["cycle"],
+                                  title=e["title"],packed=(root/(e["sha256"]+"."+e["kind"]+".gz")).stat().st_size)
+                        data["pages"].append(page)
+                        pages[url]=page
+                    if page["sha256"]!=e["sha256"]:
+                        raise ex.Stop("Version du catalogue différente de l’archive")
+                    page.pop("place",None)
+                    page.update({k:info[k] for k in ("facts","refs","topics","places","ocr")})
+                current=[e for e in entries if e["cycle"]==state["cycle"]]
+                site=report["sites"][host]
+                site.update(extraction=metrics(current),relevant=len({e["final"] for e in current if e["topics"]}))
+                if x["session"].get("mode")=="mairies":
+                    x["sites"][host]=site
+                print(host,site["extraction"],flush=True)
+        for host,path,state,entries in states:
+            budget.save(path,state)
+        report["extracted"]=utc()
+        x["storage"]=sum(p.stat().st_size for p in root.iterdir() if p.is_file())
+        x["warning"]=x["storage"]*100>=limits["storage"]*limits["warning"]
+        ex.write(output,data)
+        return data
 
 
 def utc():
@@ -480,5 +558,11 @@ def run(minutes,root=ex.ROOT,output=ex.OUTPUT,limits=ex.LIMITS):
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--minutes",required=True,type=int)
-    run(parser.parse_args().minutes)
+    mode=parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--minutes",type=int)
+    mode.add_argument("--reprocess",action="store_true",help="Relire uniquement les archives municipales")
+    args=parser.parse_args()
+    if args.reprocess:
+        reprocess()
+    else:
+        run(args.minutes)

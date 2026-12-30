@@ -12,6 +12,36 @@ LABELS=dict(new="Enrichissement",confirmed="Confirmation",conflict="Contradictio
             correction="Correction proposée",review="À vérifier")
 
 
+def municipal_candidates(page,fact,spots):
+    """Le sujet d’un passage prime sur le titre, souvent commun à plusieurs parkings."""
+    from matching.pilot_urls import tokens
+    place=fact.get("place")
+    if not place or fact.get("contextOnly") or page.get("temporary"):
+        return []
+    matches=[]
+    for p in spots:
+        if p["slug"]!=page["slug"]:
+            continue
+        name=p.get("name") or ""
+        key=identite.name_key(name)
+        if place in ("Gare","Champ de foire","Place de Bretagne","Vieux Paimpol"):
+            # Éviter les mentions incidentes comme « camping près de la gare ».
+            parking=identite.name_key(place)
+            hit=key in {parking,"parking"+parking,"parking"+parking+"paimpol"}
+            hit=hit and p.get("type") in ("Parking","parking")
+        elif place=="Roudou-Hellou" and page["slug"]=="plehedel" and "etang" in tokens(name):
+            # L'office et le portail départemental situent l’aire de l’étang à Roudou Hellou.
+            hit=distance_m(p["lat"],p["lon"],{"lat":48.6917821,"lon":-3.0071188})<=100
+        else:
+            terms=tokens(place)
+            hit=bool(terms) and terms<=tokens(name)
+            if place in ("Neptune","Cruckin"):
+                hit=hit and p.get("type") in ("Camping","camp_site")
+        if hit:
+            matches.append(p)
+    return matches
+
+
 def assign(items,pages):
     from matching.pilot_urls import tokens
     result=defaultdict(list)
@@ -20,10 +50,26 @@ def assign(items,pages):
     for p in items.values():
         if p["kind"]=="service" and p.get("owner"):
             services[p["owner"],p["slug"],p["type"]].append(p["id"])
+    def attach(page,fact,spot):
+        if kind:=fact.get("service"):
+            ids=services[spot["id"],spot["slug"],kind]
+            if len(ids)!=1 or distance_m(spot["lat"],spot["lon"],items["service",ids[0]])>150:
+                return
+            target="service",ids[0]
+        else:
+            target="spot",spot["id"]
+        result[target].append((page,fact))
+
     for page in pages:
         if not page.get("facts"):
             continue
         host=urlsplit(page["url"]).hostname
+        if host in TOWNS and page.get("municipal"):
+            for fact in page["facts"]:
+                candidates=municipal_candidates(page,fact,spots)
+                if len(candidates)==1:
+                    attach(page,fact,candidates[0])
+            continue
         title=page.get("place",page["title"].split(" · ")[0])
         # Une fiche de plage ou de port ne décrit pas le parking voisin.
         if not (page.get("place") or re.search(r"\b(aire|camping|parking|stationnement)\b",title,re.I)):
@@ -51,16 +97,8 @@ def assign(items,pages):
             candidates.append(p)
         if len(candidates)!=1:
             continue
-        spot=candidates[0]
         for fact in page["facts"]:
-            if kind:=fact.get("service"):
-                ids=services[spot["id"],spot["slug"],kind]
-                if len(ids)!=1 or distance_m(spot["lat"],spot["lon"],items["service",ids[0]])>150:
-                    continue
-                target="service",ids[0]
-            else:
-                target="spot",spot["id"]
-            result[target].append((page,fact))
+            attach(page,fact,candidates[0])
     return result
 
 
@@ -77,7 +115,7 @@ def evidence(assigned,today):
             family="tourisme-pilote"
         src=dict(type=kind,origine=family,lieu=20,url=p["url"],collecte=p["checked"][:10],
                  ref="E"+p["sha256"][:12],empreinte=p["sha256"],validite=f.get("year"),
-                 extrait=f["excerpt"],pilot=True)
+                 extrait=f["excerpt"],pilot=True,municipal=bool(p.get("municipal")),page=f.get("page"))
         if f["field"]=="gps":
             src["position"]=(p["lat"],p["lon"])
         pairs=[(f["field"],f["value"],f.get("issue",""))]
@@ -115,17 +153,21 @@ def results(decisions,partial):
                         old,new=(tarifs.value_key(field,v) for v in (current,proof["valeur"]))
                         if isinstance(old,tuple) and isinstance(new,tuple) and old[1] and old[1:]==new[1:] and old!=new:
                             outcome="conflict"
-                yield dict(field=field,value=proof["valeur"],url=src["url"],date=src["collecte"],
+                    elif field=="capacity" and str(current).isdigit() and str(proof["valeur"]).isdigit() and int(current)!=int(proof["valeur"]):
+                        outcome="conflict"
+                yield dict(municipal=src.get("municipal",False),page=src.get("page"),field=field,value=proof["valeur"],url=src["url"],date=src["collecte"],
                            excerpt=src["extrait"],ref=src["ref"],status=outcome,label=LABELS[outcome],
                            reason=proof["reserve"] or d["motif"])
 
 
-def counts(records,host=None,*,detail=False):
+def counts(records,host=None,*,detail=False,municipal=False):
     targets=set()
     fields=defaultdict(list)
     for row in records:
         target=(row["kind"],row["id"])
         for f in row.get("contributions",[]):
+            if municipal and not f.get("municipal"):
+                continue
             if host and urlsplit(f["url"]).hostname!=host:
                 continue
             targets.add(target)
@@ -137,7 +179,7 @@ def counts(records,host=None,*,detail=False):
         values={f["status"] for f in proofs}
         key=next(k for k in ("conflict","review","correction","new","confirmed") if k in values)
         totals[key]+=1
-        if key=="new" and all(f.get("previous",False) for f in proofs):
+        if key=="new" and all(f.get("previous",False) or (municipal and f.get("previousMunicipal")) for f in proofs):
             key="previous"
         dossiers[key].add(target)
     if detail:

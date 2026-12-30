@@ -7,14 +7,35 @@
       "kind": "html",
       "title": "Vie pratique",
       "sha256": "84d5240cd8cf56dbbf2432cd730b5046fe6265bf2530b88e31b7bb5a18de5b22",
-      "place": "Roudou-Hellou",
       "facts": [
         {
+          "place": "Roudou-Hellou",
           "field": "charge",
           "value": "15€ / 24 h",
-          "excerpt": " et électricité), la grille tarifaire applicable aux usagers en 2027 est la suivante : 24 heures = 15€",
+          "excerpt": "24 heures = 15€",
           "year": "2027",
           "issue": "Grille municipale par durée à vérifier"
+        },
+        {
+          "place": "Roudou-Hellou",
+          "field": "category",
+          "value": "Eau",
+          "excerpt": "Roudou-Hellou dispose de bornes de distribution d'eau, d'électricité, de sanitaires et d’une aire de vidange",
+          "service": "water"
+        },
+        {
+          "place": "Roudou-Hellou",
+          "field": "category",
+          "value": "Électricité",
+          "excerpt": "Roudou-Hellou dispose de bornes de distribution d'eau, d'électricité, de sanitaires et d’une aire de vidange",
+          "service": "electricity"
+        },
+        {
+          "place": "Roudou-Hellou",
+          "field": "category",
+          "value": "Vidange",
+          "excerpt": "Roudou-Hellou dispose de bornes de distribution d'eau, d'électricité, de sanitaires et d’une aire de vidange",
+          "service": "dump"
         }
       ],
       "packed": 20353,
@@ -38,7 +59,14 @@
       "kind": "html",
       "title": "Bienvenue à Lanloup - Degemer mat e Sant Loup",
       "sha256": "ea7595f19a8bcd7aa11eeeaa03e1912bc72f3a3942cc969b78beccbfd50df6e1",
-      "facts": [],
+      "facts": [
+        {
+          "place": "Neptune",
+          "field": "website",
+          "value": "https://www.leneptune.com/fr",
+          "excerpt": "Camping « le Neptune » · https://www.leneptune.com/fr"
+        }
+      ],
       "packed": 8039,
       "topics": [
         "Camping"
@@ -120,7 +148,36 @@
       "sha256": "6b8c92f3e3c1ca6cceebf1b4113b2567206a758d1f0b9a6d7e0f17037aec63af",
       "checked": "2026-12-30T17:25:44+00:00",
       "packed": 32336,
-      "facts": [],
+      "facts": [
+        {
+          "place": "Cruckin",
+          "field": "capacity",
+          "value": "130",
+          "excerpt": "130 emplacements",
+          "issue": "Distinguer les emplacements et les hébergements locatifs"
+        },
+        {
+          "place": "Cruckin",
+          "field": "category",
+          "value": "Eau",
+          "excerpt": "Les emplacements sont équipés de bornes électriques et des fontaines à eau",
+          "service": "water"
+        },
+        {
+          "place": "Cruckin",
+          "field": "category",
+          "value": "Électricité",
+          "excerpt": "Les emplacements sont équipés de bornes électriques et des fontaines à eau",
+          "service": "electricity"
+        },
+        {
+          "place": "Cruckin",
+          "field": "seasonal",
+          "value": "du 1 er avril et au 30 septembre",
+          "excerpt": "Le camping municipal est ouvert du 1 er avril et au 30 septembre",
+          "issue": "Saison sans année à vérifier"
+        }
+      ],
       "topics": [
         "Camping"
       ],
@@ -142,7 +199,98 @@
       "sha256": "3b247e0dbb2a17b87ca26346dca73f7c6636749d475d0fdaf1e2b4b261e5a44b",
       "checked": "2026-12-30T17:25:44+00:00",
       "packed": 31528,
-      "facts": [],
+      "facts": [
+        {
+          "place": "Gare",
+          "field": "capacity",
+          "value": "158",
+          "excerpt": "Gare : 158 places"
+        },
+        {
+          "place": "Gare",
+          "field": "pricing",
+          "value": "free",
+          "excerpt": "Parkings gratuits · Gare : 158 places"
+        },
+        {
+          "place": "Place de Bretagne",
+          "field": "capacity",
+          "value": "158",
+          "excerpt": "Place de Bretagne : 158 places"
+        },
+        {
+          "place": "Place de Bretagne",
+          "field": "pricing",
+          "value": "free",
+          "excerpt": "Parkings gratuits · Place de Bretagne : 158 places"
+        },
+        {
+          "place": "Champ de foire",
+          "field": "capacity",
+          "value": "220",
+          "excerpt": "Champ de foire : 220 places"
+        },
+        {
+          "place": "Champ de foire",
+          "field": "pricing",
+          "value": "free",
+          "excerpt": "Parkings gratuits · Champ de foire : 220 places"
+        },
+        {
+          "place": "Vieux Paimpol",
+          "field": "capacity",
+          "value": "70",
+          "excerpt": "Vieux Paimpol : 70 places"
+        },
+        {
+          "place": "Vieux Paimpol",
+          "field": "pricing",
+          "value": "free",
+          "excerpt": "Parkings gratuits · Vieux Paimpol : 70 places"
+        },
+        {
+          "place": "Pierre Loti",
+          "field": "capacity",
+          "value": "20",
+          "excerpt": "Aire Pierre Loti Rue Pierre Loti extrémité du parking Pierre Loti, côté mer. 20 places",
+          "issue": "Capacité réservée aux camping-cars, vérifier le périmètre"
+        },
+        {
+          "place": "Chateaubriand",
+          "field": "capacity",
+          "value": "32",
+          "excerpt": "Aire Chateaubriand Avenue chateaubriand. 32 places",
+          "issue": "Capacité réservée aux camping-cars, vérifier le périmètre"
+        },
+        {
+          "place": "Chateaubriand",
+          "field": "maxstay",
+          "value": "6 jours",
+          "excerpt": "Le stationnement consécutif est de 6 jours maximum",
+          "issue": "Vérifier à quelles aires la limite s’applique"
+        },
+        {
+          "place": "Chateaubriand",
+          "field": "category",
+          "value": "Eau",
+          "excerpt": "Bornes de services Avenue Chateaubriand Eau potable, eaux usées, électricité",
+          "service": "water"
+        },
+        {
+          "place": "Chateaubriand",
+          "field": "category",
+          "value": "Électricité",
+          "excerpt": "Bornes de services Avenue Chateaubriand Eau potable, eaux usées, électricité",
+          "service": "electricity"
+        },
+        {
+          "place": "Chateaubriand",
+          "field": "category",
+          "value": "Vidange",
+          "excerpt": "Bornes de services Avenue Chateaubriand Eau potable, eaux usées, électricité",
+          "service": "dump"
+        }
+      ],
       "topics": [
         "Camping",
         "Camping-cars",
@@ -1299,7 +1447,26 @@
       "kind": "pdf",
       "title": "Bulletin Janvier 2026",
       "sha256": "e0e09a3ce3a31979b43a62428374b7a383767a05ad6256b0451c37e477df6cdd",
-      "facts": [],
+      "facts": [
+        {
+          "place": "Aire de camping-cars",
+          "field": "restriction",
+          "value": "Caravanes",
+          "excerpt": "propose d’interdire les caravanes sur l’aire de service pour camping-cars à compter du 1er juillet 2025",
+          "issue": "Proposition municipale, application à vérifier",
+          "contextOnly": true,
+          "page": 4
+        },
+        {
+          "place": "Roudou-Hellou",
+          "field": "charge",
+          "value": "15 € / 24 h",
+          "excerpt": "15 € les 24 heures",
+          "year": "2026",
+          "issue": "Grille municipale par durée à vérifier",
+          "page": 6
+        }
+      ],
       "packed": 4974393,
       "topics": [
         "Camping-cars",
@@ -1487,7 +1654,17 @@
       "kind": "pdf",
       "title": "Proces verbal de la seance du conseil municipal du 15 octobre 2025",
       "sha256": "8614925a156e3ef0a11bd2d686129a1f1cea12d021c11138dc6c3277510ea869",
-      "facts": [],
+      "facts": [
+        {
+          "place": "Parking du Bourg",
+          "field": "project",
+          "value": "Bornes électriques",
+          "excerpt": "projet de fourniture et pose de 3 bornes prises de courant au « Parking du Bourg",
+          "issue": "Projet, mise en service non établie",
+          "contextOnly": true,
+          "page": 2
+        }
+      ],
       "packed": 260619,
       "topics": [
         "Stationnement"
@@ -1715,7 +1892,14 @@
       "kind": "html",
       "title": "Bienvenue à Lanloup - Degemer mat e Sant Loup",
       "sha256": "ecb54c70bb5cdf71554ac331c4e621b662a9a2bddaa709a6ec7f53fb249e15b6",
-      "facts": [],
+      "facts": [
+        {
+          "place": "Neptune",
+          "field": "website",
+          "value": "https://www.leneptune.com/fr",
+          "excerpt": "Camping « le Neptune » · https://www.leneptune.com/fr"
+        }
+      ],
       "packed": 8084,
       "topics": [
         "Camping"
@@ -1886,7 +2070,26 @@
       "kind": "pdf",
       "title": "Arrete municipal 2019 05 Reglementation permanente du stationnement limitation de la duree du stationnement de type zone bleue.",
       "sha256": "3f896971215a37dea71a0f492cd78d69ac03e19bbf2c53003f4723bf9edd2d57",
-      "facts": [],
+      "facts": [
+        {
+          "place": "Secteur de l’arrêté",
+          "field": "maxstay",
+          "value": "1 heure",
+          "excerpt": "durée maximale de stationnement est de 01 heure",
+          "issue": "Périmètre et dérogations à vérifier",
+          "contextOnly": true,
+          "page": 5
+        },
+        {
+          "place": "Secteur de l’arrêté",
+          "field": "maxstay",
+          "value": "15 minutes",
+          "excerpt": "durée maximale de stationnement est de 15 minutes",
+          "issue": "Périmètre et dérogations à vérifier",
+          "contextOnly": true,
+          "page": 5
+        }
+      ],
       "packed": 1495525,
       "topics": [
         "Stationnement"
@@ -1938,7 +2141,17 @@
       "kind": "pdf",
       "title": "PM 2021 05 Portant modification de larrete municipal PM 2019 05",
       "sha256": "530e71f362c43e663772525a25910c46c4be171d07f5dbfe9a5ddd133fb0c455",
-      "facts": [],
+      "facts": [
+        {
+          "place": "Secteur de l’arrêté",
+          "field": "maxstay",
+          "value": "2 heures",
+          "excerpt": "durée maximale de stationnement est limitée à deux heures",
+          "issue": "Périmètre et dérogations à vérifier",
+          "contextOnly": true,
+          "page": 2
+        }
+      ],
       "packed": 635326,
       "topics": [
         "Stationnement"
@@ -2070,7 +2283,16 @@
       "kind": "pdf",
       "title": "APPEL A CANDIDATURE cahier des charges camping cruckin 2026",
       "sha256": "4e07d44b02a855e76e2b2b36af1c43a072c0852da31c385ffe0f097c61ddebaf",
-      "facts": [],
+      "facts": [
+        {
+          "place": "Cruckin",
+          "field": "capacity",
+          "value": "122",
+          "excerpt": "122 emplacements",
+          "issue": "Distinguer les emplacements et les hébergements locatifs",
+          "page": 2
+        }
+      ],
       "packed": 868964,
       "topics": [
         "Camping",
@@ -3973,7 +4195,13 @@
         "ocr": 2,
         "scanned": 0,
         "relevant": 7,
-        "retained": 7
+        "retained": 7,
+        "extraction": {
+          "processed": 30,
+          "withFacts": 2,
+          "observations": 6,
+          "context": 1
+        }
       },
       "www.lanloup.bzh": {
         "visited": 169,
@@ -3999,7 +4227,13 @@
         "ocr": 1,
         "scanned": 0,
         "relevant": 11,
-        "retained": 11
+        "retained": 11,
+        "extraction": {
+          "processed": 169,
+          "withFacts": 3,
+          "observations": 3,
+          "context": 1
+        }
       },
       "www.ville-paimpol.fr": {
         "visited": 105,
@@ -4025,7 +4259,13 @@
         "ocr": 56,
         "scanned": 0,
         "relevant": 75,
-        "retained": 75
+        "retained": 75,
+        "extraction": {
+          "processed": 105,
+          "withFacts": 5,
+          "observations": 22,
+          "context": 3
+        }
       }
     },
     "pending": 629,
@@ -5337,7 +5577,7 @@
         "plehedel": 1
       }
     },
-    "storage": 210126249,
+    "storage": 210141547,
     "warning": false,
     "qualification": {
       "date": "2026-12-30T16:21:33+00:00",
@@ -5371,7 +5611,13 @@
           "ocr": 2,
           "scanned": 0,
           "relevant": 7,
-          "retained": 7
+          "retained": 7,
+          "extraction": {
+            "processed": 30,
+            "withFacts": 2,
+            "observations": 6,
+            "context": 1
+          }
         },
         "www.lanloup.bzh": {
           "visited": 169,
@@ -5397,7 +5643,13 @@
           "ocr": 1,
           "scanned": 0,
           "relevant": 11,
-          "retained": 11
+          "retained": 11,
+          "extraction": {
+            "processed": 169,
+            "withFacts": 3,
+            "observations": 3,
+            "context": 1
+          }
         },
         "www.ville-paimpol.fr": {
           "visited": 105,
@@ -5423,9 +5675,16 @@
           "ocr": 56,
           "scanned": 0,
           "relevant": 75,
-          "retained": 75
+          "retained": 75,
+          "extraction": {
+            "processed": 105,
+            "withFacts": 5,
+            "observations": 22,
+            "context": 3
+          }
         }
-      }
+      },
+      "extracted": "2026-12-30T17:41:52+00:00"
     }
   }
 }

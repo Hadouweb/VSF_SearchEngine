@@ -1,5 +1,5 @@
 // Le moteur fournit les décisions. L'interface ne recalcule aucun score.
-export const titles={charge:"Tarif",pricing:"Tarification",hours:"Horaires et restrictions",
+export const titles={capacity:"Capacité",charge:"Tarif",pricing:"Tarification",hours:"Horaires et restrictions",
     seasonal:"Saison d’ouverture",maxstay:"Durée maximale",height:"Hauteur maximale",access:"Conditions d’accès",
     name:"Nom",category:"Catégorie",gps:"Coordonnées GPS",website:"Site web"};
 export const titleFor=(key,nature)=>key==="category"&&nature==="service"?"Type de service":titles[key];
