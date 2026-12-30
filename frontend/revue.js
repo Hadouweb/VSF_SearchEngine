@@ -449,7 +449,7 @@ async function readProof(id){
 const coverage=new URLSearchParams(location.search).get("section")==="couverture";
 if(coverage){
     const css=document.createElement("link");
-    css.rel="stylesheet";css.href="/static/couverture.css?v=1";document.head.append(css);
-    import("./couverture.js?v=1").then(m=>m.mount({esc,fold,link,readProof,pointTitle}))
+    css.rel="stylesheet";css.href="/static/couverture.css?v=2";document.head.append(css);
+    import("./couverture.js?v=2").then(m=>m.mount({esc,fold,link,readProof,pointTitle}))
         .catch(()=>{$("summary").textContent="Couverture indisponible. Actualisez la page.";});
 }else readReview().then(start).catch(e=>{$("summary").textContent="Revue indisponible · "+e.message;});

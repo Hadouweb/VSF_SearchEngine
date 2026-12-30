@@ -17,3 +17,9 @@ python -m deploy.history
 - `history` prépare les aperçus IA historiques consultables dans la revue.
 
 Les fichiers produits restent dans `data/deployment`. L’installation et les accès sont gérés séparément dans le dépôt privé d’infrastructure. Pour une livraison applicative seule, régénérer uniquement le paquet de code. Le calcul ponctuel lit une transaction de production sur son entrée standard, vérifie la source et le mode de lecture, puis remplace la revue après un calcul réussi. L’index documentaire et le recalcul des décisions sont indépendants.
+
+## Statistiques communales de Discovery
+
+Dans le conteneur applicatif Discovery déjà en service, la commande fixe `python -m matching.communal_status` lit uniquement `/cache/review.json`. Elle vérifie la provenance et le mode de lecture, puis affiche la date et les totaux de spots et services par commune. Elle ne reçoit aucun argument ni commande du client. L’API privée sert les mêmes agrégats sur `/api/vsf/revue?section=status`.
+
+Le gestionnaire SSH restreint, installé séparément dans l’infrastructure privée, doit appeler ce module **dans le conteneur engine**, après ses contrôles habituels de l’opération `status`, pour inclure ces lignes dans sa sortie. Conserver l’identité non privilégiée du conteneur et les montages en lecture seule. La livraison applicative ne change pas la commande SSH forcée. Vérifier la sortie par une demande `status` après installation du raccordement.

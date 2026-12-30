@@ -73,11 +73,17 @@ def local_review(section: str = ""):
             path = Path("/cache/review.json")
             if not path.is_file():
                 raise HTTPException(503, "Première lecture de production en attente")
+            if section == "status":
+                from matching.communal_status import current
+                with path.open(encoding="utf-8") as file:
+                    return JSONResponse(current(json.load(file)), headers={"Cache-Control": "no-store"})
             if section == "couverture":
                 with _coverage_lock:
                     result = _coverage(path, path.stat().st_mtime_ns)
                 return JSONResponse(result, headers={"Cache-Control": "no-store"})
             return FileResponse(path, media_type="application/json", headers={"Cache-Control": "no-store"})
+        if section == "status":
+            raise HTTPException(503, "Statistiques de production indisponibles en local")
         data = with_decisions(read_review())
         path = ROOT/"data/datatourisme/discovery/candidates.json"
         if path.is_file():

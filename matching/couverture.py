@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import sqlite3
 
+from matching import communal_status, pilot_urls
 from matching import datatourisme as dt, exploration, fiabilite, identite, tarifs
 from matching.service_evidence import distance_m
 from matching.territoire import COMMUNES, locate
@@ -48,7 +49,7 @@ def osm_sources(items):
     return result
 
 
-def web_index():
+def web_index(known=None):
     """Lire le corpus de l'index en flux, y compris les pages hors des 205 dossiers."""
     result = defaultdict(list)
     if not DOCUMENTS.is_file():
@@ -56,6 +57,8 @@ def web_index():
     with closing(sqlite3.connect(DOCUMENTS.as_uri()+"?mode=ro", uri=True)) as db:
         for doc_id, raw in db.execute("SELECT id,document_json FROM documents WHERE document_json IS NOT NULL"):
             doc = json.loads(raw)
+            if known is not None and (identity:=pilot_urls.identity(doc.get("url"))):
+                known.add(identity)
             title = doc.get("title") or ""
             if not title:
                 continue
@@ -177,14 +180,28 @@ def build(review):
     refs = references(review["groups"])
     osm = osm_sources(items)
     catalog = dt.latest()
-    web = web_index()
+    known = set()
+    web = web_index(known)
     explorations = exploration.read_index()
     today = date.fromisoformat(review["meta"]["date"][:10])
     records = []
     for k,p in items.items():
         parent = items.get(("spot",p.get("owner")))
         records.append(dossier(p,parent,refs[k],osm[k],catalog,web or {},today,explorations))
-    return dict(date=review["meta"]["date"], osm=review["meta"].get("date_osm"), dt=catalog[0],
-                zone="territoire" in (review.get("nouveautes_dt") or {}), web=web is not None,
+    for row in records:
+        known.update(v for link in row["sources"]+row["pistes"] if (v:=pilot_urls.identity(link["url"])))
+    directory = pilot_urls.catalog(set())
+    for row in records:
+        matches = pilot_urls.matches(row,directory["pages"])
+        # Un titre public déjà indexé peut guider une recherche, mais sa
+        # propre URL ne doit pas revenir dans la liste des nouveautés.
+        row["public_titles"] = [m["title"] for m in matches if m["name_match"]]
+        row["urls"] = [m for m in matches if pilot_urls.identity(m["url"]) not in known]
+    directory["pages"] = [p for p in directory["pages"] if pilot_urls.identity(p["url"]) not in known]
+    zone = "territoire" in (review.get("nouveautes_dt") or {})
+    stats = communal_status.summary(records,zone,review["meta"]["date"])
+    return dict(stats=stats, internet=dict(**directory,known=sorted(known)),
+                date=review["meta"]["date"], osm=review["meta"].get("date_osm"), dt=catalog[0],
+                zone=zone, web=web is not None,
                 communes={slug:label for slug,(label,_,_) in COMMUNES.items()},
                 contours={slug:polys for slug,(_,_,polys) in COMMUNES.items()}, records=records)

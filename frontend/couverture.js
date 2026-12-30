@@ -1,3 +1,4 @@
+import {research} from "./recherche-web.js?v=1";
 import {serviceTypes} from "./propositions.js";
 import {titleFor} from "./tarifs.js?v=identite1";
 
@@ -55,6 +56,14 @@ export async function mount({esc,fold,link,readProof,pointTitle}){
         ${!data.zone?'<p class="cv-warning">Relevé de zone en attente. Seules les fiches des dossiers existants et de leur voisinage sont disponibles. Actualisez après la prochaine lecture VSF.</p>':""}
         ${!data.web?'<p class="cv-warning">Corpus Web indisponible. Seules les preuves déjà rattachées sont utilisées.</p>':""}
         <div id="cv-stats"></div>
+        <details class="cv-audit" id="cv-communes" ${params.has("stats")?"open":""}>
+            <summary>Dossiers par commune</summary><div id="cv-totals"></div>
+            <button type="button" id="cv-copy">Copier les statistiques</button><p id="cv-report"></p>
+        </details>
+        <details class="cv-audit" id="cv-internet" ${params.has("internet")?"open":""}>
+            <summary><span id="cv-web-label">Pistes Internet</span><small id="cv-web-state" role="status"></small></summary>
+            <div id="cv-web-results"></div>
+        </details>
         <details class="cv-method"><summary>Périmètre et dates des sources</summary>
         <p>Un dossier par fiche VSF lue dans les limites de la commune, même sans preuve. La zone couvre les spots, l’eau, les vidanges, les douches, les toilettes, l’électricité et les tables de pique-nique. Les autres services ne sont visibles que dans le relevé détaillé.</p>
         <p>Un point vert a une preuve retenue, un point orange reste sans preuve. Plusieurs sources peuvent concerner une fiche. Une piste seule ne compte pas. Une preuve peut confirmer le lieu sans confirmer l’accès en van.</p>
@@ -67,10 +76,56 @@ export async function mount({esc,fold,link,readProof,pointTitle}){
         <dialog id="cv-sheet" aria-labelledby="cv-name"></dialog>`;
     const q=el("cv-q"),modal=el("cv-sheet");
     q.value=params.get("q")||"";
+    let internet={}, selected=null;
+    const online=p=>`<div class="cv-link">${link(p.url,p.title)}
+        <small>${esc(new URL(p.url).hostname.replace(/^www\./,""))} · ${day(p.date||data.internet.date)}</small>
+        ${p.reason?`<p>${esc(p.reason)}</p>`:""}
+        ${p.query?`<small>Recherche « ${esc(p.query)} »</small>`:""}</div>`;
+    function webPanel(){
+        const selectedCities=Object.keys(internet).filter(k=>!city||k===city);
+        const states=selectedCities.map(k=>internet[k]);
+        const pages=states.flatMap(s=>s.pages);
+        const count=new Set(pages.map(p=>p.url)).size;
+        const pending=states.some(s=>s.done<s.jobs);
+        const partial=states.some(s=>s.errors);
+        const message=pending?"Recherche en cours…":partial?"Recherche partielle":"Recherche terminée";
+        el("cv-web-label").textContent="Pistes Internet · "+count+" URL";
+        el("cv-web-state").textContent=message;
+        el("cv-web-results").innerHTML=`<p>Liens à vérifier, sans effet sur la confiance. La recherche interroge les sites locaux depuis ce navigateur et réutilise les réponses pendant 24 h. Les fiches touristiques et les liens des mairies ont été collectés séparément le ${day(data.internet.date)}.</p>
+            ${partial?"<p>Au moins une recherche n’a pas abouti. Les autres résultats restent disponibles.</p>":""}
+            ${selectedCities.map(slug=>{
+                const state=internet[slug];
+                const spots=records.filter(p=>p.kind==="spot"&&p.slug===slug);
+                return `<h3>${esc(communes[slug])} · ${state.pages.length} URL</h3>
+                <small>${spots.filter(p=>p.urls.length).length} spot(s) avec piste sur ${spots.length} · ${state.done-state.errors}/${state.jobs} recherches abouties</small>
+                ${state.pages.map(page=>{
+                    const matches=spots.filter(p=>p.urls.some(item=>item.url===page.url));
+                    return online(page)+(matches.length?`<div class="cv-links">${matches.map(p=>`<button data-open="${key(p)}">${esc(title(p))} #${p.id} →</button>`).join("")}</div>`:"<small>Piste communale, sans attribution à un spot.</small>");
+                }).join("")}`;
+            }).join("")}`;
+        if(selected&&el("cv-spot-web")){
+            el("cv-spot-web").innerHTML=selected.urls.length?`<h3>Pistes Internet · ${selected.urls.length}</h3>
+                <p>Identité et conditions d’accès à vérifier. Ces liens ne modifient pas le score.</p>
+                ${selected.urls.map(online).join("")}`:"";
+        }
+    }
+    const stats=Object.entries(data.stats.communes).map(([k,n])=>[communes[k],n.spot,n.service]);
+    el("cv-totals").innerHTML=`<table><thead><tr><th>Commune</th><th>Spots</th><th>Services</th></tr></thead>
+        <tbody>${stats.map(([city,s,v])=>`<tr><th>${esc(city)}</th><td>${s}</td><td>${v}</td></tr>`).join("")}</tbody></table>
+        <small>Dossiers distincts, même sans preuve · ${dateTime(data.stats.date)}${data.stats.zone?"":" · Relevé partiel"}</small>`;
+    el("cv-copy").onclick=async()=>{
+        const report=["Discovery · "+dateTime(data.stats.date)+(data.stats.zone?"":" · Relevé partiel"),
+            ...stats.map(([name,spots,services])=>name+" · "+spots+" spots · "+services+" services")].join("\n");
+        try{await navigator.clipboard.writeText(report);el("cv-copy").textContent="Copié";}
+        catch{el("cv-copy").textContent="Copie indisponible";el("cv-report").textContent=report;}
+    };
+
     function save(id=""){
         const url=new URLSearchParams({section:"couverture"});
         for(const [k,v] of Object.entries({commune:city,cible:kind,source,niveau:level,q:q.value,fiche:id}))
             if(v)url.set(k,v);
+        if(el("cv-communes").open)url.set("stats","1");
+        if(el("cv-internet").open)url.set("internet","1");
         history.replaceState(null,"","?"+url);
     }
     const button=(field,id,label,selected)=>`<button data-${field}="${id}" aria-pressed="${selected}">${label}</button>`;
@@ -102,6 +157,7 @@ export async function mount({esc,fold,link,readProof,pointTitle}){
             <b>${esc(title(p))}</b><span>${p.name?esc(category(p))+" · ":""}${[...channels(p)].map(s=>s==="osm"?"OSM":names[s]).join(" + ")||"Sans preuve"}</span></span>
             <span class="cv-grade"><b>${p.score}<small>/100</small></b><span class="trust-tag ${p.niveau}">${levels[p.niveau]}</span></span>
             </button>`).join("")||'<p class="cv-empty">Aucune fiche pour cette sélection.</p>';
+        webPanel();
         save();
     }
     function open(id){
@@ -124,17 +180,19 @@ export async function mount({esc,fold,link,readProof,pointTitle}){
             <details><summary>Calcul de la fiabilité</summary>
             ${Object.entries({osm:"OSM",web:"Web et tourisme",usage:"Usage",confirmation:"Confirmation",actualite:"Fraîcheur"}).map(([k,v])=>v+" +"+p.detail[k]).join(" · ")} · Pénalité −${p.penalite}</details></div>
             ${nearby.length?`<h3>${p.kind==="spot"?"Services rattachés":"Spot de rattachement"}</h3><div class="cv-links">${nearby.map(a=>`<button data-open="${key(a)}">${esc(title(a))} #${a.id} →</button>`).join("")}</div>`:""}
+            <div id="cv-spot-web"></div>
             <h3>Décisions par champ</h3>${p.partial?"<p>Relevé de zone limité. Les tarifs et horaires actuels ne sont pas lus.</p>":""}
             ${decisions.map(([field,d])=>`<details class="cv-choice"><summary>${esc(titleFor(field,p.kind))} · ${actions[d.action]}</summary>
             <p>${esc(d.motif)}</p>${d.actuel!=null?"<p>VSF · "+values(d.actuel)+"</p>":""}
             ${d.valeurs.map(v=>`<p><b>${values(v.valeur)}</b> · ${v.score}/100 · ${esc(v.refs.join(", "))}</p>`).join("")}</details>`).join("")||"<p>Aucune valeur comparable.</p>"}
             <h3>Preuves retenues</h3>${p.sources.filter(s=>s.fiable).map(proof).join("")||"<p>Aucune preuve retenue. L’absence de preuve ne justifie aucun retrait.</p>"}
             ${p.pistes.length||p.sources.some(s=>!s.fiable)?"<h3>Pistes à vérifier</h3>"+p.sources.filter(s=>!s.fiable).concat(p.pistes).map(proof).join(""):""}`;
-        save(id);
+        selected=p;webPanel();save(id);
         if(!modal.open)modal.showModal();
         modal.scrollTop=0;
     }
-    modal.onclose=()=>save();
+    modal.onclose=()=>{selected=null;save();};
+    for(const id of ["cv-internet","cv-communes"])el(id).ontoggle=()=>save(selected?key(selected):"");
     main.onclick=e=>{
         const b=e.target.closest("button");if(!b)return;
         const d=b.dataset;
@@ -151,5 +209,8 @@ export async function mount({esc,fold,link,readProof,pointTitle}){
     q.oninput=draw;
     el("cv-level").onchange=e=>{level=e.target.value;draw();};
     draw();
+    research(data,states=>{internet=states;webPanel();}).catch(()=>{
+        el("cv-web-state").textContent="Recherche interrompue";
+    });
     if(params.get("fiche"))open(params.get("fiche"));
 }
