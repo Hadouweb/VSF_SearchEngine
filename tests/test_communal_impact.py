@@ -52,10 +52,33 @@ class CommunalImpactTests(unittest.TestCase):
             output=io.StringIO()
             with patch.object(status,"Path",return_value=path),patch.object(couverture,"DOCUMENTS",path),redirect_stdout(output):
                 status.main()
+            with patch.object(couverture,"DOCUMENTS",path):
+                status.write_status(sample,Path(folder))
+            self.assertEqual((Path(folder)/"status.txt").read_text(),output.getvalue())
+            self.assertFalse((Path(folder)/"status.tmp").exists())
             self.assertEqual(output.getvalue().splitlines(),list(status.lines(result)))
             self.assertEqual(output.getvalue().count("enrichis="),6)
             self.assertNotIn("Pierre Loti",output.getvalue())
             self.assertNotIn("https:",output.getvalue())
+
+    def test_private_export(self):
+        from api import vsf_routes as api
+        data=status.summary([],False,"2026-12-30T12:00:00Z")
+        with patch.dict("os.environ",DISCOVERY_READONLY="1"),patch.object(api,"Path",return_value=Path(__file__)), \
+                patch.object(api,"_coverage",return_value=dict(stats=data,records=["secret"])):
+            result=api.local_review("status.txt")
+            self.assertEqual(result.body.decode(),status.render(data))
+            self.assertEqual(result.headers["Cache-Control"],"no-store")
+            self.assertIn("attachment",result.headers["Content-Disposition"])
+        with patch.dict("os.environ",DISCOVERY_READONLY="0"),self.assertRaises(api.HTTPException) as e:
+            api.local_review("status.txt")
+        self.assertEqual(e.exception.status_code,503)
+        with tempfile.TemporaryDirectory() as folder:
+            target=Path(folder)/"status.txt"
+            target.write_text("ancien relevé")
+            with self.assertRaises(ValueError):
+                status.write_status({"meta":{}},Path(folder))
+            self.assertIn("indisponible",target.read_text())
 
     def test_absence_is_not_zero(self):
         report=status.summary([],False,"2026-12-30T12:00:00Z")

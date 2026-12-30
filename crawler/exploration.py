@@ -343,7 +343,7 @@ def describe(url, slug, soup):
 
 def visit(host, budget, waiting, external, seen=None):
     client = Client(host,budget)
-    stats = dict(visited=0, ignored=0, errors=0, duplicates=0, dropped=0, depth=0, stop="")
+    stats = dict(visited=0, ignored=0, errors=0, duplicates=0, dropped=0, depth=0, stop="", html=0, pdf=0, maps=0)
     pages, ignored = {}, set()
     if seen is None:
         seen = set()
@@ -374,10 +374,12 @@ def visit(host, budget, waiting, external, seen=None):
                     continue
                 seen.add(final)
                 if host==DIRECTORY and depth==0:
+                    stats["maps"]+=1
                     for child,town in sitemap(body):
                         add(child,town,1)
                     continue
                 if host in PORTALS and slug is None:
+                    stats["maps"]+=1
                     for child,town in portal_links(body,host,depth):
                         add(child,town,depth+1)
                     continue
@@ -387,6 +389,7 @@ def visit(host, budget, waiting, external, seen=None):
                     for child,town in candidates(soup,final,host,external,ignored):
                         add(child,town,depth+1)
                 row = describe(final,slug,soup) if depth or host in OPERATORS else None
+                stats[kind]+=1
                 if not row:
                     if depth:
                         ignored.add(final)
@@ -430,8 +433,8 @@ def monitor(budget, minutes, qualified=(), untested=()):
                 waiting += stats["pending"]
                 pages.update(rows)
                 previous = sites.get(host,{})
-                for k in ("visited","errors","duplicates","dropped","ignored"):
-                    stats[k] += previous.get(k,0)
+                for k in ("visited","errors","duplicates","dropped","ignored","html","pdf","maps"):
+                    stats[k] = stats.get(k,0) + previous.get(k,0)
                 # L’accueil d’un exploitant peut être relu à chaque passage.
                 stats["retained"] = sum(urlsplit(url).netloc==host for url in pages)
                 stats["depth"] = max(stats["depth"],previous.get("depth",0))

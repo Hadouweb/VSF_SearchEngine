@@ -43,6 +43,11 @@ def refresh(stream):
         path = CACHE / (name + ".tmp")
         path.write_text(json.dumps(data, ensure_ascii=False, separators=(",",":")), encoding="utf-8")
         path.replace(path.with_suffix(".json"))
+    try:
+        from matching.communal_status import write_status
+        write_status(enriched,CACHE)
+    except Exception as err:
+        print("Bilan communal indisponible",type(err).__name__,file=sys.stderr)
     print(meta["date"], len(review["groups"]), "dossiers,", len(points), "références,",
           len(around), "voisins,", len(candidates["records"]), "lieux candidats")
 

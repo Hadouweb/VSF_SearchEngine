@@ -66,16 +66,36 @@ def lines(data):
                        f"contradictions={d['conflict']} à vérifier={d['review']}")
 
 
-def main():
+def render(stats):
+    return "\n".join(lines(stats))+"\n"
+
+
+def report(review):
     from matching import couverture
+    validate(review)
+    stats=couverture.build(review)["stats"] if couverture.DOCUMENTS.is_file() else current(review)
+    return render(stats)
+
+
+def write_status(review, cache):
+    """Le seul rédacteur est le processus de rafraîchissement du cache privé."""
+    target=cache/"status.txt"
+    tmp=target.with_suffix(".tmp")
+    try:
+        text=report(review)
+    except Exception:
+        # Ne pas laisser un ancien bilan passer pour celui de la dernière lecture.
+        tmp.write_text("Bilan indisponible pour la dernière lecture.\n",encoding="utf-8")
+        tmp.replace(target)
+        raise
+    tmp.write_text(text,encoding="utf-8")
+    tmp.replace(target)
+
+
+def main():
     with Path("/cache/review.json").open(encoding="utf-8") as file:
         review=json.load(file)
-    validate(review)
-    if couverture.DOCUMENTS.is_file():
-        report=couverture.build(review)["stats"]
-    else:
-        report=current(review)
-    print(*lines(report),sep="\n")
+    print(report(review),end="")
 
 
 if __name__=="__main__":

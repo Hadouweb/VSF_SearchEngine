@@ -68,6 +68,7 @@ function breakdown(stats,communes,esc){
     }).join("");
     return `<div class="ex-line"><h2>Dossiers par commune</h2><button id="ex-copy-stats">Copier le bilan</button></div>
         <p id="ex-scope">${towns?'Mairies uniquement · <a href="?section=exploration#dossiers">Toutes les sources</a>':'Toutes les sources · <a href="?section=exploration&sources=mairies#dossiers">Mairies uniquement</a>'}</p>
+        <p><a download href="/api/vsf/revue?section=status.txt">Télécharger le bilan complet (.txt)</a></p>
         <p>Lecture VSF du ${date(stats.date)} · Paris${stats.zone?"":" · relevé partiel"}</p>
         <p>Un dossier est enrichi si ${towns?"la mairie apporte une proposition d’ajout absente du calcul sans les mairies":"Exploration apporte au moins une nouvelle proposition d’ajout"}. Chaque ligne compte les dossiers distincts. Un dossier peut figurer sur plusieurs lignes.</p>
         ${tables}<p id="ex-stats-note" role="status"></p><pre hidden id="ex-stats-text">${esc(lines.join("\n"))}</pre>

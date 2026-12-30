@@ -201,7 +201,7 @@ def apply(records,report):
             decide(row,samples[row["host"]])
 
 
-def collect(row,budget):
+def collect(row,budget,*,stats=None):
     """Relire les URL exactes sans élargir le parcours ou suivre un autre domaine."""
     host=row["host"]
     client=ex.Client(host,budget,sample=True)
@@ -213,6 +213,8 @@ def collect(row,budget):
         client.exact=url
         final,body=client.get(url)
         page,_=read_page(final,body)
+        if stats is not None:
+            stats["html"]+=1
         if final==url and page["topic"] and entry["slug"] in page["towns"] and page["title"]:
             yield dict(url=url,title=page["title"],slug=entry["slug"],depth=0,qualified=True,
                        sha256=budget.store(body,"html"),kind="html")

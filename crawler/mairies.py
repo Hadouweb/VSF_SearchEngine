@@ -238,7 +238,8 @@ class Budget(ex.Budget):
 
 
 class Town:
-    def __init__(self,host,budget,known):
+    def __init__(self,host,budget,known,*,selective=False):
+        self.selective=selective
         self.host,self.slug,self.budget=host,TOWNS[host],budget
         self.client=Client(host,budget)
         self.path=budget.root/("mairie-"+self.slug+".json")
@@ -330,7 +331,11 @@ class Town:
                 links=[]
             else:
                 info,links=analyse(final,body,self.budget)
-            self.budget.store(body,kind)
+            # Les liens des documents écartés restent parcourus.
+            if not self.selective or info["topics"] or not info["readable"]:
+                self.budget.store(body,kind)
+            else:
+                entry["metadataOnly"]=True
             entry.update(info,kind=kind)
             self.stats[kind]+=1
         for href in links:
@@ -390,7 +395,7 @@ class Town:
         count=self.budget.data["hosts"].get(self.host,0)
         return dict(**stats,requests=count,sessionRequests=self.budget.by_host[self.host],
                     depth=None,stop=self.stop,cycle=self.cycle,
-                    extraction=metrics(read),
+                    extraction=metrics(read),metadataOnly=sum(bool(e.get("metadataOnly")) for e in read),
                     found=len(docs),read=len(read),failed=len(finished)-len(read),
                     pending=len(docs)-len(finished),mapPending=sum(not self.finished(e) for e in maps),
                     mapErrors=sum(bool(e.get("error")) and self.finished(e) for e in maps),
@@ -453,6 +458,8 @@ def reprocess(root=ex.ROOT,output=ex.OUTPUT,limits=ex.LIMITS):
             sha,kind,url=e["sha256"],e["kind"],e["final"]
             if not re.fullmatch("[0-9a-f]{64}",sha) or kind not in ("html","pdf"):
                 raise ex.Stop("Archive municipale invalide")
+            if e.get("metadataOnly"):
+                return None
             body=gzip.decompress((root/(sha+"."+kind+".gz")).read_bytes())
             if hashlib.sha256(body).hexdigest()!=sha:
                 raise ex.Stop("Empreinte invalide")
@@ -463,6 +470,8 @@ def reprocess(root=ex.ROOT,output=ex.OUTPUT,limits=ex.LIMITS):
         with ThreadPoolExecutor(max_workers=3) as pool:
             for host,path,state,entries in states:
                 for e,info in zip(entries,pool.map(process,entries)):
+                    if info is None:
+                        continue
                     url=e["final"]
                     e.update(info)
                     if not info["topics"]:
@@ -502,6 +511,9 @@ def report(old,budget,towns,session,stamp=None):
     known={p["url"]:p for p in old["pages"]}
     rows={url:dict(p,new=False) for url,p in known.items()}
     for town in towns:
+        for url in town.touched:
+            if rows.get(url,{}).get("municipal"):
+                rows.pop(url)
         for page in town.pages(stamp):
             rows[page["url"]]=page
     sites={t.host:t.summary() for t in towns}
@@ -531,12 +543,12 @@ def run(minutes,root=ex.ROOT,output=ex.OUTPUT,limits=ex.LIMITS):
         if before["day"]>budget.data["day"] or any(budget.archives[k]<n for k,n in before["archives"].items()):
             raise ex.Stop("Archives incomplètes")
         known={p["url"]:p for p in old["pages"]}
-        towns=[Town(host,budget,known) for host in TOWNS]
+        towns=[Town(host,budget,known,selective=True) for host in TOWNS]
         for town in towns:
             if "municipal" in before and not town.path.exists():
                 raise ex.Stop("Inventaire municipal manquant")
             for e in town.entries.values():
-                if not e["plan"] and e.get("sha256") and not (root/(e["sha256"]+"."+e["kind"]+".gz")).is_file():
+                if not e["plan"] and not e.get("metadataOnly") and e.get("sha256") and not (root/(e["sha256"]+"."+e["kind"]+".gz")).is_file():
                     raise ex.Stop("Archive municipale manquante")
         budget.check()
         start=time.monotonic()

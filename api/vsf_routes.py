@@ -7,7 +7,7 @@ from pathlib import Path
 from contextlib import closing
 
 from fastapi import APIRouter, HTTPException, Query
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from matching import vsf_reader as vsf
 from matching.revue import read_review, discovery_index
 from matching.faits import TYPES, observations
@@ -76,9 +76,14 @@ def local_review(section: str = ""):
             path = Path("/cache/review.json")
             if not path.is_file():
                 raise HTTPException(503, "Première lecture de production en attente")
-            if section in ("couverture","exploration","status"):
+            if section in ("couverture","exploration","status","status.txt"):
                 with _coverage_lock:
                     result = _coverage(path, path.stat().st_mtime_ns)
+                if section == "status.txt":
+                    from matching.communal_status import render
+                    return PlainTextResponse(render(result["stats"]),headers={
+                        "Cache-Control":"no-store",
+                        "Content-Disposition":'attachment; filename="discovery-status.txt"'})
                 if section == "status":
                     result = result["stats"]
                 elif section == "exploration":
@@ -86,7 +91,7 @@ def local_review(section: str = ""):
                     result = exploration(result)
                 return JSONResponse(result, headers={"Cache-Control": "no-store"})
             return FileResponse(path, media_type="application/json", headers={"Cache-Control": "no-store"})
-        if section == "status":
+        if section in ("status","status.txt"):
             raise HTTPException(503, "Statistiques de production indisponibles en local")
         data = with_decisions(read_review())
         path = ROOT/"data/datatourisme/discovery/candidates.json"
