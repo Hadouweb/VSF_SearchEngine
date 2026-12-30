@@ -24,3 +24,6 @@
 .ex-alert{background:#fff0d6;color:#803d05;padding:12px;border-radius:7px;margin:0 0 14px}
 @media(max-width:760px){.ex-grid{display:block}#ex-pages{scroll-margin:12px}.ex-nav{font-size:13px}}
 .ex-head .ex-new{border-top:1px solid #ffffff38;padding-top:10px;margin-top:12px}.ex-new a{color:#a5efcd}
+#ex-request{margin-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#ex-request input{width:72px;text-align:right;font-size:16px}
+#ex-request button{color:white;background:var(--green);padding:11px 15px;border-radius:9px}

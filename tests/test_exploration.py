@@ -136,3 +136,69 @@ class Exploration(unittest.TestCase):
         self.assertTrue(any(p["spots"] for p in result["pages"]))
         self.assertEqual(ex.OUTPUT.read_bytes(),public)
         self.assertTrue(all("spots" not in p for p in json.loads(public)["pages"]))
+
+    def test_duree_et_cumul_manuel(self):
+        # Horloge simulée et quatre sites fictifs, sans accès Internet.
+        clock = [100.0]
+        def tick(delay):
+            clock[0] += delay
+
+        def get(client,url,robots=False):
+            body = b"<h1>Parking</h1>"
+            if url == BASE + "/":
+                body += b'<a href="/parking/">parking</a>'
+                if clock[0]>=1000:
+                    body += b'<a href="/camping/">camping</a>'
+            if client.host == ex.DIRECTORY:
+                body = b'<urlset/>'
+            with client.budget.reserve(client.host,1000) as receipt:
+                receipt["size"] = len(body)
+            return url,body
+
+        out=self.root.parent/(self.root.name+".json")
+        self.addCleanup(out.unlink,missing_ok=True)
+        ex.write(out,dict(date="2026-01-01",pages=[]))
+        with patch.object(ex.time,"monotonic",side_effect=lambda:clock[0]), \
+                patch.object(ex.time,"sleep",side_effect=tick), \
+                patch.object(ex.Client,"get",get), patch("builtins.print"):
+            first=ex.run(self.root,out)["exploration"]
+            second=ex.run(self.root,out,minutes=60)["exploration"]
+        session=second["session"]
+        self.assertEqual((session["seconds"],session["passes"],session["reason"]),(3600,4,"Durée atteinte"))
+        self.assertEqual(session["requests"],4*2*4+2)
+        self.assertEqual(second["requests"],first["requests"]+session["requests"])
+        self.assertEqual(second["traffic"],first["traffic"]+session["traffic"])
+        self.assertEqual((second["retained"],second["new"]),(2,1))
+
+    def test_duree_invalide(self):
+        for minutes in (-1,0,1.5,True,1441):
+            with self.assertRaises(ValueError):
+                ex.run(self.root,minutes=minutes)
+
+    def test_expiration_pendant_attente(self):
+        self.budget.deadline = 42
+        with patch.object(ex.time,"monotonic",return_value=43):
+            with self.assertRaises(ex.Expired):
+                self.client.get(BASE+"/parking/")
+        self.assertEqual(self.budget.data["requests"],0)
+
+    @unittest.skipUnless(hasattr(ex.signal,"setitimer"),"Horloge POSIX requise")
+    def test_expiration_pendant_reponse(self):
+        def slow(req,timeout):
+            ex.time.sleep(5)
+            self.fail("Délai réseau dépassé")
+        self.client.open=slow
+        self.budget.deadline=ex.time.monotonic()+0.2
+        with self.assertRaises(ex.Expired):
+            self.client.get(BASE+"/parking/")
+        self.assertEqual(ex.Budget(self.root).data["requests"],1)
+        self.assertEqual(ex.signal.getitimer(ex.signal.ITIMER_REAL),(0,0))
+
+    def test_quota_avant_echeance(self):
+        self.limits["requests"]=1
+        with self.budget.reserve(HOST,50) as r:
+            r["size"]=10
+        with patch("builtins.print"),patch.object(ex.time,"sleep",side_effect=AssertionError):
+            session,*_=ex.monitor(self.budget,60)
+        self.assertEqual(session["reason"],"Requêtes quotidiennes")
+        self.assertEqual(session["requests"],0)

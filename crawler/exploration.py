@@ -1,4 +1,5 @@
 """Exploration publique du pilote. Aucune entrée VSF, aucun accès au serveur."""
+import argparse
 from collections import Counter, deque
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -9,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import re
+import signal
 import time
 from urllib.error import HTTPError
 from urllib.parse import urljoin, urlsplit
@@ -63,6 +65,10 @@ class Stop(Exception):
     """Plafond atteint ou suspension demandée."""
 
 
+class Expired(Stop):
+    """Fin de la fenêtre manuelle."""
+
+
 class Skip(Exception):
     """Réponse inexploitable ou lien refusé."""
 
@@ -75,6 +81,7 @@ class NoRedirect(HTTPRedirectHandler):
 class Budget:
     def __init__(self, root, limits=LIMITS):
         self.root, self.limits = root, limits
+        self.deadline = None
         self.path = root/"budget.json"
         previous = json.loads(self.path.read_bytes()) if self.path.exists() else {}
         day = today()
@@ -92,7 +99,39 @@ class Budget:
         # Réserver la place des écritures atomiques du journal et du bilan.
         self.used += 1_000_000
 
+    def remaining(self):
+        if self.deadline is None:
+            return float("inf")
+        left = self.deadline - time.monotonic()
+        if left <= 0:
+            raise Expired("Durée atteinte")
+        return left
+
+    def wait(self, seconds):
+        target = time.monotonic() + seconds
+        while (delay := target-time.monotonic()) > 0:
+            self.check()
+            time.sleep(min(delay, self.remaining(), 5))
+        self.remaining()
+
+    @contextmanager
+    def network_window(self):
+        # Sur le poste Linux, interrompre aussi un serveur bloqué en pleine lecture.
+        if self.deadline is None or not hasattr(signal,"setitimer"):
+            yield
+            return
+        def expire(*_):
+            raise Expired("Durée atteinte")
+        previous = signal.signal(signal.SIGALRM, expire)
+        try:
+            signal.setitimer(signal.ITIMER_REAL, self.remaining())
+            yield
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, previous)
+
     def check(self):
+        self.remaining()
         if (self.root/"PAUSE").exists():
             raise Stop("Pause demandée")
         if today() != self.data["day"]:
@@ -164,14 +203,14 @@ class Client:
             if (not local(url,self.host) or (robots and url!=self.base+"/robots.txt")
                     or (not robots and not self.rules.can_fetch(AGENT,url))):
                 raise Skip("Lien refusé")
-            time.sleep(max(0, self.last+self.delay-time.monotonic()))
+            self.budget.wait(max(0, self.last+self.delay-time.monotonic()))
             pdf = url.lower().endswith(".pdf")
             maximum = limits["pdf" if pdf else "html"]
-            with self.budget.reserve(self.host,maximum) as receipt:
+            with self.budget.reserve(self.host,maximum) as receipt, self.budget.network_window():
                 self.last = time.monotonic()
                 request = Request(url, headers={"User-Agent":AGENT,"Accept-Encoding":"identity","Accept-Language":"fr"})
                 try:
-                    response = self.open(request,timeout=15)
+                    response = self.open(request,timeout=min(15,self.budget.remaining()))
                 except HTTPError as exc:
                     exc.close()
                     if exc.code in (301,302,303,307,308) and exc.headers.get("Location"):
@@ -190,6 +229,7 @@ class Client:
                         raise Stop("Téléchargements quotidiens")
                     body = bytearray()
                     while len(body) < receipt["cap"]:
+                        self.budget.check()
                         if time.monotonic()-self.last > 45:
                             raise Skip("Délai dépassé")
                         n = min(65536, receipt["cap"]-len(body))
@@ -252,11 +292,13 @@ def describe(url, slug, soup):
     return row
 
 
-def visit(host, budget, waiting, external):
+def visit(host, budget, waiting, external, seen=None):
     client = Client(host,budget)
     limits = budget.limits
     stats = dict(visited=0, ignored=0, errors=0, duplicates=0, dropped=0, depth=0, stop="")
-    pages, seen, ignored = {}, set(), set()
+    pages, ignored = {}, set()
+    if seen is None:
+        seen = set()
     queue = deque()
     start = client.base + (SITEMAP if host==DIRECTORY else "/")
 
@@ -271,6 +313,7 @@ def visit(host, budget, waiting, external):
             seen.add(url)
             queue.append((url,slug,depth))
 
+    seen.discard(start)
     add(start,TOWNS.get(host),0)
     try:
         if queue:
@@ -316,7 +359,57 @@ def visit(host, budget, waiting, external):
     return stats,pages
 
 
-def run(root=ROOT, output=OUTPUT, limits=LIMITS):
+def monitor(budget, minutes):
+    start = time.monotonic()
+    manual = minutes is not None
+    if manual:
+        budget.deadline = start + minutes*60
+    initial = budget.data["requests"], budget.data["traffic"]
+    info = dict(started=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                minutes=minutes, passes=0, reason="Parcours terminé")
+    sites, pages, external = {}, {}, set()
+    seen = {host:set() for host in HOSTS}
+    waiting = 0
+    try:
+        while True:
+            budget.check()
+            info["passes"] += 1
+            print("Passage",info["passes"],datetime.now(PARIS).isoformat(timespec="seconds"),flush=True)
+            for host in HOSTS:
+                if sites.get(host,{}).get("stop"):
+                    continue
+                stats, rows = visit(host,budget,waiting,external,seen[host])
+                waiting += stats["pending"]
+                pages.update(rows)
+                previous = sites.get(host,{})
+                for k in ("visited","errors","duplicates","dropped","retained","ignored"):
+                    stats[k] += previous.get(k,0)
+                stats["depth"] = max(stats["depth"],previous.get("depth",0))
+                sites[host] = dict(stats,requests=budget.data["hosts"].get(host,0))
+                print(host, sites[host],flush=True)
+            if not manual:
+                break
+            budget.check()
+            if budget.data["traffic"] >= budget.limits["traffic"]:
+                raise Stop("Téléchargements quotidiens")
+            if budget.data["requests"] >= budget.limits["requests"]:
+                raise Stop("Requêtes quotidiennes")
+            if all(s["stop"] or s["requests"] >= budget.limits["host"] for s in sites.values()):
+                raise Stop("Aucune source disponible")
+            # Les entrées sont relues à intervalles fixes. Les liens déjà vus restent exclus.
+            now = time.monotonic()
+            next_check = start + (int((now-start)//900)+1)*900
+            budget.wait(min(next_check,budget.deadline)-now)
+    except Stop as exc:
+        info["reason"] = str(exc)
+    info.update(seconds=round(time.monotonic()-start,2),
+                requests=budget.data["requests"]-initial[0],traffic=budget.data["traffic"]-initial[1])
+    return info,sites,pages,external,waiting
+
+
+def run(root=ROOT, output=OUTPUT, limits=LIMITS, *, minutes=None):
+    if minutes is not None and (type(minutes) is not int or minutes<=0 or minutes>1440):
+        raise ValueError("Durée en minutes de 1 à 1440 requise")
     with locked(root):
         previous = json.loads(output.read_bytes())
         last = previous.get("exploration",{})
@@ -329,17 +422,12 @@ def run(root=ROOT, output=OUTPUT, limits=LIMITS):
             raise Stop("Stockage incomplet, vérifier les archives")
         if (root/"PAUSE").exists():
             raise Stop("Pause demandée")
-        if d.get("done") and last.get("day") == d["day"]:
+        if minutes is None and d.get("done") and last.get("day") == d["day"]:
             print("Bilan du jour déjà disponible")
             return previous
-        sites, pages, external = {}, {}, set()
-        waiting = 0
-        for host in HOSTS:
-            stats, rows = visit(host,budget,waiting,external)
-            waiting += stats["pending"]
-            sites[host] = dict(stats,requests=d["hosts"].get(host,0))
-            pages.update(rows)
-            print(host, sites[host],flush=True)
+        info,sites,pages,external,waiting = monitor(budget,minutes)
+        if not sites:
+            raise Stop(info["reason"])
 
         stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
         old = {r["url"]:r for r in previous["pages"]}
@@ -350,7 +438,7 @@ def run(root=ROOT, output=OUTPUT, limits=LIMITS):
         # Un échec ou une disparition ne doit pas effacer une ancienne piste.
         saved = [dict(r,checked=r.get("checked",previous["date"]),new=False)
                  for u,r in old.items() if u not in pages]
-        report = dict(day=d["day"],traffic=d["traffic"],month=d["month"],requests=d["requests"],
+        report = dict(session=info,day=d["day"],traffic=d["traffic"],month=d["month"],requests=d["requests"],
                       sites=sites,pending=waiting,external=len(external),limits=limits,
                       archives=dict(budget.archives),new=len(pages.keys()-old.keys()),retained=len(pages),
                       changed=sum(bool(old[u].get("sha256")) and old[u]["sha256"]!=r["sha256"]
@@ -365,12 +453,15 @@ def run(root=ROOT, output=OUTPUT, limits=LIMITS):
         write(output,payload)
         d["done"] = True
         write(budget.path,d)
-        print(d["requests"],"requêtes,",d["traffic"],"octets,",len(pages),"pistes")
+        print(info,len(pages),"pistes")
         return payload
 
 
 def main():
-    run()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--minutes", type=int, help="Collecte manuelle avec suivi pendant la durée indiquée")
+    args = parser.parse_args()
+    run(minutes=args.minutes)
 
 
 if __name__=="__main__":
