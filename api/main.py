@@ -34,9 +34,9 @@ def review_assets(asset: str):
         if not path.is_file():
             raise HTTPException(404)
         return FileResponse(path)
-    if asset not in {"dossiers.js", "dossiers.css", "revue.js", "revue.css", "fiche.js", "fiche.css", "vsf-logo.png", "pictos.js",
+    if asset not in {"dossiers.js", "revue.js", "revue.css", "fiche.js", "fiche.css", "vsf-logo.png", "pictos.js",
                      "propositions.js", "voisinage.js", "voisinage.css", "ia.js", "ia.css", "tarifs.js", "tarifs.css",
-                     "fiabilite.js", "fiabilite.css", "nouveautes-dt.js"}:
+                     "fiabilite.js", "fiabilite.css"}:
         raise HTTPException(404)
     return FileResponse(ROOT / "frontend" / asset)
 

@@ -90,11 +90,12 @@ def build(coverage, proposals=None):
     def resolve(spot, obj, parent=None):
         comp = obj["comparison"]
         kind = "service" if parent else "spot"
+        ident = "web-"+token(spot["slug"]+"|"+identite.name_key(spot["name"])+"|"+
+                             min(s["url"] for s in spot["sources"]))+"-"+obj.get("type","spot")
         if comp["state"] == "known":
             row = rows[kind+"-"+str(comp["matches"][0]["id"])]
+            row.setdefault("aliases", []).append(ident)
         else:
-            ident = "web-"+token(spot["slug"]+"|"+identite.name_key(spot["name"])+"|"+
-                                 min(s["url"] for s in spot["sources"]))+"-"+obj.get("type","spot")
             state = "review" if spot.get("spread",0)>100 else comp["state"]
             row = dict(id=ident,slug=spot["slug"], name=obj["name"], kind=kind, type=obj.get("type"),
                        parent=parent,lat=spot.get("lat"),lon=spot.get("lon"), decisions={},groups=[],

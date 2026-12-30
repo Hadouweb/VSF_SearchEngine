@@ -7,7 +7,7 @@ import {scoreCard,scoreBadge,scoreProofs} from "./fiabilite.js?v=dt1";
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const date=value=>value?new Date(value).toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"}):"Date inconnue";
-const host=url=>{try{return new URL(url).hostname.replace(/^www\./,"");}catch{return "Source non identifiée";}};
+const host=url=>{if(url?.startsWith("/api/vsf/datatourisme/"))return "DATAtourisme";try{return new URL(url).hostname.replace(/^www\./,"");}catch{return "Source non identifiée";}};
 const glyphs={
     share:"M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-2 2 M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l2-2",
     docs:"M6 2h8l5 5v15H5V2z M14 2v6h5 M9 12h6 M9 16h6",
@@ -105,7 +105,7 @@ function rowsFor(service,facts,p,draft,preview){
         const ref=f.metier?.cible;
         const mention=service?f.indirect?.includes(p.id)||ref?.fonction&&ref.fonction!==p.type:
             ref?.type==="service"||(!ref&&equipment.has(alias[f.champ]));
-        let key=preview?.lignes[f.champ]??alias[f.champ];
+        let key=f.field??preview?.lignes[f.champ]??alias[f.champ];
         if(f.champ.startsWith("Capacité"))key="capacity";
         if(key==="proposal"||key==="type"||service&&equipment.has(key))key="category";
         if(key==="overnight"||f.champ==="Restriction nocturne"||f.champ.startsWith("Disponibilité · "))key="hours";
@@ -220,53 +220,56 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
         dumpType:serviceType==="dump"?equipmentProof?.join(" · "):null
     }:dt.fields;
     const reliability=p&&g.fiabilite?.find(r=>r.kind===item.kind&&r.id===p.id);
-    const loading=loadAI(item);
+    const loading=g.compact?null:loadAI(item);
     let preview=null,decisions=null,review={},aiStatus="Lecture locale…";
     const actions={ajouter:"Ajouter",modifier:"Modifier",conserver:"Conserver",verifier:"Vérifier"};
     let osm=null,error=false,onlyChanges=false;
     const expanded=new Set();
-    const allDocs=draft?g.docs.filter(d=>facts.some(f=>f.document===d.id)):g.docs;
+    const allDocs=[...(draft?g.docs.filter(d=>facts.some(f=>f.document===d.id)):g.docs),...(item.sources||[])];
     const groups=sourceGroups(allDocs);
     const origin=g.spot?(g.strong?"Spot #":"Spot possible #")+g.spot.id:g.tags.spot?"Spot candidat":"Lieu à qualifier";
-    const state=draft?"Rattachement proposé · "+origin:service?(p.linked?"Service rattaché":"Service voisin"):
+    const state=item.uncertain?"Identité à vérifier":g.compact?(p?"Fiche VSF":"Création à vérifier"):draft?"Rattachement proposé · "+origin:service?(p.linked?"Service rattaché":"Service voisin"):
         g.strong?"Correspondance forte":item.action==="new"?"Nouveau spot possible":i.categorie;
     const tags={};
     const classification=f=>service&&f.indirect?.includes(p?.id)?"indirect":f.tag;
     facts.forEach(f=>{const key=classification(f);tags[key]=(tags[key]||0)+1;});
     const label=k=>k==="indirect"?"Indice indirect":labels[k]||k;
     const ordered=["correct","enrich","conflict","restrict","service","delete","history","review","confirm","near","indirect"];
-    const kind=draft?"Nouveau service":item.action==="unassigned"?"À qualifier":
+    const kind=item.uncertain?(service?"Service à vérifier":"Spot à vérifier"):draft?"Nouveau service":
         p?.type==="Parking CC"?"Aire camping-car":types[p?.type]||p?.type||"Lieu candidat";
-    const sourceTitle=p?pointTitle(p):esc((draft?types[item.serviceType]+" · ":"")+i.nom);
+    const sourceTitle=p?pointTitle(p):esc((draft&&types[item.serviceType]!==i.nom?(types[item.serviceType]||item.serviceType)+" · ":"")+i.nom);
     panel.innerHTML=`
     <div class="profile">
       <div class="profile-top">
         ${kindIcon(item.serviceType||p?.type)}
         <div class="identity">
-          <div class="eyebrow">${esc(kind)} ${p?"· #"+p.id:""} <span>· ${esc(i.commune)} · G${i.groupe}</span></div>
+          <div class="eyebrow">${esc(kind)} ${p?"· #"+p.id:""} <span>· ${esc(i.commune)}${g.compact?"":" · G"+esc(i.groupe)}</span></div>
           <h2>${sourceTitle}</h2>
           <div class="facts-line">
-            ${p?`<span class="terms">${esc(price(p)||"Tarif non renseigné")}</span>`:""}
+            ${p&&!g.compact?`<span class="terms">${esc(price(p)||"Tarif non renseigné")}</span>`:""}
             <button data-panel="context" class="quality">${esc(state)} ${icon("info")}</button>
             ${reliability&&!item.reliability?`<button data-panel="fiabilite" aria-haspopup="dialog" title="Fiabilité V2 et preuves">${scoreBadge(reliability)}</button>`:""}
-            ${p?`<span>${p.distance} m de la source</span>`:""}
+            ${p?.distance!=null?`<span>${p.distance} m de la source</span>`:""}
           </div>
         </div>
         <div class="profile-actions">
           ${g.moteur?.length?'<button data-panel="moteur" aria-haspopup="dialog">'+icon("info")+' Décisions du moteur</button>':""}
-          <button data-panel="ia" aria-haspopup="dialog">${icon("info")} Voir l’envoi IA</button>
+          ${loading?`<button data-panel="ia" aria-haspopup="dialog">${icon("info")} Voir l’envoi IA</button>`:""}
           ${dt?`<button data-panel="datatourisme" class="dt-button" aria-haspopup="dialog">${icon("docs")} DATAtourisme · ${dtLabel}</button>`:""}
-          <button data-panel="sources">${icon("docs")} Pages · ${allDocs.length}</button>
+          ${allDocs.length?`<button data-panel="sources">${icon("docs")} Sources · ${allDocs.length}</button>`:""}
           <button id="copy" aria-label="Copier le lien" title="Copier le lien">${icon("share")}</button>
         </div>
       </div>
       ${item.reliability?scoreCard(reliability,meta.fiabilite):""}
       <div class="overview">
-        ${service?'<button data-service="0">'+icon("back")+' '+esc(origin)+'</button>':""}
+        ${item.owner?`<button data-target="${esc(item.owner.record.id)}">${icon("back")} ${esc(item.owner.g.info.nom)}</button>`:
+            service&&!g.compact?'<button data-service="0">'+icon("back")+' '+esc(origin)+'</button>':""}
         ${ordered.filter(k=>tags[k]).map(k=>`<button class="tag ${k}" data-jump="${k}" title="Atteindre la prochaine observation de ce type">${label(k)} · ${tags[k]}</button>`).join("")}
         ${g.events.length?`<button data-panel="context" class="tag history">Registre · ${g.events.length}</button>`:""}
         ${!facts.length?'<span class="muted">Aucune observation directement associée</span>':""}
       </div>
+      ${item.children?.length?`<div class="new-services"><strong>Services du lieu</strong>
+        ${item.children.map(c=>`<button data-target="${esc(c.record.id)}">${esc(types[c.serviceType]||c.record.name)}${c.point?" #"+esc(c.point.id):" · à vérifier"} →</button>`).join("")}</div>`:""}
       ${item.candidates?.length?`<div class="new-services"><strong>Services proposés</strong>
         ${item.candidates.map(c=>`<button data-candidate="${esc(c.serviceType)}">${esc(types[c.serviceType])} →</button>`).join("")}</div>`:""}
       ${item.related?.length?`<div class="new-services related"><strong>Observations sur des services existants</strong>
@@ -292,7 +295,9 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
         $("inspect-body").onclick=null;
     }
     function documents(docs){
-        return docs.map(d=>`<section class="source-card"><b>Document ${d.id} · ${esc(d.lang?.toUpperCase())} · ${date(d.date)}</b>
+        return docs.map(d=>d.short?`<section class="source-card"><b>${esc(d.id)} · ${date(d.date)}</b>
+            <p>${link(d.url,d.url.startsWith("/")?"DATAtourisme":d.url)}</p><p>${esc(d.extrait)}</p></section>`:
+            `<section class="source-card"><b>Document ${d.id} · ${esc(d.lang?.toUpperCase())} · ${date(d.date)}</b>
             <p>${link(d.url)} · ${coords(d)}</p><p>${esc(d.extrait)}</p>
             <div class="sources"><button data-page="${d.id}">Texte intégral</button><a href="/api/documents/${d.id}/raw" download>Archive ↓</a></div></section>`).join("");
     }
@@ -320,6 +325,10 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
         }else if(which==="ia"){
             showAI(item,loading);
         }else if(which==="context"){
+            if(g.compact)return dialog("Identification du lieu",`<h3>${esc(i.nom)}</h3>
+                <p>${esc(i.commune)} · ${coords({lat:i.latitude,lon:i.longitude})}</p><p>${esc(i.decision)}</p>
+                ${service&&!p?"<p>La position du lieu ne confirme pas celle du service.</p>":""}
+                ${(item.record.matches||[]).map(m=>`<p>${pointTitle(m)} #${esc(m.id)}${m.distance!=null?" · "+esc(m.distance)+" m":""}</p>`).join("")}`);
             dialog("Rapprochement · G"+i.groupe,`<h3>${esc(i.nom)}</h3><p>${esc(i.commune)} · ${coords({lat:i.latitude,lon:i.longitude})}</p><p>${link(i.source)}</p>
             <p>${esc(i.decision)}</p>
             <p>Les distances sont mesurées depuis les pages du dossier. Les libellés de changement sont des propositions à vérifier.</p>
@@ -344,9 +353,11 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
         const tag=classification(f);
         const caption=note&&tag==="correct"?"Écart":note&&tag==="enrich"?"Extrait":label(tag);
         const d=allDocs.find(doc=>doc.id===f.document);
+        const context=f.short&&f.extrait&&f.extrait!==f.documentaire&&["pricing","access","hours","seasonal","charge"].includes(f.field);
+        const ref=[d?.lang?.toUpperCase(),f.document].filter(Boolean).join(" · ");
         return `<button class="match ${tag}" data-fact="${n}"${note?" data-note":""} title="Voir la preuve du document ${f.document}">
-            <span class="signal">${esc(caption)}<small>${esc(d?.lang?.toUpperCase())} · ${f.document} ${icon("arrow")}</small></span>
-            <strong>${esc(f.documentaire)}</strong></button>`;
+            <span class="signal">${esc(caption)}<small>${esc(ref)} ${icon("arrow")}</small></span>
+            <strong>${esc(f.documentaire)}</strong>${context?`<small class="proof-context">${esc(f.extrait)}</small>`:""}</button>`;
     }
     function decisionKey(row){
         if(row.key==="category"&&preview?.champs.includes("proposal"))return "proposal";
@@ -367,10 +378,24 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
     }
     function baseline(row){
         const key=row.key;
+        if(g.compact){
+            const decision=item.record.decisions[key];
+            if(p&&decision?.actuel!=null)return esc(display(decision.actuel));
+            if(key==="gps")return (service&&!p?"Lieu · ":"")+coords(item.record);
+            if(key==="category"&&service)return esc(types[item.serviceType]||item.serviceType);
+            if(!p)return "";
+            if(!["name","category","id","owner"].includes(key))return unread;
+        }
         if(row.section==="notes")return esc(noteValue(p,key));
         if(row.section==="mentions")return "";
         if(key==="category"&&service)return esc(types[item.serviceType]||item.serviceType);
         return currentValue(p,key,meta.detail_version,link);
+    }
+    function reviewDecision(row){
+        const d=item.record?.decisions[row.key];
+        if(!d||!g.compact)return decisionButton(target,row.key);
+        const label={ajouter:"Ajouter",modifier:"Modifier",conserver:"Conserver",arbitrer:"À vérifier"};
+        return `<button class="price-choice ${esc(d.action)}" data-reading="${esc(row.key)}"><span>${esc(label[d.action])} ›</span></button>`;
     }
     function sectionHeading(section,num){
         const title=sections[section];
@@ -382,18 +407,20 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
     function render(){
         const left=matrix.scrollLeft;
         const objects=osm?.items||[];
-        const num=2+groups.length+Math.max(1,objects.length)+(dtMatch?1:0);
+        const num=g.compact?1+groups.length:2+groups.length+Math.max(1,objects.length)+(dtMatch?1:0);
         const filtered=rows.filter(row=>{
-            if(row.section==="notes"&&!dtValues[row.key]&&!row.facts.length&&!noteValue(p,row.key)&&
+            if(g.compact&&!row.facts.length&&!item.record.decisions[row.key]&&
+                !(row.key==="gps"&&coords(item.record))&&!(p&&["name","category","id","owner"].includes(row.key)))return false;
+            if(row.section==="notes"&&!item.record?.decisions[row.key]&&!dtValues[row.key]&&!row.facts.length&&!noteValue(p,row.key)&&
                 !objects.some(o=>o.mode==="objet"&&noteValue({extra:o.tags},row.key)))return false;
             return !onlyChanges||
-            ["arbitrer","ajouter","modifier"].includes(target?.decisions[row.key]?.action)||preview?.champs.includes(decisionKey(row))||row.facts.some(n=>facts[n].tag!=="confirm"||classification(facts[n])==="indirect")||
+            ["arbitrer","ajouter","modifier"].includes((g.compact?item.record:target)?.decisions[row.key]?.action)||preview?.champs.includes(decisionKey(row))||row.facts.some(n=>facts[n].tag!=="confirm"||classification(facts[n])==="indirect")||
             objects.some(o=>osmDelta(o,row,p));
         });
         panel.querySelector("[data-notes]").hidden=!filtered.some(r=>r.section==="notes");
         const docHeaders=groups.map((s,idx)=>`<th scope="col" class="web"><button data-doc="${idx}">
             ${icon("docs")}<span>${esc(s.domain)}
-            <small>${s.docs.length>1?s.docs.length+" pages · ":""}${esc(s.docs.map(d=>d.lang?.toUpperCase()).join(" / "))} · ${date(s.docs[0].date)}</small></span></button></th>`).join("");
+            <small>${esc([s.docs.length>1?s.docs.length+" pages":"",s.docs.map(d=>d.lang?.toUpperCase()).filter(Boolean).join(" / "),date(s.docs[0].date)].filter(Boolean).join(" · "))}</small></span></button></th>`).join("");
         const dtHeader=dtMatch?`<th scope="col" class="dt-heading"><button data-dt>${icon("docs")}<span>DATAtourisme
             <small>${dtLabel} · ${date(dt.maj)}</small><small>${esc(dt.producteur)}</small></span></button></th>`:"";
         const osmHeaders=objects.map((o,idx)=>`<th scope="col" class="osmh"><button data-osm="${idx}">${icon("map")}<span>OpenStreetMap
@@ -436,17 +463,16 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
             const dtCell=dtMatch?`<td class="dt-cell">${dtText}${dtScore}</td>`:"";
             const value=baseline(row);
             return heading+`<tr class="${row.key===selectedField?"selected-field":""}" data-group="${section}" data-field="${esc(row.key)}"${hidden?" hidden":""}><th scope="row"><div class="field-name">${icon(row.picto)} ${esc(row.label)}</div>
-                ${value?`<div class="field-value">${value}</div>`:""}${decisionButton(target,row.key)}</th>${sourceCells}${dtCell}${oCells}<td class="ai-cell">${decisionCell(row)}</td></tr>`;
+                ${value?`<div class="field-value">${value}</div>`:""}${reviewDecision(row)}</th>${sourceCells}${dtCell}${g.compact?"":oCells+'<td class="ai-cell">'+decisionCell(row)+"</td>"}</tr>`;
         }).join("");
         const heading=p?"Fiche VSF":item.action==="new"?"Fiche proposée":"Sans fiche VSF";
-        const subtitle=p?(meta.source==="production"?"Production · "+new Date(meta.date).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}):"Copie Docker · "+date(meta.date)):item.action==="new"?"Création à vérifier":"Rattachement à vérifier";
+        const subtitle=item.uncertain?"Identité à vérifier":p?(meta.source==="production"?"Production · "+new Date(meta.date).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}):"Copie Docker · "+date(meta.date)):item.action==="new"?"Création à vérifier":"Rattachement à vérifier";
         matrix.innerHTML=`<table style="--cols:${num}" aria-label="Fiche et sources">
-            <thead><tr><th scope="col" class="baseline"><div>${icon("vsf")}<span>${heading}<small>${subtitle}</small></span></div></th>${docHeaders}${dtHeader}${osmHeaders}
-            <th scope="col" class="ai-heading"><button data-ai-preview>${icon("info")}<span>Décision IA<small>${esc(aiStatus)}</small></span></button></th></tr></thead>
+            <thead><tr><th scope="col" class="baseline"><div>${icon("vsf")}<span>${heading}<small>${subtitle}</small></span></div></th>${docHeaders}${dtHeader}${g.compact?"":osmHeaders+`<th scope="col" class="ai-heading"><button data-ai-preview>${icon("info")}<span>Décision IA<small>${esc(aiStatus)}</small></span></button></th>`}</tr></thead>
             <tbody>${body||`<tr><td colspan="${num}" class="empty">Aucun champ à examiner. Choisissez « Tous les champs » pour voir la fiche complète.</td></tr>`}</tbody></table>
             <div class="footnote"><p>— Aucune valeur relevée dans cette source. Les éléments du site ne s’appliquent pas nécessairement à chacun de ses services.</p>
             ${osm?.nearby?.length&&!objects.length?`<p>Voisins OSM à vérifier · ${osm.nearby.map(o=>link("https://www.openstreetmap.org/"+o.key.replace(":","/"),o.name||o.key)+" · "+o.distance+" m").join(" / ")}</p>`:""}
-            <p>© Contributeurs OpenStreetMap · ODbL · ${osm?date(osm.date):"Extrait Bretagne"}</p></div>`;
+            ${g.compact?"":`<p>© Contributeurs OpenStreetMap · ODbL · ${osm?date(osm.date):"Extrait Bretagne"}</p>`}</div>`;
         matrix.scrollLeft=left;
         updateArrows();
         followPage();
@@ -518,13 +544,18 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
         const modeButton=e.target.closest("[data-mode]");
         if(modeButton)mode(modeButton.dataset.mode==="changes");
         const slide=e.target.closest("[data-slide]");
-        if(slide)matrix.scrollBy({left:Number(slide.dataset.slide)*matrix.querySelector("thead th:nth-child(2)").offsetWidth});
+        if(slide)matrix.scrollBy({left:Number(slide.dataset.slide)*(matrix.querySelector("thead th:nth-child(2)")?.offsetWidth||0)});
     };
     matrix.onclick=e=>{
         const b=e.target.closest("button");if(!b)return;
         if(b.hasAttribute("data-dt"))info("datatourisme");
         if(b.dataset.fold)toggleSection(b.dataset.fold);
         if(b.hasAttribute("data-ai-preview"))info("ia");
+        if(b.dataset.reading){
+            const key=b.dataset.reading,d=item.record.decisions[key];
+            dialog(titleFor(key,item.kind)||key,`<p>${esc(d.motif)}</p>
+                ${d.valeurs.map(c=>`<p><b>${esc(display(c.valeur))}</b> · ${esc(c.score)}/100<br>${esc(c.refs.join(" · "))}</p>`).join("")}`);
+        }
         if(b.dataset.price){
             const name=titleFor(b.dataset.price,item.kind);
             dialog(name+" · Décision du moteur",decisionDetails([target],b.dataset.price,types,link,meta));
@@ -547,6 +578,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
         if(b.dataset.osm!=null)osmInfo(osm.items[+b.dataset.osm]);
     };
     render();
+    if(g.compact)return;
     const aiReady=loading.then(data=>{
         preview=data.apercu;
         const match=data.historique.find(v=>v.version==="V4"&&v.requete.input===preview.requete?.input&&

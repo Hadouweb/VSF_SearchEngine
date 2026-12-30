@@ -1,0 +1,49 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {integrate} from "../frontend/dossiers.js";
+
+const proof={url:"https://example.org/aire",field:"name",value:"Parking",date:"2026-01-01"};
+const record={id:"spot-7",kind:"spot",vsf:7,name:"Parking",state:"known",groups:[168],city:"Lanloup",
+    decisions:{},aliases:["web-abc-spot"],proofs:[proof]};
+
+test("une fiche historique et son ancienne adresse web partagent le même tableau",()=>{
+    const item={kind:"spot",action:"edit",point:{id:7},g:{info:{groupe:168}},facts:[],tags:{}};
+    const entries=[item];
+    const byId=integrate(entries,[record]);
+    assert.equal(entries.length,1);
+    assert.equal(byId.get("web-abc-spot"),item);
+    assert.equal(item.facts[0].document,item.sources[0].id);
+    assert.equal(item.facts[0].short,true);
+});
+
+test("une découverte garde ses preuves et les liens vers ses équipements séparés",()=>{
+    const spot={...record,id:"web-abc-spot",state:"review",vsf:null,aliases:[],groups:[]};
+    const service={...spot,id:"web-abc-water",kind:"service",type:"water",name:"Eau",parent:spot.id,
+        proofs:[{...proof,field:"category",value:"Eau"}]};
+    const entries=[];
+    const byId=integrate(entries,[spot,service]);
+    assert.equal(entries.length,2);
+    assert.equal(byId.get(spot.id).children[0],byId.get(service.id));
+    assert.equal(byId.get(service.id).owner,byId.get(spot.id));
+    assert.deepEqual(byId.get(spot.id).facts.map(x=>x.documentaire),["Parking"]);
+});
+
+test("un service voisin ne reçoit pas les observations d'un autre groupe",()=>{
+    const item={kind:"service",action:"edit",point:{id:7},g:{info:{groupe:16}},facts:[],tags:{}};
+    const known={...record,id:"service-7",kind:"service",type:"water",aliases:[],parent:record.id};
+    const entries=[item];
+    const byId=integrate(entries,[record,known]);
+    assert.equal(item.facts.length,0);
+    assert.equal(byId.get("service-7").owner,byId.get("spot-7"));
+    assert.notEqual(byId.get("service-7"),item);
+});
+
+test("une source DATAtourisme rattachée ne crée pas une deuxième proposition",()=>{
+    const uuid="abcd1234-0000-0000-0000-000000000000";
+    const source={...proof,url:"/api/vsf/datatourisme/"+uuid};
+    const proposal={dt:{uuid,fields:{name:"Parking"}},commune:"Lanloup",proposals:{spot:{}}};
+    const entries=[];
+    const byId=integrate(entries,[{...record,proofs:[source]}],{records:[proposal]});
+    assert.equal(entries.length,1);
+    assert.equal(byId.get("dt-"+uuid+"-spot"),entries[0]);
+});

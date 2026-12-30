@@ -201,3 +201,6 @@ dialog .source-card{border-top:1px solid var(--edge);padding:16px 0}
 .dt-review dl>div{display:grid;grid-template-columns:minmax(74px,26%) 1fr;gap:12px;padding:7px 0;border-top:1px solid var(--edge)}
 .dt-review dt,.dt-review small{color:var(--muted)}
 .dt-review dd{margin:0}
+
+.match .proof-context{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:1.4;margin-top:5px}
+#inspect .source-card a{overflow-wrap:anywhere}

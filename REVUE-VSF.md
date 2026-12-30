@@ -10,9 +10,9 @@ Le [dictionnaire métier proposé](docs/metier/dictionnaire-vsf-v0.1.json) décr
 
 ## Écran unique
 
-Les filtres de Découvertes permettent de choisir la commune, le type de fiche et son état. Une découverte sans correspondance reste une proposition. Un relevé de zone incomplet impose une vérification. La fiche du lieu et chaque service ont leurs propres preuves. La date de lecture de VSF et la date de collecte Web peuvent différer.
+[Découvertes](https://discovery.vanspotfinder.com/vsf/revue) présente toutes les fiches dans le même tableau. Le filtre Modifications regroupe les fiches VSF, y compris les alertes de suppression. Nouveaux rassemble les découvertes sans correspondance et les identités à vérifier. Les boutons Spots et Services changent la cible. Une cellule ouvre la preuve et sa source.
 
-Le bouton Collecte prépare une demande manuelle. Les anciens liens Couverture, Exploration et Départ de zéro rejoignent la même interface. Les sections techniques ci-dessous décrivent aussi les calculs historiques et leurs anciens écrans. Le [guide de déploiement](deploy/README.md) décrit le passage du cache à PostgreSQL et PostGIS.
+Les liens historiques par groupe ou par fiche rejoignent cette vue. Une découverte web rattachée à une fiche VSF conserve son identifiant web comme alias. Les collectes restent manuelles. Les sections techniques ci-dessous décrivent aussi les calculs historiques et leurs anciens écrans. Le [guide de déploiement](deploy/README.md) décrit le passage du cache à PostgreSQL et PostGIS.
 
 ## Démarrage
 

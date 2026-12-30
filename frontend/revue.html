@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Revue des découvertes · VanSpot Finder</title>
 <link rel="stylesheet" href="/static/revue.css">
-<link rel="stylesheet" href="/static/fiche.css?v=nouvdt1">
+<link rel="stylesheet" href="/static/fiche.css?v=tableau2">
 <link rel="stylesheet" href="/static/ia.css?v=4">
 <link rel="stylesheet" href="/static/voisinage.css">
-<script type="module" src="/static/revue.js?v=unifie1"></script>
+<script type="module" src="/static/revue.js?v=tableau2"></script>
 <link rel="stylesheet" href="/static/fiabilite.css">
 <link rel="stylesheet" href="/static/tarifs.css?v=identite1">
+<link rel="stylesheet" href="/static/maptiler.css">
 </head>
 <body>
 <header><nav>
@@ -20,21 +21,10 @@
 <button id="help" type="button" onclick="document.getElementById('guide').showModal()">Aide</button>
 </nav></header>
 <dialog id="guide"><form method="dialog"><button>Fermer</button></form>
-<h2>Comment lire la revue ?</h2>
-<p>Chaque fiche rassemble les informations disponibles sur un spot ou un service. Les critères peuvent se recouper. Une source qui cite un équipement ne garantit ni son accès public ni sa position exacte.</p>
-<p>« À créer » désigne une candidature sans correspondance trouvée. Une identité incertaine, une mention sans position ou une couverture incomplète demande une vérification. Rien n’est écrit dans VSF.</p>
-<p>Les dossiers de référence donnent accès aux comparaisons détaillées, à la carte, à l’historique et à la fiabilité des fiches.</p>
-<p>Fiabilité compare la V2 sur 100 et le score historique brut des fiches existantes. Cliquez sur « Calcul et preuves » pour comprendre le classement. Les candidats et les simples voisins restent hors de cette comparaison. Un score faible ne justifie pas une suppression.</p>
-<p>Les distances GPS sont mesurées depuis la position VSF. Au-delà d’un mètre, le moteur demande une vérification sur la carte. Pour les services, le nom, les coordonnées et le site du spot ne servent pas de preuve à la place de l’équipement.</p>
-<p>Les premières rubriques regroupent les champs de la fiche. « Éléments pour la description » rassemble les informations documentées qui peuvent aider à rédiger le texte. Cliquez sur un extrait pour vérifier sa source. Les avis V4 archivés restent consultables.</p>
-<p>Les équipements se consultent sur leurs fiches de service. Les mentions à vérifier, les données de rapprochement et les informations techniques sont repliées en bas du tableau.</p>
-<p>La première colonne reprend la fiche VSF. « Non renseigné » désigne une valeur vide de la copie. « Non lu » indique une donnée non disponible dans la capture. « Sans champ dédié » correspond à une information complémentaire. Les identifiants de comptes restent masqués.</p>
-<p>Les pages sont regroupées par domaine. Cliquez sur le domaine pour voir les documents correspondants. Un tiret indique qu’aucune valeur n’a été relevée. Plusieurs pages peuvent reprendre la même information.</p>
-<p>Chaque cellule colorée ouvre sa preuve. Les corrections et les enrichissements sont des propositions. « À examiner » masque les lignes sans proposition ou écart, ainsi que les simples confirmations. Les badges sous le titre permettent de passer d’une observation à la suivante. Le niveau de correspondance ouvre les détails du rapprochement.</p>
-<p>Choisissez Modifications, Nouveaux ou Suppressions, puis Spots ou Services. Les compteurs portent sur les fiches à examiner par dossier. « À qualifier » regroupe les dossiers sans correspondance ni proposition de spot. Le motif figure sous le titre.</p>
-<p>Un équipement proposé possède sa propre fiche. Son lieu d’origine sert de repère. Il faut vérifier son emplacement, son accès et les doublons avant toute création. La carte distingue les points VSF des simulations. Les voisins proviennent de la copie locale, dans les 2 km autour des sources. Les distances sur la carte partent du point sélectionné.</p>
-<p>Cliquez sur « Moteur » sous une valeur pour comparer les preuves. Les filtres de champ et de décision ciblent ensemble la même ligne de la fiche. « Décisions du moteur » regroupe le spot et ses services, y compris les prestations à identifier. Le calcul est local et indépendant des décisions IA archivées.</p>
-<p>La distance sous le titre est mesurée depuis la source. Le rapprochement par identifiant OSM et la proximité sont distincts. Aucune modification de VSF.</p></dialog>
+<h2>Lire une fiche</h2>
+<p>Choisis <strong>Modifications</strong> pour les fiches VSF existantes ou <strong>Nouveaux</strong> pour les lieux et services à vérifier. Filtre par commune ou saisis un nom dans la recherche.</p>
+<p>La première colonne présente la fiche. Fais défiler le tableau vers la droite pour comparer les sources. Touche une valeur pour lire la preuve.</p>
+<p>Une position indicative ne confirme ni l’emplacement exact ni l’accès public à un service. Les propositions restent en lecture seule.</p></dialog>
 <main>
 <div id="filters" aria-label="Types de découvertes"></div>
 <div id="facets" aria-label="Fiches et critères"></div>
