@@ -1,0 +1,945 @@
+{
+  "started": "2026-12-30T20:19:02+00:00",
+  "date": "2026-12-30T20:49:02+00:00",
+  "seconds": 1800.009,
+  "requested": 1800,
+  "sites": [
+    {
+      "seed": "https://plehedel.fr/",
+      "errors": 1,
+      "requests": 40,
+      "traffic": 27567594,
+      "discovered": 35,
+      "documents": 30,
+      "maps": 5,
+      "html": 16,
+      "pdf": 14,
+      "ocr": 2,
+      "pending": 0,
+      "repeatedLinks": 526,
+      "redirectDuplicates": 0,
+      "leads": 0,
+      "seconds": 92.52
+    },
+    {
+      "seed": "https://www.lanloup.bzh/",
+      "errors": 2,
+      "requests": 53,
+      "traffic": 154049839,
+      "discovered": 51,
+      "documents": 50,
+      "maps": 0,
+      "html": 18,
+      "pdf": 32,
+      "ocr": 1,
+      "pending": 0,
+      "repeatedLinks": 388,
+      "redirectDuplicates": 0,
+      "leads": 0,
+      "seconds": 191.03
+    },
+    {
+      "seed": "https://www.ville-paimpol.fr/",
+      "errors": 0,
+      "requests": 557,
+      "traffic": 377435807,
+      "discovered": 1365,
+      "documents": 512,
+      "maps": 44,
+      "html": 329,
+      "pdf": 183,
+      "ocr": 128,
+      "pending": 810,
+      "repeatedLinks": 66850,
+      "redirectDuplicates": 0,
+      "leads": 4,
+      "seconds": 1799.92
+    },
+    {
+      "seed": "https://www.cotesdarmor.com/uploads/sitemaps/sitemap-diffusio-fr.xml",
+      "errors": 0,
+      "requests": 14,
+      "traffic": 2192778,
+      "discovered": 12,
+      "documents": 12,
+      "maps": 1,
+      "html": 12,
+      "pdf": 0,
+      "ocr": 0,
+      "pending": 0,
+      "repeatedLinks": 251,
+      "redirectDuplicates": 0,
+      "leads": 6,
+      "seconds": 29.09
+    },
+    {
+      "seed": "https://www.guingamp-paimpol.com/sitemap.xml/",
+      "errors": 0,
+      "requests": 72,
+      "traffic": 16236137,
+      "discovered": 61,
+      "documents": 49,
+      "maps": 4,
+      "html": 49,
+      "pdf": 0,
+      "ocr": 0,
+      "pending": 0,
+      "repeatedLinks": 918,
+      "redirectDuplicates": 9,
+      "leads": 33,
+      "seconds": 142.67
+    },
+    {
+      "seed": "https://www.tourismebretagne.com/sitemap.xml/",
+      "errors": 0,
+      "requests": 12,
+      "traffic": 4650738,
+      "discovered": 10,
+      "documents": 6,
+      "maps": 5,
+      "html": 6,
+      "pdf": 0,
+      "ocr": 0,
+      "pending": 0,
+      "repeatedLinks": 79,
+      "redirectDuplicates": 0,
+      "leads": 1,
+      "seconds": 23.3
+    },
+    {
+      "seed": "https://www.guingamp-paimpol-agglo.bzh/",
+      "errors": 0,
+      "requests": 105,
+      "traffic": 118557600,
+      "discovered": 103,
+      "documents": 104,
+      "maps": 0,
+      "html": 17,
+      "pdf": 87,
+      "ocr": 1,
+      "pending": 0,
+      "repeatedLinks": 292,
+      "redirectDuplicates": 0,
+      "leads": 0,
+      "seconds": 221.54
+    },
+    {
+      "seed": "https://www.guingamp-paimpol.mobi/",
+      "errors": 0,
+      "requests": 2,
+      "traffic": 333087,
+      "discovered": 0,
+      "documents": 1,
+      "maps": 0,
+      "html": 1,
+      "pdf": 0,
+      "ocr": 0,
+      "pending": 0,
+      "repeatedLinks": 0,
+      "redirectDuplicates": 0,
+      "leads": 0,
+      "seconds": 3.1
+    },
+    {
+      "seed": "https://www.cad22.com/",
+      "errors": 0,
+      "requests": 2,
+      "traffic": 116285,
+      "discovered": 0,
+      "documents": 1,
+      "maps": 0,
+      "html": 1,
+      "pdf": 0,
+      "ocr": 0,
+      "pending": 0,
+      "repeatedLinks": 4,
+      "redirectDuplicates": 0,
+      "leads": 0,
+      "seconds": 3.43
+    },
+    {
+      "seed": "https://www.bretagne.bzh/",
+      "errors": 0,
+      "requests": 2,
+      "traffic": 184589,
+      "discovered": 0,
+      "documents": 1,
+      "maps": 0,
+      "html": 1,
+      "pdf": 0,
+      "ocr": 0,
+      "pending": 0,
+      "repeatedLinks": 5,
+      "redirectDuplicates": 0,
+      "leads": 0,
+      "seconds": 3.76
+    }
+  ],
+  "total": {
+    "requests": 859,
+    "traffic": 701324454,
+    "discovered": 1637,
+    "documents": 766,
+    "maps": 59,
+    "html": 450,
+    "pdf": 316,
+    "ocr": 132,
+    "pending": 810,
+    "repeatedLinks": 69313,
+    "redirectDuplicates": 9,
+    "peak": 10,
+    "errors": 3,
+    "storage": 701658,
+    "mentions": 44,
+    "serviceMentions": 28,
+    "spots": 9,
+    "services": 25,
+    "unlocated": 4,
+    "duplicates": 31,
+    "metadata": 529,
+    "retry": 2,
+    "serviceDuplicates": 3,
+    "retainedBytes": 890607,
+    "evidencePages": 41
+  },
+  "records": [
+    {
+      "name": "Aire de stationnement de Lanloup - Parking du Bourg",
+      "slug": "lanloup",
+      "sources": [
+        {
+          "title": "Aire de stationnement de Lanloup - Parking du Bourg",
+          "url": "https://www.guingamp-paimpol.com/de/angebote/aire-de-stationnement-de-lanloup-parking-du-bourg-lanloup-de-6595459/",
+          "sha256": "fc5ec604bbf87f3916b086f0697b2da33ef4254556afcc7a6c68d608569ff121",
+          "checked": "2026-12-30T20:20:14+00:00",
+          "lat": 48.7137813,
+          "lon": -2.9640504
+        },
+        {
+          "title": "Aire de stationnement de Lanloup - Parking du Bourg",
+          "url": "https://www.guingamp-paimpol.com/en/offers/aire-de-stationnement-de-lanloup-parking-du-bourg-lanloup-en-6595459/",
+          "sha256": "36b3ff546aa2f31be486014192e8bb37096b4a69256220af50b298997361f44f",
+          "checked": "2026-12-30T20:20:12+00:00",
+          "lat": 48.7137813,
+          "lon": -2.9640504
+        },
+        {
+          "title": "Aire de stationnement de Lanloup - Parking du Bourg",
+          "url": "https://www.guingamp-paimpol.com/offres/aire-de-stationnement-de-lanloup-parking-du-bourg-lanloup-fr-6595459/",
+          "sha256": "4f08dd6c841ad7a99a1a3d202cad5eb3a2e342a67e9c3fbc6f3a7704afe95143",
+          "checked": "2026-12-30T20:19:32+00:00",
+          "lat": 48.7137813,
+          "lon": -2.9640504
+        },
+        {
+          "title": "Aire de stationnement de Lanloup – Parking du Bourg",
+          "url": "https://www.cotesdarmor.com/fr/fiche/aires/aire-de-stationnement-de-lanloup-parking-du-bourg-lanloup_TFOB0018BRE0220004W/",
+          "sha256": "f1abf5495ee14ae936c2518e77581d52401a85cc48392b1ff73b23455567f4a1",
+          "checked": "2026-12-30T20:19:17+00:00",
+          "lat": 48.713779,
+          "lon": -2.96405
+        }
+      ],
+      "services": [],
+      "lat": 48.7137813,
+      "lon": -2.9640504,
+      "spread": 0
+    },
+    {
+      "name": "Camping Le Neptune",
+      "slug": "lanloup",
+      "sources": [
+        {
+          "title": "Camping Le Neptune",
+          "url": "https://www.cotesdarmor.com/fr/fiche/aires/camping-le-neptune-lanloup_TFOB0018BRE02200029/",
+          "sha256": "9dd29f348021a95de1fc62fcd5d997d119139763f6e78f6ab9e00a034b407169",
+          "checked": "2026-12-30T20:19:19+00:00",
+          "lat": 48.713627,
+          "lon": -2.966899
+        },
+        {
+          "title": "Camping Le Neptune",
+          "url": "https://www.cotesdarmor.com/fr/fiche/hotellerie-de-plein-air/camping-le-neptune-lanloup_TFOHPABRE0220B146CR/",
+          "sha256": "e65c35e6f1897acee4e4920f672190814ec8cea577036f4de5893c0a60dc8f6c",
+          "checked": "2026-12-30T20:19:07+00:00",
+          "lat": 48.714649,
+          "lon": -2.966071
+        },
+        {
+          "title": "Camping Le Neptune",
+          "url": "https://www.guingamp-paimpol.com/de/angebote/camping-le-neptune-lanloup-de-6594860/",
+          "sha256": "8d54dda66e247165a924392d80c53f28cb7c22ff8cb70fb49ecb0f368309e45f",
+          "checked": "2026-12-30T20:19:56+00:00",
+          "lat": 48.7146484,
+          "lon": -2.9660709
+        },
+        {
+          "title": "Camping Le Neptune",
+          "url": "https://www.guingamp-paimpol.com/de/angebote/camping-le-neptune-lanloup-de-6595359/",
+          "sha256": "173bf29c95d334bc6b7a64cf9508bf5aefcb85a2f102dd0926ca6d000e4cadf5",
+          "checked": "2026-12-30T20:20:02+00:00",
+          "lat": 48.7136274,
+          "lon": -2.9668985
+        },
+        {
+          "title": "Camping Le Neptune",
+          "url": "https://www.guingamp-paimpol.com/en/offers/camping-le-neptune-lanloup-en-6594860/",
+          "sha256": "bf136b0ffca99a959ee3361c184b9cbdae61999e4b90bac2c84f05ace9bcc643",
+          "checked": "2026-12-30T20:19:53+00:00",
+          "lat": 48.7146484,
+          "lon": -2.9660709
+        },
+        {
+          "title": "Camping Le Neptune",
+          "url": "https://www.guingamp-paimpol.com/en/offers/camping-le-neptune-lanloup-en-6595359/",
+          "sha256": "6ffbd6c721b58c9c4691b0d4459a734dd9099b95faeb0fea9db3d25680d80cd6",
+          "checked": "2026-12-30T20:19:58+00:00",
+          "lat": 48.7136274,
+          "lon": -2.9668985
+        },
+        {
+          "title": "Camping Le Neptune",
+          "url": "https://www.guingamp-paimpol.com/offres/camping-le-neptune-lanloup-fr-6594860/",
+          "sha256": "3143fbb977363552d637e6c63eb1df6f77a81ef27e308df9568a7514171a5502",
+          "checked": "2026-12-30T20:19:23+00:00",
+          "lat": 48.7146484,
+          "lon": -2.9660709
+        },
+        {
+          "title": "Camping Le Neptune",
+          "url": "https://www.guingamp-paimpol.com/offres/camping-le-neptune-lanloup-fr-6595359/",
+          "sha256": "84dd47002160c80a32b2e5def0511c2934785ac04d984a7de9c467cb338ead15",
+          "checked": "2026-12-30T20:19:25+00:00",
+          "lat": 48.7136274,
+          "lon": -2.9668985
+        }
+      ],
+      "services": [
+        {
+          "type": "dump",
+          "name": "Vidange",
+          "proofs": [
+            {
+              "source": 7,
+              "label": "Vidange des eaux usées"
+            }
+          ]
+        },
+        {
+          "type": "electricity",
+          "name": "Électricité",
+          "proofs": [
+            {
+              "source": 6,
+              "label": "Branchements électriques"
+            },
+            {
+              "source": 7,
+              "label": "Borne électricité"
+            }
+          ]
+        },
+        {
+          "type": "shower",
+          "name": "Douche",
+          "proofs": [
+            {
+              "source": 7,
+              "label": "Douche"
+            }
+          ]
+        },
+        {
+          "type": "toilets",
+          "name": "Toilettes",
+          "proofs": [
+            {
+              "source": 7,
+              "label": "WC"
+            }
+          ]
+        },
+        {
+          "type": "water",
+          "name": "Eau",
+          "proofs": [
+            {
+              "source": 7,
+              "label": "Borne eau"
+            }
+          ]
+        }
+      ],
+      "lat": 48.7136274,
+      "lon": -2.9668985,
+      "spread": 129
+    },
+    {
+      "name": "Aire de services et de stationnement Chateaubriand",
+      "slug": "paimpol",
+      "sources": [
+        {
+          "title": "Aire de services et de stationnement Chateaubriand",
+          "url": "https://www.guingamp-paimpol.com/de/angebote/aire-de-services-et-de-stationnement-chateaubriand-paimpol-de-6594395/",
+          "sha256": "0e34e81c35ac6297cc6641d53f54566ac975e49c1e1328617cb42673a825f332",
+          "checked": "2026-12-30T20:19:50+00:00",
+          "lat": 48.7761773,
+          "lon": -3.0467655
+        },
+        {
+          "title": "Aire de services et de stationnement Chateaubriand",
+          "url": "https://www.guingamp-paimpol.com/en/offers/aire-de-services-et-de-stationnement-chateaubriand-paimpol-en-6594395/",
+          "sha256": "b23bde56215a6010e5b35301f83caa55c00c70de9f145f473571284983cc0e0a",
+          "checked": "2026-12-30T20:19:44+00:00",
+          "lat": 48.7761773,
+          "lon": -3.0467655
+        },
+        {
+          "title": "Aire de services et de stationnement Chateaubriand",
+          "url": "https://www.guingamp-paimpol.com/offres/aire-de-services-et-de-stationnement-chateaubriand-paimpol-fr-6594395/",
+          "sha256": "d49c8d751f8a4016d4d2ca021a1bcee4cd946584a00894736209905cb4ad022d",
+          "checked": "2026-12-30T20:19:19+00:00",
+          "lat": 48.7761773,
+          "lon": -3.0467655
+        }
+      ],
+      "services": [
+        {
+          "type": "dump",
+          "name": "Vidange",
+          "proofs": [
+            {
+              "source": 2,
+              "label": "Vidange des eaux usées"
+            }
+          ]
+        },
+        {
+          "type": "electricity",
+          "name": "Électricité",
+          "proofs": [
+            {
+              "source": 2,
+              "label": "Borne électricité"
+            }
+          ]
+        },
+        {
+          "type": "trash",
+          "name": "Poubelle",
+          "proofs": [
+            {
+              "source": 2,
+              "label": "Poubelle/container"
+            }
+          ]
+        },
+        {
+          "type": "water",
+          "name": "Eau",
+          "proofs": [
+            {
+              "source": 2,
+              "label": "Borne eau"
+            }
+          ]
+        }
+      ],
+      "lat": 48.7761773,
+      "lon": -3.0467655,
+      "spread": 0
+    },
+    {
+      "name": "Aire de stationnement Pierre Loti",
+      "slug": "paimpol",
+      "sources": [
+        {
+          "title": "Aire de stationnement Pierre Loti",
+          "url": "https://www.cotesdarmor.com/fr/fiche/aires/aire-de-stationnement-pierre-loti-paimpol_TFOB0018BRE0220000G/",
+          "sha256": "0fe2ebcc4ab51b46c4b49a6538c9fe89ce3a24184e63152edc82709150ddc155",
+          "checked": "2026-12-30T20:19:21+00:00",
+          "lat": 48.784328,
+          "lon": -3.046314
+        },
+        {
+          "title": "Aire de stationnement Pierre Loti",
+          "url": "https://www.guingamp-paimpol.com/de/angebote/aire-de-stationnement-pierre-loti-paimpol-de-6595379/",
+          "sha256": "429fe58436cc2ecf14e4f7687e697f5c9a0da7d2d1f3af2ff9a8f7869ea40b5a",
+          "checked": "2026-12-30T20:20:10+00:00",
+          "lat": 48.7843285,
+          "lon": -3.0463136
+        },
+        {
+          "title": "Aire de stationnement Pierre Loti",
+          "url": "https://www.guingamp-paimpol.com/en/offers/aire-de-stationnement-pierre-loti-paimpol-en-6595379/",
+          "sha256": "ccbcef1c3ee9d47e0ba2670aa4033790d70653b9cbdf1c5eb5a96ad490fd6ff1",
+          "checked": "2026-12-30T20:20:08+00:00",
+          "lat": 48.7843285,
+          "lon": -3.0463136
+        },
+        {
+          "title": "Aire de stationnement Pierre Loti",
+          "url": "https://www.guingamp-paimpol.com/offres/aire-de-stationnement-pierre-loti-paimpol-fr-6595379/",
+          "sha256": "3301fcd0edb37916389dea41d7d42bd31191ca2d32bfe54db42664998155ea55",
+          "checked": "2026-12-30T20:19:30+00:00",
+          "lat": 48.7843285,
+          "lon": -3.0463136
+        }
+      ],
+      "services": [
+        {
+          "type": "trash",
+          "name": "Poubelle",
+          "proofs": [
+            {
+              "source": 3,
+              "label": "Poubelle/container"
+            }
+          ]
+        }
+      ],
+      "lat": 48.7843285,
+      "lon": -3.0463136,
+      "spread": 0
+    },
+    {
+      "name": "Aire de stationnement estivale Gabriel le Bras",
+      "slug": "paimpol",
+      "sources": [
+        {
+          "title": "Aire de stationnement estivale Gabriel le Bras",
+          "url": "https://www.guingamp-paimpol.com/de/angebote/aire-de-stationnement-estivale-gabriel-le-bras-paimpol-de-6595232/",
+          "sha256": "dabfe8b0456853744ab0b818b5525e5a8ca6b236818db3bda3b4a2cb392cbce6",
+          "checked": "2026-12-30T20:20:59+00:00",
+          "lat": 48.7823941,
+          "lon": -3.0507539
+        },
+        {
+          "title": "Aire de stationnement estivale Gabriel le Bras",
+          "url": "https://www.guingamp-paimpol.com/en/offers/aire-de-stationnement-estivale-gabriel-le-bras-paimpol-en-6595232/",
+          "sha256": "b00f601cd6257f36ed08612a578d3b3a097c9ce83a8e8f95c276c23f393a5dbd",
+          "checked": "2026-12-30T20:20:56+00:00",
+          "lat": 48.7823941,
+          "lon": -3.0507539
+        },
+        {
+          "title": "Aire de stationnement estivale Gabriel le Bras",
+          "url": "https://www.guingamp-paimpol.com/offres/aire-de-stationnement-estivale-gabriel-le-bras-paimpol-fr-6595232/",
+          "sha256": "7374994cd0463ce8ce3a2d7db3c49e5f953aca2fc4483951045e41460f9c781c",
+          "checked": "2026-12-30T20:20:52+00:00",
+          "lat": 48.7823941,
+          "lon": -3.0507539
+        }
+      ],
+      "services": [],
+      "lat": 48.7823941,
+      "lon": -3.0507539,
+      "spread": 0
+    },
+    {
+      "name": "Aire de stationnement estivale de Kerraoul",
+      "slug": "paimpol",
+      "sources": [
+        {
+          "title": "Aire de stationnement estivale de Kerraoul",
+          "url": "https://www.guingamp-paimpol.com/de/angebote/aire-de-stationnement-estivale-de-kerraoul-paimpol-de-6595403/",
+          "sha256": "032a921b6cf19e3a0f3824bcc8811131a1a541e3ef40788ac0b5987580ea77f2",
+          "checked": "2026-12-30T20:21:08+00:00",
+          "lat": 48.7804466,
+          "lon": -3.0608901
+        },
+        {
+          "title": "Aire de stationnement estivale de Kerraoul",
+          "url": "https://www.guingamp-paimpol.com/en/offers/aire-de-stationnement-estivale-de-kerraoul-paimpol-en-6595403/",
+          "sha256": "2fc73e3149ca0c6ef90152b3bb670c3f9804cd1092b5b55e7cc89d202676f3bb",
+          "checked": "2026-12-30T20:21:07+00:00",
+          "lat": 48.7804466,
+          "lon": -3.0608901
+        },
+        {
+          "title": "Aire de stationnement estivale de Kerraoul",
+          "url": "https://www.guingamp-paimpol.com/offres/aire-de-stationnement-estivale-de-kerraoul-paimpol-fr-6595403/",
+          "sha256": "449d127ef8a09400d21d9f72d66aab57d9ca39a0049d6dc29ff71f11d1f37997",
+          "checked": "2026-12-30T20:21:02+00:00",
+          "lat": 48.7804466,
+          "lon": -3.0608901
+        }
+      ],
+      "services": [],
+      "lat": 48.7804466,
+      "lon": -3.0608901,
+      "spread": 0
+    },
+    {
+      "name": "La Ferme de Kerloury : Camping chez l'habitant",
+      "slug": "paimpol",
+      "sources": [
+        {
+          "title": "Aire de stationnement et services de la Ferme de Kerloury",
+          "url": "https://www.guingamp-paimpol.com/de/angebote/aire-de-stationnement-et-services-de-la-ferme-de-kerloury-paimpol-de-6970544/",
+          "sha256": "20432f5e9d269c094ae8e8d11f2424e6da3eef290c01da7cd816cbc978ed8e66",
+          "checked": "2026-12-30T20:20:32+00:00",
+          "lat": 48.7896,
+          "lon": -3.08339
+        },
+        {
+          "title": "Aire de stationnement et services de la Ferme de Kerloury",
+          "url": "https://www.guingamp-paimpol.com/en/offers/aire-de-stationnement-et-services-de-la-ferme-de-kerloury-paimpol-en-6970544/",
+          "sha256": "00b6dc4914930d42c6e59c2ba4afe82d26177c92a52ff688b2d5c09a0b75fa92",
+          "checked": "2026-12-30T20:20:28+00:00",
+          "lat": 48.7896,
+          "lon": -3.08339
+        },
+        {
+          "title": "Aire de stationnement et services de la Ferme de Kerloury",
+          "url": "https://www.guingamp-paimpol.com/offres/aire-de-stationnement-et-services-de-la-ferme-de-kerloury-paimpol-fr-6970544/",
+          "sha256": "4b01192a924b725564b7a6d6969cbb9208eaeaf9fa7ade3d03352ef4a84b846d",
+          "checked": "2026-12-30T20:20:27+00:00",
+          "lat": 48.7896,
+          "lon": -3.08339
+        },
+        {
+          "title": "La Ferme de Kerloury : Camping chez l'habitant",
+          "url": "https://www.guingamp-paimpol.com/de/angebote/la-ferme-de-kerloury-camping-chez-lhabitant-paimpol-de-6595361/",
+          "sha256": "bf044fbfb3b60fc8cb11f1b020bcd033bfb6a2ff2806a21ac6cf28564b9ead88",
+          "checked": "2026-12-30T20:20:04+00:00",
+          "lat": 48.7915,
+          "lon": -3.08459
+        },
+        {
+          "title": "La Ferme de Kerloury : Camping chez l'habitant",
+          "url": "https://www.guingamp-paimpol.com/en/offers/la-ferme-de-kerloury-camping-chez-lhabitant-paimpol-en-6595361/",
+          "sha256": "e0ded8d60a2d77470f7539735b8dfa41fe9a06d1e758df5342fa3a401a0a1b24",
+          "checked": "2026-12-30T20:20:01+00:00",
+          "lat": 48.7915,
+          "lon": -3.08459
+        },
+        {
+          "title": "La Ferme de Kerloury : Camping chez l'habitant",
+          "url": "https://www.guingamp-paimpol.com/offres/la-ferme-de-kerloury-camping-chez-lhabitant-paimpol-fr-6595361/",
+          "sha256": "0355c6460480bcd06ff407e6a2dea24f460ad8ed23c292302a7ebfb533d99b42",
+          "checked": "2026-12-30T20:19:28+00:00",
+          "lat": 48.7915,
+          "lon": -3.08459
+        },
+        {
+          "title": "La Ferme de Kerloury : Camping chez l'habitant",
+          "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-dormir/tous-les-hebergements/la-ferme-de-kerloury-camping-chez-lhabitant-paimpol-fr-4064646/",
+          "sha256": "f889265657b9b0dcf276f49615d5ef82a7c4ae8cda9ff19f556cdf293676f825",
+          "checked": "2026-12-30T20:19:19+00:00",
+          "lat": 48.7915,
+          "lon": -3.08459
+        },
+        {
+          "title": "La Ferme de Kerloury : Camping chez l’habitant",
+          "url": "https://www.cotesdarmor.com/fr/fiche/hotellerie-de-plein-air/la-ferme-de-kerloury-camping-chez-l-habitant-paimpol_TFOHPABRE022V53MV0E/",
+          "sha256": "bc0d57bc5f432f2f4ab241de0fcffd6fd7d4ec41663dafd43e4cee1aa9b47e5c",
+          "checked": "2026-12-30T20:19:11+00:00",
+          "lat": 48.7915,
+          "lon": -3.08459
+        }
+      ],
+      "services": [
+        {
+          "type": "electricity",
+          "name": "Électricité",
+          "proofs": [
+            {
+              "source": 2,
+              "label": "Borne électricité"
+            },
+            {
+              "source": 5,
+              "label": "Branchements électriques"
+            },
+            {
+              "source": 6,
+              "label": "Branchements électriques"
+            }
+          ]
+        },
+        {
+          "type": "shower",
+          "name": "Douche",
+          "proofs": [
+            {
+              "source": 2,
+              "label": "Douche"
+            }
+          ]
+        },
+        {
+          "type": "toilets",
+          "name": "Toilettes",
+          "proofs": [
+            {
+              "source": 2,
+              "label": "WC"
+            }
+          ]
+        }
+      ],
+      "lat": 48.7915,
+      "lon": -3.08459,
+      "spread": 229
+    },
+    {
+      "name": "Camping de Cruckin",
+      "slug": "paimpol",
+      "sources": [
+        {
+          "title": "Camping de Cruckin",
+          "url": "https://www.guingamp-paimpol.com/de/angebote/camping-de-cruckin-paimpol-de-6595488/",
+          "sha256": "ccebfe7822bbbc44f4d3c5f2bcd992b8024f2d4e5fd0a82eb237c01877133e5e",
+          "checked": "2026-12-30T20:20:20+00:00",
+          "lat": 48.7695022,
+          "lon": -3.0218885
+        },
+        {
+          "title": "Camping de Cruckin",
+          "url": "https://www.guingamp-paimpol.com/en/offers/camping-de-cruckin-paimpol-en-6595488/",
+          "sha256": "910b1a366c9bc1eeeee30063dac3115517db845d4e3911ea26802f2d326af13b",
+          "checked": "2026-12-30T20:20:17+00:00",
+          "lat": 48.7695022,
+          "lon": -3.0218885
+        },
+        {
+          "title": "Camping de Cruckin",
+          "url": "https://www.guingamp-paimpol.com/offres/camping-de-cruckin-paimpol-fr-6595488/",
+          "sha256": "81088185276aa34addf7090cc5d21f26598e293e617412c11d82b3131b3a9165",
+          "checked": "2026-12-30T20:19:34+00:00",
+          "lat": 48.7695022,
+          "lon": -3.0218885
+        }
+      ],
+      "services": [
+        {
+          "type": "dump",
+          "name": "Vidange",
+          "proofs": [
+            {
+              "source": 2,
+              "label": "Vidange des eaux usées"
+            }
+          ]
+        },
+        {
+          "type": "electricity",
+          "name": "Électricité",
+          "proofs": [
+            {
+              "source": 2,
+              "label": "Borne électricité"
+            }
+          ]
+        },
+        {
+          "type": "shower",
+          "name": "Douche",
+          "proofs": [
+            {
+              "source": 2,
+              "label": "Douche"
+            }
+          ]
+        },
+        {
+          "type": "toilets",
+          "name": "Toilettes",
+          "proofs": [
+            {
+              "source": 2,
+              "label": "WC"
+            }
+          ]
+        },
+        {
+          "type": "water",
+          "name": "Eau",
+          "proofs": [
+            {
+              "source": 2,
+              "label": "Borne eau"
+            }
+          ]
+        }
+      ],
+      "lat": 48.7695022,
+      "lon": -3.0218885,
+      "spread": 0
+    },
+    {
+      "name": "Parking Champ de foire",
+      "slug": "paimpol",
+      "sources": [
+        {
+          "title": "Parking Champ de foire",
+          "url": "https://www.ville-paimpol.fr/foire-aux-questions-mobilite-stationnement/",
+          "sha256": "3b247e0dbb2a17b87ca26346dca73f7c6636749d475d0fdaf1e2b4b261e5a44b",
+          "checked": "2026-12-30T20:21:04+00:00",
+          "capacity": 220
+        }
+      ],
+      "services": [],
+      "capacity": 220
+    },
+    {
+      "name": "Parking Gare",
+      "slug": "paimpol",
+      "sources": [
+        {
+          "title": "Parking Gare",
+          "url": "https://www.ville-paimpol.fr/foire-aux-questions-mobilite-stationnement/",
+          "sha256": "3b247e0dbb2a17b87ca26346dca73f7c6636749d475d0fdaf1e2b4b261e5a44b",
+          "checked": "2026-12-30T20:21:04+00:00",
+          "capacity": 158
+        }
+      ],
+      "services": [],
+      "capacity": 158
+    },
+    {
+      "name": "Parking Place de Bretagne",
+      "slug": "paimpol",
+      "sources": [
+        {
+          "title": "Parking Place de Bretagne",
+          "url": "https://www.ville-paimpol.fr/foire-aux-questions-mobilite-stationnement/",
+          "sha256": "3b247e0dbb2a17b87ca26346dca73f7c6636749d475d0fdaf1e2b4b261e5a44b",
+          "checked": "2026-12-30T20:21:04+00:00",
+          "capacity": 158
+        }
+      ],
+      "services": [],
+      "capacity": 158
+    },
+    {
+      "name": "Parking Vieux Paimpol",
+      "slug": "paimpol",
+      "sources": [
+        {
+          "title": "Parking Vieux Paimpol",
+          "url": "https://www.ville-paimpol.fr/foire-aux-questions-mobilite-stationnement/",
+          "sha256": "3b247e0dbb2a17b87ca26346dca73f7c6636749d475d0fdaf1e2b4b261e5a44b",
+          "checked": "2026-12-30T20:21:04+00:00",
+          "capacity": 70
+        }
+      ],
+      "services": [],
+      "capacity": 70
+    },
+    {
+      "name": "Aire d'accueil et de service de l'étang",
+      "slug": "plehedel",
+      "sources": [
+        {
+          "title": "Aire d'accueil et de service de l'étang",
+          "url": "https://www.guingamp-paimpol.com/de/angebote/aire-daccueil-et-de-service-de-letang-plehedel-de-6595454/",
+          "sha256": "ec4b9f451574f2a01c80662d810bab3f34102975e71290f22c0ef7fb4e42b60b",
+          "checked": "2026-12-30T20:20:30+00:00",
+          "lat": 48.6917821,
+          "lon": -3.0071188
+        },
+        {
+          "title": "Aire d'accueil et de service de l'étang",
+          "url": "https://www.guingamp-paimpol.com/en/offers/aire-daccueil-et-de-service-de-letang-plehedel-en-6595454/",
+          "sha256": "9dbd3331c9bdc001c89ffd14d4eb4cb9530f13d32c943f4a530fe2b55ed6d22f",
+          "checked": "2026-12-30T20:20:18+00:00",
+          "lat": 48.6917821,
+          "lon": -3.0071188
+        },
+        {
+          "title": "Aire d'accueil et de service de l'étang",
+          "url": "https://www.guingamp-paimpol.com/offres/aire-daccueil-et-de-service-de-letang-plehedel-fr-6595454/",
+          "sha256": "5a1497206e634c074afd86ab42d6ea1f861f163ab2c21e788430a5f5e54ee22f",
+          "checked": "2026-12-30T20:19:27+00:00",
+          "lat": 48.6917821,
+          "lon": -3.0071188
+        },
+        {
+          "title": "Aire d’accueil et de service de l’étang",
+          "url": "https://www.cotesdarmor.com/fr/fiche/aires/aire-d-accueil-et-de-service-de-l-etang-plehedel_TFOB0018BRE0220004S/",
+          "sha256": "6434629641e5b39cbb77ae51d7675475135de7d8007dbf23a799ac56a5cb4b39",
+          "checked": "2026-12-30T20:19:31+00:00",
+          "lat": 48.691784,
+          "lon": -3.007119
+        }
+      ],
+      "services": [
+        {
+          "type": "dump",
+          "name": "Vidange",
+          "proofs": [
+            {
+              "source": 2,
+              "label": "Vidange des eaux usées"
+            }
+          ]
+        },
+        {
+          "type": "electricity",
+          "name": "Électricité",
+          "proofs": [
+            {
+              "source": 2,
+              "label": "Borne électricité"
+            }
+          ]
+        },
+        {
+          "type": "picnic_table",
+          "name": "Table de pique-nique",
+          "proofs": [
+            {
+              "source": 2,
+              "label": "Aire de pique-nique"
+            }
+          ]
+        },
+        {
+          "type": "shower",
+          "name": "Douche",
+          "proofs": [
+            {
+              "source": 2,
+              "label": "Douche"
+            }
+          ]
+        },
+        {
+          "type": "toilets",
+          "name": "Toilettes",
+          "proofs": [
+            {
+              "source": 2,
+              "label": "WC"
+            }
+          ]
+        },
+        {
+          "type": "trash",
+          "name": "Poubelle",
+          "proofs": [
+            {
+              "source": 2,
+              "label": "Poubelle/container"
+            }
+          ]
+        },
+        {
+          "type": "water",
+          "name": "Eau",
+          "proofs": [
+            {
+              "source": 2,
+              "label": "Borne eau"
+            }
+          ]
+        }
+      ],
+      "lat": 48.6917821,
+      "lon": -3.0071188,
+      "spread": 0
+    }
+  ]
+}

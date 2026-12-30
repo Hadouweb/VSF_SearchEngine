@@ -206,7 +206,7 @@ export async function mount({esc,link}){
     el("stamp").textContent="VSF · "+date(snapshot);
     const slug=new URLSearchParams(location.search).get("commune");
     let city=Object.hasOwn(communes,slug)?slug:"",source="",cycle=null;
-    main.innerHTML=`<div class="ex-line ex-nav"><a href="?">‹ Découvertes</a><a id="ex-jump" href="#annuaire">Annuaire</a>${x.retention?'<a href="#stockage">Stockage</a>':""}${x.municipal?'<a href="#mairies">Mairies</a>':""}<a href="?section=couverture">Couverture</a>
+    main.innerHTML=`<div class="ex-line ex-nav"><a href="?">‹ Découvertes</a><a href="?section=depart">Départ de zéro</a><a id="ex-jump" href="#annuaire">Annuaire</a>${x.retention?'<a href="#stockage">Stockage</a>':""}${x.municipal?'<a href="#mairies">Mairies</a>':""}<a href="?section=couverture">Couverture</a>
         <button id="ex-refresh">Actualiser ↻</button></div>
         <section class="ex-head">
         <div class="ex-line"><strong>${towns?"Mairies · Passage terminé":endedEarly?"Collecte interrompue":partial?"Collecte partielle":"Collecte terminée"}</strong>

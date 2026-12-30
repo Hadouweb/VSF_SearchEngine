@@ -1,0 +1,139 @@
+"""Figer le résultat web d'une collecte terminée, sans importer de relevé VSF."""
+import argparse
+from collections import Counter
+from datetime import datetime
+import hashlib
+import json
+from pathlib import Path
+import re
+from urllib.parse import urlsplit
+
+from crawler.depart_zero import SEEDS, allowed
+from crawler.observations import SERVICES as PATTERNS
+from matching.identite import SERVICES, name_key, place_terms
+from matching.service_evidence import distance_m
+from matching.territoire import COMMUNES, locate
+
+TARGET = Path(__file__).with_name("depart_zero.json")
+HOSTS = {urlsplit(s).netloc for s in SEEDS}
+METRICS = ("requests", "traffic", "discovered", "documents", "maps", "html", "pdf",
+           "ocr", "pending", "repeatedLinks", "redirectDuplicates")
+
+
+def separation(a, b):
+    return distance_m(a["lat"], a["lon"], b)
+
+
+def same(a, b):
+    if a["slug"] != b["slug"] or a["origin"] != b["origin"]:
+        return False
+    exact = name_key(a["title"]) == name_key(b["title"])
+    if a["origin"] == "liste":
+        return exact and a["capacity"] == b["capacity"]
+    distance = separation(a, b)
+    left, right = (place_terms(r["title"], r["slug"]) for r in (a, b))
+    return distance <= 300 and (exact or (bool(left) and left == right))
+
+
+def clusters(leads):
+    groups = []
+    for lead in sorted(leads, key=lambda a: (a["slug"], a["title"], a["url"])):
+        # Éviter la fusion par chaînage A-B-C si A et C sont trop éloignés.
+        for group in groups:
+            if all(same(lead, other) for other in group):
+                group.append(lead)
+                break
+        else:
+            groups.append([lead])
+    return groups
+
+
+def dossier(group):
+    located = group[0]["origin"] == "fiche"
+    # Centre observé, jamais de coordonnées inventées pour les mentions textuelles.
+    first = min(group, key=lambda a: (sum(separation(a, b) for b in group) if located else 0,
+                                      -len(a["services"]), len(a["title"])))
+    sources = []
+    services = {}
+    for lead in group:
+        proof = {k:lead[k] for k in ("title", "url", "sha256", "checked")}
+        if located:
+            proof.update(lat=lead["lat"], lon=lead["lon"])
+        else:
+            proof["capacity"] = lead["capacity"]
+        for code, excerpt in lead["services"].items():
+            services.setdefault(code, []).append(dict(source=len(sources), label=excerpt))
+        sources.append(proof)
+    result = dict(name=first["title"], slug=first["slug"], sources=sources,
+                  services=[dict(type=t, name=SERVICES[t], proofs=services[t]) for t in sorted(services)])
+    if located:
+        spread = max(separation(a, b) for a in group for b in group)
+        result.update(lat=first["lat"], lon=first["lon"], spread=round(spread))
+    else:
+        result["capacity"] = first["capacity"]
+    return result
+
+
+def numeric(row, keys):
+    if any(type(row.get(k, 0)) not in (int, float) or row.get(k, 0) < 0 for k in keys):
+        raise ValueError("Mesure invalide")
+    return {k:row.get(k, 0) for k in keys}
+
+
+def freeze(raw, size):
+    sites = raw["sites"]
+    if tuple(s["seed"] for s in sites) != SEEDS or set(k for k,v in raw["parents"].items() if v is None) != set(SEEDS):
+        raise ValueError("Entrées différentes de la campagne")
+    started, ended = (datetime.fromisoformat(raw[k]) for k in ("started", "date"))
+    if abs((ended-started).total_seconds()-raw["seconds"]) > 2:
+        raise ValueError("Durée incohérente")
+    journal = raw["journal"]
+    leads = raw["leads"]
+    total = numeric(raw["total"], (*METRICS, "peak", "errors", "storage"))
+    if (any(total[k] != sum(s.get(k,0) for s in sites) for k in METRICS)
+            or total["discovered"] + len(SEEDS) != len(raw["parents"])
+            or total["documents"] != len(journal["current"])
+            or total["documents"] != total["html"] + total["pdf"]
+            or len(leads) != sum(s["leads"] for s in sites)):
+        raise ValueError("Bilan incohérent")
+    public_sites = []
+    for site in sites:
+        public_sites.append(dict(seed=site["seed"], errors=sum(site["errors"].values()),
+                                 **numeric(site, (*METRICS, "leads", "seconds"))))
+    for row in leads:
+        url = row["url"]
+        host = urlsplit(url).netloc
+        digest = row["sha256"]
+        key = hashlib.sha256(url.encode()).hexdigest()+":"+digest
+        proof = journal["proofs"].get(key, {})
+        if (host not in HOSTS or allowed(host, url, url) != url or not re.fullmatch("[a-f0-9]{64}", digest)
+                or journal["current"].get(url, {}).get("sha256") != digest
+                or not any(f["value"] == row["title"] for f in proof.get("facts", []))
+                or not row["title"] or row["slug"] not in COMMUNES or row["origin"] not in ("fiche", "liste")
+                or (row["origin"] == "fiche" and locate(row) != row["slug"])
+                or (row["origin"] == "liste" and (row["services"] or type(row["capacity"]) is not int))
+                or any(k not in PATTERNS or not re.fullmatch(PATTERNS[k], value, re.I)
+                       for k, value in row["services"].items())
+                or not started <= datetime.fromisoformat(row["checked"]) <= ended):
+            raise ValueError("Origine ou position invalide")
+    records = [dossier(group) for group in clusters(leads)]
+    spots = [r for r in records if "lat" in r]
+    services = sum(len(r["services"]) for r in spots)
+    modes = Counter(p["mode"] for p in journal["current"].values())
+    total.update(mentions=len(leads), serviceMentions=sum(len(r["services"]) for r in leads),
+                 spots=len(spots), services=services, unlocated=len(records)-len(spots),
+                 duplicates=len(leads)-len(records), metadata=modes["metadata"], retry=modes["retry"],
+                 serviceDuplicates=sum(len(r["services"]) for r in leads)-services,
+                 retainedBytes=size, evidencePages=len({r["url"] for r in leads}))
+    return dict(started=started.isoformat(), date=ended.isoformat(), seconds=raw["seconds"],
+                requested=raw["requested"], sites=public_sites, total=total, records=records)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("journal", type=Path)
+    args = parser.parse_args()
+    source = args.journal.read_bytes()
+    data = freeze(json.loads(source), len(source))
+    TARGET.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False)+"\n", encoding="utf-8")
+    print(data["total"])

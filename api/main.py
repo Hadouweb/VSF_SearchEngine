@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from pathlib import Path
 import os
 import gzip
@@ -13,7 +14,15 @@ from search.search_engine import search_documents
 
 ROOT = Path(__file__).resolve().parents[1]
 
+@asynccontextmanager
+async def lifespan(app):
+    from api.vsf_routes import prepare_depart
+    prepare_depart()
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="Découvertes VSF",
     version="0.1.0"
 )
@@ -25,7 +34,7 @@ def review_assets(asset: str):
         if not path.is_file():
             raise HTTPException(404)
         return FileResponse(path)
-    if asset not in {"exploration.js", "exploration.css", "recherche-web.js", "couverture.js", "couverture.css", "revue.js", "revue.css", "fiche.js", "fiche.css", "vsf-logo.png", "pictos.js",
+    if asset not in {"depart.js", "depart.css", "exploration.js", "exploration.css", "recherche-web.js", "couverture.js", "couverture.css", "revue.js", "revue.css", "fiche.js", "fiche.css", "vsf-logo.png", "pictos.js",
                      "propositions.js", "voisinage.js", "voisinage.css", "ia.js", "ia.css", "tarifs.js", "tarifs.css",
                      "fiabilite.js", "fiabilite.css", "nouveautes-dt.js"}:
         raise HTTPException(404)

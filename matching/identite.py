@@ -50,6 +50,13 @@ def name_key(value):
     return "".join(w for w in re.findall(r"[a-z0-9]+", plain) if w not in {"de","du","la","le","les","des","l","d"})
 
 
+def place_terms(title, slug):
+    # Le même établissement peut publier une fiche camping et une fiche aire.
+    common = {"aire", "aires", "services", "service", "stationnement", "parking", "accueil",
+              "camping", "cars", "car", "chez", "habitant", "pour", "estivale", "municipal", slug}
+    return tuple(word for w in re.findall(r"\w+", title) if len(word := name_key(w)) >= 3 and word not in common)
+
+
 def website_key(value):
     try:
         parsed = urlsplit(value if "://" in value else "https://"+value)

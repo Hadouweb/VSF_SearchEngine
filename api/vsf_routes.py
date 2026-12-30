@@ -1,4 +1,5 @@
-﻿import sqlite3
+﻿import logging
+import sqlite3
 from functools import lru_cache
 from threading import Lock
 import os
@@ -69,6 +70,29 @@ def _coverage(path, stamp):
     return build(review)
 
 
+@lru_cache(maxsize=1)
+def _depart(path, stamp):
+    from matching.depart_zero import production
+    with path.open(encoding="utf-8") as file:
+        return production(json.load(file))
+
+
+def read_depart(path):
+    with _coverage_lock:
+        return _depart(path, path.stat().st_mtime_ns)
+
+
+def prepare_depart():
+    # Le rafraîchissement peut précéder ou suivre le démarrage du conteneur.
+    if os.getenv("DISCOVERY_READONLY") == "1":
+        try:
+            path = Path("/cache/review.json")
+            if path.is_file():
+                read_depart(path)
+        except Exception as exc:
+            logging.getLogger(__name__).warning("Départ de zéro indisponible (%s)", type(exc).__name__)
+
+
 @router.get("/api/vsf/revue")
 def local_review(section: str = ""):
     try:
@@ -76,6 +100,17 @@ def local_review(section: str = ""):
             path = Path("/cache/review.json")
             if not path.is_file():
                 raise HTTPException(503, "Première lecture de production en attente")
+            if section in ("depart", "depart.txt"):
+                try:
+                    data = read_depart(path)
+                except (KeyError, ValueError, TypeError, OSError):
+                    raise HTTPException(503, "Comparaison de production indisponible")
+                headers = {"Cache-Control":"no-store"}
+                if section == "depart.txt":
+                    from matching.depart_zero import render
+                    headers["Content-Disposition"] = 'attachment; filename="discovery-depart-zero.txt"'
+                    return PlainTextResponse(render(data), headers=headers)
+                return JSONResponse(data, headers=headers)
             if section in ("couverture","exploration","status","status.txt"):
                 with _coverage_lock:
                     result = _coverage(path, path.stat().st_mtime_ns)
@@ -91,7 +126,7 @@ def local_review(section: str = ""):
                     result = exploration(result)
                 return JSONResponse(result, headers={"Cache-Control": "no-store"})
             return FileResponse(path, media_type="application/json", headers={"Cache-Control": "no-store"})
-        if section in ("status","status.txt"):
+        if section in ("status","status.txt","depart","depart.txt"):
             raise HTTPException(503, "Statistiques de production indisponibles en local")
         data = with_decisions(read_review())
         path = ROOT/"data/datatourisme/discovery/candidates.json"
