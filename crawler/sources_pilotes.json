@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-30T14:03:50+00:00",
+  "date": "2026-12-30T15:17:24+00:00",
   "pages": [
     {
       "url": "https://plehedel.fr/vie-pratique/",
@@ -7,8 +7,8 @@
       "title": "Vie pratique",
       "kind": "html",
       "depth": 1,
-      "sha256": "24e95f2c297a93e46ec6225355b2f6f3aa9b029a9d4edc4d04e8664fc633a005",
-      "checked": "2026-12-30T14:03:50+00:00"
+      "sha256": "701490ef5b5a521ce405b0cce9cf2a927b4687e375ceb2e1f6ab58df0011f9f3",
+      "checked": "2026-12-30T15:17:24+00:00"
     },
     {
       "url": "https://www.lanloup.bzh/category/vie-economique/les-commercants/",
@@ -17,7 +17,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "638e417187e49e743b5cbdd872a8177bd9d74ef637236d53a3077e2b7f7bd412",
-      "checked": "2026-12-30T14:03:50+00:00"
+      "checked": "2026-12-30T15:17:24+00:00"
     },
     {
       "url": "https://www.ville-paimpol.fr/listes/paimpol-pratique/",
@@ -26,7 +26,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "438e4e6211c9adfe5fc75bdce872d2c002ee406ebfeeace5f69e4439260d8525",
-      "checked": "2026-12-30T14:03:50+00:00"
+      "checked": "2026-12-30T15:17:24+00:00"
     },
     {
       "url": "https://www.ville-paimpol.fr/comment-venir/",
@@ -35,7 +35,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "5696dcedba563a611314f0f8090f185a0d304d2392b808cfbc2c23a61da46d03",
-      "checked": "2026-12-30T14:03:50+00:00"
+      "checked": "2026-12-30T15:17:24+00:00"
     },
     {
       "url": "https://www.ville-paimpol.fr/aires-de-jeux-et-pique-nique/",
@@ -44,8 +44,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "8b6bcdaf7fbb6ef7e7df18f2adfff3c6ac5aeccf27225c66f1909565830be5d1",
-      "checked": "2026-12-30T14:03:50+00:00",
-      "new": true
+      "checked": "2026-12-30T15:17:24+00:00"
     },
     {
       "url": "https://www.ville-paimpol.fr/camping/",
@@ -54,7 +53,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "6b8c92f3e3c1ca6cceebf1b4113b2567206a758d1f0b9a6d7e0f17037aec63af",
-      "checked": "2026-12-30T14:03:50+00:00"
+      "checked": "2026-12-30T15:17:24+00:00"
     },
     {
       "url": "https://www.ville-paimpol.fr/foire-aux-questions-mobilite-stationnement/",
@@ -63,7 +62,7 @@
       "kind": "html",
       "depth": 2,
       "sha256": "3b247e0dbb2a17b87ca26346dca73f7c6636749d475d0fdaf1e2b4b261e5a44b",
-      "checked": "2026-12-30T14:03:50+00:00"
+      "checked": "2026-12-30T15:17:24+00:00"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/hotellerie-de-plein-air/camping-le-neptune-lanloup_TFOHPABRE0220B146CR/",
@@ -74,7 +73,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "fc611589475fc1b6b406ed3e59bf1ccbcf76a5173d8907f07cafcdb2e4935662",
-      "checked": "2026-12-30T14:03:50+00:00"
+      "checked": "2026-12-30T15:17:24+00:00"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/hotellerie-de-plein-air/la-ferme-de-kerloury-camping-chez-l-habitant-paimpol_TFOHPABRE022V53MV0E/",
@@ -85,7 +84,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "2f87055bd7c61e1919b2a2c74c0aa30d25533c26b74456ad531a7470fe20f0bc",
-      "checked": "2026-12-30T14:03:50+00:00"
+      "checked": "2026-12-30T15:17:24+00:00"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/equipements-de-loisirs/plage-de-la-tossen-paimpol_TFOLOIBRE022V50D5EY/",
@@ -96,7 +95,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "c522dfbbbe143c2086df661be818c636fffa4f1a99b38a176788b65015d09311",
-      "checked": "2026-12-30T14:03:50+00:00"
+      "checked": "2026-12-30T15:17:24+00:00"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/patrimoine-naturel/pointe-de-guilben-paimpol_TFOPNABRE0220HA62ZA/",
@@ -107,7 +106,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "a0dab7abac776d467c3b8445348a942135ec98ae97ee5cd05cff8bcf1b06a26d",
-      "checked": "2026-12-30T14:03:50+00:00"
+      "checked": "2026-12-30T15:17:24+00:00"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/equipements-de-loisirs/port-de-paimpol-paimpol_TFOLOIBRE0220L00050/",
@@ -118,7 +117,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "567687ef62ea9db37a31c360d28de5c87ebdaf7512ad3349d555b42ffb9d08a8",
-      "checked": "2026-12-30T14:03:50+00:00"
+      "checked": "2026-12-30T15:17:24+00:00"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/equipements-de-loisirs/cale-de-kerpalud-paimpol_TFOLOIBRE022V5188P1/",
@@ -129,7 +128,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "b00cfebdf0f5e6fb5e7ddfe4b63faf404a66619c65e9351e9fbf03f13c3ef56d",
-      "checked": "2026-12-30T14:03:50+00:00"
+      "checked": "2026-12-30T15:17:24+00:00"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/aires/aire-de-stationnement-de-lanloup-parking-du-bourg-lanloup_TFOB0018BRE0220004W/",
@@ -140,7 +139,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "fc077ed728540766005bac84bc68a5c1593fdfed4e48d97449ac20de87738c5c",
-      "checked": "2026-12-30T14:03:50+00:00"
+      "checked": "2026-12-30T15:17:24+00:00"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/aires/camping-le-neptune-lanloup_TFOB0018BRE02200029/",
@@ -151,7 +150,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "908fe96cc6d093ac5f8332005d797bd2f65452357c7f4e2851f460a59c20106c",
-      "checked": "2026-12-30T14:03:50+00:00"
+      "checked": "2026-12-30T15:17:24+00:00"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/aires/aire-de-stationnement-pierre-loti-paimpol_TFOB0018BRE0220000G/",
@@ -162,7 +161,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "7352858a91b0d12456109a3c5253f67370fa21e933f080ab7f05e9347f4f6f30",
-      "checked": "2026-12-30T14:03:50+00:00"
+      "checked": "2026-12-30T15:17:24+00:00"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/aires/aire-d-accueil-et-de-service-de-l-etang-plehedel_TFOB0018BRE0220004S/",
@@ -173,62 +172,71 @@
       "kind": "html",
       "depth": 1,
       "sha256": "94506e9499e44d809f98033663d178c4d80462c76a3ddd198a966ffc9831d2bc",
-      "checked": "2026-12-30T14:03:50+00:00"
+      "checked": "2026-12-30T15:17:24+00:00"
     }
   ],
   "exploration": {
+    "session": {
+      "started": "2026-12-30T14:17:24+00:00",
+      "minutes": 60,
+      "passes": 4,
+      "reason": "Durée atteinte",
+      "seconds": 3600.0,
+      "requests": 51,
+      "traffic": 6332713
+    },
     "day": "2026-12-30",
-    "traffic": 3379325,
-    "month": 3379325,
-    "requests": 27,
+    "traffic": 9712038,
+    "month": 9712038,
+    "requests": 78,
     "sites": {
       "plehedel.fr": {
-        "visited": 2,
-        "ignored": 14,
+        "visited": 5,
+        "ignored": 53,
         "errors": 0,
-        "duplicates": 18,
+        "duplicates": 33,
         "dropped": 0,
         "depth": 1,
         "stop": "",
         "pending": 0,
         "retained": 1,
-        "requests": 3
+        "requests": 12
       },
       "www.lanloup.bzh": {
-        "visited": 2,
-        "ignored": 33,
+        "visited": 5,
+        "ignored": 132,
         "errors": 0,
-        "duplicates": 1,
+        "duplicates": 4,
         "dropped": 0,
         "depth": 1,
         "stop": "",
         "pending": 0,
         "retained": 1,
-        "requests": 3
+        "requests": 12
       },
       "www.ville-paimpol.fr": {
-        "visited": 6,
-        "ignored": 123,
+        "visited": 9,
+        "ignored": 480,
         "errors": 0,
-        "duplicates": 81,
+        "duplicates": 120,
         "dropped": 0,
         "depth": 2,
         "stop": "",
         "pending": 0,
         "retained": 5,
-        "requests": 7
+        "requests": 20
       },
       "www.cotesdarmor.com": {
-        "visited": 13,
+        "visited": 16,
         "ignored": 131,
         "errors": 0,
-        "duplicates": 0,
+        "duplicates": 36,
         "dropped": 0,
         "depth": 1,
         "stop": "",
         "pending": 0,
         "retained": 10,
-        "requests": 14
+        "requests": 34
       }
     },
     "pending": 0,
@@ -245,13 +253,13 @@
       "warning": 80
     },
     "archives": {
-      "html": 391467,
+      "html": 411829,
       "pdf": 0
     },
-    "new": 1,
+    "new": 0,
     "retained": 17,
-    "changed": 0,
-    "storage": 391696,
+    "changed": 1,
+    "storage": 412061,
     "warning": false
   }
 }
