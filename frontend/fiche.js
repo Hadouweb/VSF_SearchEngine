@@ -439,7 +439,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
                 ${value?`<div class="field-value">${value}</div>`:""}${decisionButton(target,row.key)}</th>${sourceCells}${dtCell}${oCells}<td class="ai-cell">${decisionCell(row)}</td></tr>`;
         }).join("");
         const heading=p?"Fiche VSF":item.action==="new"?"Fiche proposée":"Sans fiche VSF";
-        const subtitle=p?"Copie Docker · "+date(meta.date):item.action==="new"?"Création à vérifier":"Rattachement à vérifier";
+        const subtitle=p?(meta.source==="production"?"Production · "+new Date(meta.date).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}):"Copie Docker · "+date(meta.date)):item.action==="new"?"Création à vérifier":"Rattachement à vérifier";
         matrix.innerHTML=`<table style="--cols:${num}" aria-label="Fiche et sources">
             <thead><tr><th scope="col" class="baseline"><div>${icon("vsf")}<span>${heading}<small>${subtitle}</small></span></div></th>${docHeaders}${dtHeader}${osmHeaders}
             <th scope="col" class="ai-heading"><button data-ai-preview>${icon("info")}<span>Décision IA<small>${esc(aiStatus)}</small></span></button></th></tr></thead>

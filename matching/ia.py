@@ -1,4 +1,5 @@
 """Reconstitution des essais locaux et aperçu hors ligne, sans client IA."""
+import gzip
 import json
 import re
 from datetime import datetime, timezone
@@ -53,6 +54,11 @@ def luna_request(system, prompt, output):
 
 
 def archived(gid):
+    exported = ROOT / "data/history.json.gz"
+    if exported.is_file():
+        with gzip.open(exported, "rt", encoding="utf-8") as stream:
+            yield from json.load(stream).get(str(gid), [])
+        return
     # Les lots récents conservent le corps envoyé. Ne pas le reconstruire avec le prompt courant.
     for version in ("v4", "v3", "v2"):
         folder = ESSAIS / f"luna20-{version}-20261229"

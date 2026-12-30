@@ -1,3 +1,4 @@
+import os
 import sqlite3
 from pathlib import Path
 from contextlib import contextmanager
@@ -209,6 +210,15 @@ ON document_links(document_id);
 
 @contextmanager
 def get_connection():
+
+    if os.getenv("DISCOVERY_READONLY") == "1":
+        conn = sqlite3.connect(DB_PATH.as_uri() + "?mode=ro&immutable=1", uri=True)
+        conn.row_factory = sqlite3.Row
+        try:
+            yield conn
+        finally:
+            conn.close()
+        return
 
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 

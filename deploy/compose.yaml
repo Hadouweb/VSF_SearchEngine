@@ -1,0 +1,49 @@
+name: discovery
+x-base: &base
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 96
+  read_only: true
+  tmpfs: ["/tmp:size=32m,nosuid,nodev,noexec"]
+services:
+  engine:
+    <<: *base
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    image: discovery-engine:local
+    networks: [review, search]
+    volumes: ["../inputs:/app/data:ro", "../cache:/cache:ro"]
+    env_file: ../map.env
+    mem_limit: 512m
+    depends_on: [index]
+  index:
+    <<: *base
+    image: getmeili/meilisearch:v1.15.2@sha256:fe500cf9cca05cb9f027981583f28eccf17d35d94499c1f8b7b844e7418152fc
+    networks: [search]
+    environment:
+      MALLOC_ARENA_MAX: "2"
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_MAX_INDEXING_MEMORY: "100Mb"
+      MEILI_MAX_INDEXING_THREADS: "1"
+    volumes: ["meili:/meili_data"]
+    mem_limit: 1200m
+  https:
+    <<: *base
+    image: caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    networks: [review, edge]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../owner.pem:/etc/caddy/owner.pem:ro
+      - tls:/data
+    ports: ["127.0.0.1:18445:443/tcp"]
+    mem_limit: 128m
+    depends_on: [engine]
+networks:
+  edge: {}
+  review: {internal: true}
+  search: {internal: true}
+volumes:
+  tls: {}
+  meili: {}

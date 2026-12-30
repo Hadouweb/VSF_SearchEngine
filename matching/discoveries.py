@@ -73,15 +73,16 @@ def location_index(capture,groups):
     north,west,south,east = bound
     points = {(p["kind"],p["id"]):p for p in capture["points"]}
     # L'export historique complète la copie locale, il ne remplace jamais une position actuelle.
-    with closing(vsf_reader.connect()) as db:
-        for kind,table in vsf_reader.TABLES.items():
-            extra = "owner_spot_id" if kind=="service" else "NULL"
-            for row in db.execute(f"""SELECT id,{kind}_type AS type,name,lat,lon,website,{extra} AS owner
-                FROM {table} WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?""",
-                (south-.06,north+.06,west-.09,east+.09)):
-                if kind=="service" and row["type"] not in SERVICES:
-                    continue
-                points.setdefault((kind,row["id"]),dict(row,kind=kind,archive=True))
+    if capture["meta"].get("source") != "production":
+        with closing(vsf_reader.connect()) as db:
+            for kind,table in vsf_reader.TABLES.items():
+                extra = "owner_spot_id" if kind=="service" else "NULL"
+                for row in db.execute(f"""SELECT id,{kind}_type AS type,name,lat,lon,website,{extra} AS owner
+                    FROM {table} WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?""",
+                    (south-.06,north+.06,west-.09,east+.09)):
+                    if kind=="service" and row["type"] not in SERVICES:
+                        continue
+                    points.setdefault((kind,row["id"]),dict(row,kind=kind,archive=True))
     for p in points.values():
         p["key"] = key(p["name"])
         index.add(p)

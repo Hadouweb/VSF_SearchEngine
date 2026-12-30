@@ -62,7 +62,7 @@ function proof(f,open,focusId){
     return `<section class="fact"><div class="facttitle"><b>${esc(f.champ)}</b>${indirect?'<span class="tag">Indice indirect</span>':badge(f.tag)}</div>
         ${indirect?'<p class="reason">La fiche mentionne un autre équipement. Vérifier le lien avec le service sélectionné.</p>':""}
         ${businessReading(f.metier)}
-        <div class="compare"><div><small>${f.metier?"Copie VSF":val!=null?"Champ Docker":"Repère du benchmark"}</small>
+        <div class="compare"><div><small>${f.metier?"Copie VSF":val!=null?"Champ VSF":"Repère du benchmark"}</small>
         <span>${esc(val??benchmark)}</span></div>
         <div><small>Découverte documentaire</small><strong>${esc(f.documentaire)}</strong></div></div>
         ${f.reason?`<p class="reason">${esc(f.reason)}</p>`:""}
@@ -348,7 +348,15 @@ function start(data){
     entries=proposals(groups);
     addReliability(entries,groups);
     entries.push(...discoveries(data.nouveautes_dt,fold));
-    $("stamp").textContent="Lecture seule · "+new Date(meta.date).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"});
+    const production=meta.source==="production", captured=new Date(meta.date);
+    const refreshStamp=()=>{
+        const stale=production && Date.now()-captured.getTime()>35*60*1000;
+        $("stamp").textContent=(production?"Production · ":"")+"Lecture seule · "+
+            captured.toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"})+
+            (stale?" · Données à actualiser":"");
+    };
+    refreshStamp();
+    if(production) setInterval(refreshStamp,60000);
     $("summary").textContent=groups.length+" dossiers · "+groups.reduce((n,g)=>n+g.docs.length,0)+" pages archivées"+
         (meta.datatourisme?.date?" · DATAtourisme · "+meta.datatourisme.rapproche+" correspondances, "+meta.datatourisme.piste+" pistes":"");
     function reset(){

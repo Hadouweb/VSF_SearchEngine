@@ -1,4 +1,5 @@
 ﻿import sqlite3
+import os
 import json
 from pathlib import Path
 from contextlib import closing
@@ -55,6 +56,11 @@ def datatourisme_record(uuid: str):
 @router.get("/api/vsf/revue")
 def local_review():
     try:
+        if os.getenv("DISCOVERY_READONLY") == "1":
+            path = Path("/cache/review.json")
+            if not path.is_file():
+                raise HTTPException(503, "Première lecture de production en attente")
+            return FileResponse(path, media_type="application/json", headers={"Cache-Control": "no-store"})
         data = with_decisions(read_review())
         path = ROOT/"data/datatourisme/discovery/candidates.json"
         if path.is_file():

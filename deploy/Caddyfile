@@ -1,0 +1,42 @@
+{
+    admin off
+    persist_config off
+    auto_https disable_redirects
+    servers {
+        protocols h1 h2
+        strict_sni_host
+    }
+}
+https://discovery.vanspotfinder.com {
+    tls {
+        issuer acme {
+            disable_http_challenge
+        }
+        client_auth {
+            mode require_and_verify
+            trust_pool file /etc/caddy/owner.pem
+        }
+    }
+    header {
+        -Server
+        Cache-Control "no-store"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        X-Robots-Tag noindex
+    }
+    encode zstd gzip
+    @review {
+        method GET HEAD
+        path / /vsf/revue /static/* /api/vsf/revue /api/vsf/revue/*/ia /api/vsf/datatourisme/* /api/vsf/fond /api/search /api/documents/* /api/osm/bretagne/dossier/*
+    }
+    handle @review {
+        reverse_proxy engine:8017 {
+            header_up -Authorization
+            header_up -Cookie
+        }
+    }
+    handle {
+        respond 404
+    }
+}

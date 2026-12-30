@@ -13,7 +13,7 @@ from scripts.read_local_vsf import COMMAND
 FOLDER = DIRECTORY / "discovery"
 
 
-def capture():
+def zone_query():
     path = max(DIRECTORY.glob("*.json.gz"))
     with gzip.open(path,"rt",encoding="utf-8") as source:
         bounds = json.load(source)["bounds"]
@@ -43,6 +43,11 @@ SELECT json_build_object('kind',kind,'id',id,'type',type,'name',name,
  'osm',CASE WHEN source='osm' THEN source_id END) FROM pts;
 ROLLBACK;
 """
+    return bounds, sql
+
+
+def capture():
+    bounds, sql = zone_query()
     result = subprocess.run(COMMAND,input=sql.encode("ascii"),stdout=subprocess.PIPE,timeout=100,check=True)
     metadata,*points = map(json.loads,result.stdout.decode("utf-8").splitlines())
     if (metadata["read_only"]!="on" or metadata["database"]!="vsf_api_test"

@@ -34,9 +34,12 @@ def review_assets(asset: str):
 
 @app.get("/api/vsf/fond", include_in_schema=False)
 def review_map(request: Request):
-    # Clé navigateur MapTiler, jamais de jeton VSF. Requête locale de la revue uniquement.
-    if (not request.client or request.client.host not in {"127.0.0.1", "::1"}
-            or request.url.hostname not in {"127.0.0.1", "localhost", "::1"}
+    local = (request.client and request.client.host in {"127.0.0.1", "::1"}
+             and request.url.hostname in {"127.0.0.1", "localhost", "::1"})
+    discovery = (os.getenv("DISCOVERY_READONLY") == "1"
+                 and request.url.hostname == "discovery.vanspotfinder.com"
+                 and request.headers.get("x-forwarded-proto") == "https")
+    if (not (local or discovery)
             or request.headers.get("sec-fetch-site") != "same-origin"
             or request.headers.get("x-vsf-review") != "map"):
         raise HTTPException(403)

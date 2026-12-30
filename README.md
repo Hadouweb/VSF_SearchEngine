@@ -2,6 +2,8 @@
 
 Prototype Python 3.12 de collecte Web et de comparaison des spots et services VSF avec OpenStreetMap. L’interface **Découvertes** présente les fiches à vérifier et leurs preuves.
 
+[Discovery sur VPS3](https://discovery.vanspotfinder.com/vsf/revue) utilise le certificat client de Tools. Les données VSF sont relues en production toutes les 15 minutes. Voir le [guide de déploiement](deploy/README.md).
+
 ## Démarrage local
 
 Depuis PowerShell à la racine du dépôt, avec une copie de revue déjà disponible sur le poste, exécuter les commandes suivantes.

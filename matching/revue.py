@@ -1,13 +1,14 @@
 """Reconcile evidence against a read-only local capture. No Docker or HTTP client."""
 from collections import Counter, defaultdict
 from functools import lru_cache
+import os
 import json
 from pathlib import Path
 import re
 from urllib.parse import urlsplit
 from matching.faits import DICTIONARY, interpret, service_type
 
-CACHE = Path(__file__).resolve().parents[1] / "data/revue/docker.json"
+CACHE = Path(os.getenv("DISCOVERY_CAPTURE") or Path(__file__).resolve().parents[1] / "data/revue/docker.json")
 STATUS = {"Apport": "enrich", "Correction possible": "correct",
           "Service candidat": "service", "Confirmation": "confirm",
           "Restriction à vérifier": "restrict", "Conflit documentaire": "conflict",
@@ -64,7 +65,7 @@ def compare(fact, spot, strong, services, retired):
         elif tag == "enrich" and value:
             tag, reason = "review", "Ce champ contient déjà une valeur."
         elif tag in {"correct", "confirm"} and key and not value:
-            tag, reason = "review", "Valeur historique non vérifiable dans le champ Docker."
+            tag, reason = "review", "Valeur historique non vérifiable dans le champ VSF."
     elif tag in {"enrich", "correct", "confirm"}:
         tag, reason = "review", "Identité du spot à vérifier."
     indirect = [sid for sid in sorted(ids) if sid in services and kind
