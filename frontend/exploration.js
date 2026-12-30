@@ -13,6 +13,33 @@ const gauge=(title,value,max,format=fmt)=>`<div class="ex-gauge"><div class="ex-
     <span>${format(value)} / ${format(max)}</span></div>
     <progress aria-label="${title}" max="${max}" value="${value}"></progress></div>`;
 
+function retained(x){
+    const journal=x.retention;
+    if(!journal)return "";
+    const m=journal.modes;
+    const trial=x.trial;
+    const facts=(m.facts||0)+(m.proof||0);
+    const total=Object.values(m).reduce((a,b)=>a+b,0);
+    const rows=[["Adresses contrôlées",total],["Avec faits et preuves",facts],
+        ["Extrait seul",m.excerpt||0],["Sans information utile",m.metadata||0],["À relire",m.retry||0]];
+    const saving=trial?.baselineBytes>0?100*(1-trial.bytesOnDisk/trial.baselineBytes):null;
+    return `<section id="stockage"><h2>Stockage du pilote</h2>
+        ${gauge("Espace occupé",x.storage,x.limits.storage,size)}
+        <table class="ex-breakdown"><tbody>${rows.map(([name,value])=>`<tr><th scope="row">${name}</th><td>${fmt(value)}</td></tr>`).join("")}</tbody></table>
+        <p>Pour les pages sans information utile, le collecteur garde l’adresse, la date et l’empreinte. Les liens restent explorés.</p>
+        <p>Journal de conservation · ${size(journal.bytes)}<br>Originaux compressés · ${size(x.archives.html+x.archives.pdf)}<br>Fichiers temporaires · ${size(journal.temporaryBytes)}</p>
+        <p>Le total inclut les files de reprise. Alerte à ${x.limits.warning} % du plafond.</p>
+        ${trial?`<details open id="mesure"><summary>Essai sur ${fmt(trial.hosts)} sites · ${fmt(trial.minutes)} min</summary>
+            <p>${date(trial.date)} · Paris · Essai isolé sur le poste Cloud</p>
+            <p><b>${fmt(trial.documents)} documents lus · ${fmt(trial.documents/trial.windowSeconds)} par seconde</b><br>
+            ${fmt(trial.html)} pages HTML et ${fmt(trial.pdf)} PDF · ${count(trial.errors,"erreur")}</p>
+            <p>${fmt(trial.withFacts)} documents ont fourni ${count(trial.facts,"observation")}. Plusieurs observations peuvent concerner un même dossier.</p>
+            <p>Originaux compressés · ${size(trial.baselineBytes)}<br>Conservation sélective · ${size(trial.bytesOnDisk)} avec les journaux
+            ${saving>0?`<br><b>${fmt(saving)} % d’espace économisé</b>`:""}</p>
+            <p>Les résultats de cet essai sont séparés du catalogue du pilote.</p></details>`:""}
+        </section>`;
+}
+
 function municipal(report,esc){
     if(!report)return "";
     const names={"plehedel.fr":"Pléhédel","www.lanloup.bzh":"Lanloup","www.ville-paimpol.fr":"Paimpol"};
@@ -136,7 +163,7 @@ function renderDirectory(data,sites,communes,esc,selectHost){
                 <small>${r.origins.map(esc).join(" · ")}${r.towns.length?" ("+r.towns.map(k=>esc(communes[k])).join(", ")+")":""}</small>
                 ${r.via?.length?`<p>Référencé par ${r.via.map(h=>esc(named(h))).join(", ")}</p>`:""}
                 ${assessment(r.qualification,esc)}
-                ${n&&r.impact?`<small>${count(n,"page")} · ${size(r.impact.storage)} archivés</small>${impact(r.impact)}`:""}
+                ${n&&r.impact?`<small>${count(n,"page")} · ${r.impact.storage?size(r.impact.storage)+" d’originaux":"Sans original complet"}</small>${impact(r.impact)}`:""}
                 ${n?`<button data-host="${esc(r.host)}">Voir les pistes de ${esc(named(r.host))} (${n}) →</button>`:""}</div>`;
         }).join("")||"<p>Aucune source pour ces critères.</p>";
     }
@@ -179,7 +206,7 @@ export async function mount({esc,link}){
     el("stamp").textContent="VSF · "+date(snapshot);
     const slug=new URLSearchParams(location.search).get("commune");
     let city=Object.hasOwn(communes,slug)?slug:"",source="",cycle=null;
-    main.innerHTML=`<div class="ex-line ex-nav"><a href="?">‹ Découvertes</a><a id="ex-jump" href="#annuaire">Annuaire</a>${x.municipal?'<a href="#mairies">Mairies</a>':""}<a href="?section=couverture">Couverture</a>
+    main.innerHTML=`<div class="ex-line ex-nav"><a href="?">‹ Découvertes</a><a id="ex-jump" href="#annuaire">Annuaire</a>${x.retention?'<a href="#stockage">Stockage</a>':""}${x.municipal?'<a href="#mairies">Mairies</a>':""}<a href="?section=couverture">Couverture</a>
         <button id="ex-refresh">Actualiser ↻</button></div>
         <section class="ex-head">
         <div class="ex-line"><strong>${towns?"Mairies · Passage terminé":endedEarly?"Collecte interrompue":partial?"Collecte partielle":"Collecte terminée"}</strong>
@@ -196,6 +223,7 @@ export async function mount({esc,link}){
         ${sites.filter(([,s])=>!towns&&(s.stop||s.errors||s.dropped)).map(([domain,s])=>
             `<p class="ex-alert">${esc(domain)} · ${esc(s.stop)||"Bilan incomplet"} · ${s.errors} erreur(s) · ${s.dropped} hors file</p>`).join("")}
         <div class="ex-grid"><div>
+        ${retained(x)}
         ${municipal(x.municipal,esc)}
         <section><h2>Par commune</h2><div id="ex-towns"></div>
         <p>Les rapprochements par nom ou distance sont à vérifier. Ils ne modifient ni les scores ni les fiches VSF.</p></section>
@@ -208,7 +236,7 @@ export async function mount({esc,link}){
         <section><h2>Consommation du pilote</h2><p>Cumul du ${x.day.split("-").reverse().join("/")} · heure de Paris</p>
         ${x.qualification?`<p>Qualification du ${date(x.qualification.date)} · ${count(x.qualification.requests,"requête")} · ${size(x.qualification.traffic)}</p>`:""}
         <p>${count(x.requests,"requête")} · ${size(x.traffic)} téléchargés sur l’ensemble des sources</p>
-        ${gauge("Stockage",x.storage,limits.storage,size)}
+        ${x.retention?"":gauge("Stockage",x.storage,limits.storage,size)}
         <p>Sur le mois · ${size(x.month)} téléchargés</p>
         <p>Archives du collecteur hors VPS · HTML ${size(x.archives.html)} · PDF ${size(x.archives.pdf)}. Le stockage inclut le journal.</p>
         <p>Seul le stockage est plafonné. Alerte à ${limits.warning} %, arrêt avant dépassement.</p>
@@ -237,6 +265,7 @@ export async function mount({esc,link}){
             el("ex-stats-note").textContent="Sélectionnez le bilan ci-dessous pour le copier.";
         }
     };
+    if(location.hash==="#stockage"&&el("stockage"))requestAnimationFrame(()=>el("stockage").scrollIntoView());
     if(location.hash==="#mairies"&&el("mairies"))requestAnimationFrame(()=>el("mairies").scrollIntoView());
     if(location.hash==="#dossiers")requestAnimationFrame(()=>el("dossiers").scrollIntoView());
     el("ex-refresh").onclick=()=>location.reload();
@@ -278,7 +307,7 @@ export async function mount({esc,link}){
                 ${p.refs?.length?`<details class="ex-refs"><summary>Pages à vérifier${p.ocr?" · Texte reconnu sur scan":""}</summary>
                     ${p.refs.map(ref=>`<p>${link(p.url+"#page="+Number(ref.page),"Page "+Number(ref.page))} · ${ref.topics.map(esc).join(" · ")}</p>`).join("")}</details>`:""}
                 ${p.checked!==stamp?`<p>Ancienne piste · ${date(p.checked)}</p>`:""}
-                <small>${p.observations?count(p.observations,"observation"):"Aucun fait extrait"} · ${size(p.packed||0)}</small>
+                <small>${p.observations?count(p.observations,"observation"):"Aucun fait extrait"} · ${p.retention==="excerpt"?"Extrait seul":p.retention==="facts"?"Preuve et faits":p.retention==="retry"?"À relire":size(p.packed||0)+" archivés"}</small>
                 ${(p.targets||[]).map(t=>`<a class="ex-target" href="?section=couverture&commune=${p.slug}&fiche=${t.kind}-${Number(t.id)}">
                     ${t.kind==="spot"?"Spot":"Service"} · ${esc(t.name)} #${Number(t.id)} · Voir les apports →</a>`).join("")}
                 ${p.spots.filter(s=>!p.targets?.some(t=>t.kind==="spot"&&s.id===t.id)).map(s=>`<a class="ex-match" href="?section=couverture&commune=${p.slug}&fiche=spot-${Number(s.id)}">

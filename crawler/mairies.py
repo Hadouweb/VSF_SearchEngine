@@ -19,7 +19,7 @@ from urllib.parse import quote, unquote, urljoin, urlsplit
 from bs4 import BeautifulSoup
 from lxml import etree
 
-from crawler import exploration as ex
+from crawler import exploration as ex, retention
 from crawler.communes import TOWNS, local
 from crawler.discovery import normalize_url
 from crawler.municipal_facts import observations, VERSION
@@ -161,7 +161,10 @@ def analyse(url,body,budget):
     ocr=False
     if pdf:
         title=pdf_title(url)
-        text=pdf_text(body,budget)
+        try:
+            text=pdf_text(body,budget)
+        except ex.Skip:
+            text=""
         if not text.strip():
             text=scan_text(body,budget)
             ocr=bool(text.strip())
@@ -189,7 +192,8 @@ def analyse(url,body,budget):
     facts=observations(url,pages,ocr,PLACES[urlsplit(url).hostname])
     if facts and not topics:
         topics.add("Informations pratiques")
-    return dict(title=title or "Document municipal",topics=sorted(topics),readable=bool(text.strip()),
+    quotes=retention.excerpts(pages,facts,PATTERNS.values(),title,pdf) if topics else []
+    return dict(title=title or "Document municipal",quotes=quotes,topics=sorted(topics),readable=bool(text.strip()),
                 facts=facts,extractionVersion=VERSION,
                 refs=refs,places=sorted(places),ocr=ocr),links
 
@@ -221,20 +225,13 @@ class Budget(ex.Budget):
             with self.lock:
                 stack.close()
 
-    def store(self,body,kind):
+    def store(self,body,kind,*,temporary=False):
         with self.lock:
-            return super().store(body,kind)
+            return super().store(body,kind,temporary=temporary)
 
     def save(self,path,state):
-        raw=json.dumps(state,ensure_ascii=False,separators=(",",":")).encode()
         with self.lock:
-            if self.used+len(raw)>self.limits["storage"]:
-                raise ex.Stop("Stockage")
-            size=path.stat().st_size if path.exists() else 0
-            tmp=path.with_suffix(".partial")
-            tmp.write_bytes(raw)
-            tmp.replace(path)
-            self.used+=len(raw)-size
+            super().save(path,state)
 
 
 class Town:
@@ -299,6 +296,7 @@ class Town:
         prior=e.get("sha256")
         client.validators={}
         retry_scan=not e["plan"] and (e.get("extractionVersion")!=VERSION or
+                                      e.get("retention")=="retry" or
                                       (e.get("kind")=="pdf" and not e.get("readable")))
         try:
             final,body=client.get(url,validators=None if retry_scan else e.get("validators"))
@@ -321,21 +319,28 @@ class Town:
             kind="pdf" if final.lower().endswith(".pdf") else "html"
             cached=self.pdf_cache.get(digest) if kind=="pdf" else None
             if (cached and cached.get("sha256")==digest and cached.get("extractionVersion")==VERSION
-                    and not cached.get("facts")):
+                    and not cached.get("facts") and (not self.selective or not cached.get("refs"))):
                 # Deux chemins peuvent pointer sur le même scan. Seul le titre dépend de l’URL.
                 title=pdf_title(final)
                 topics={name for ref in cached["refs"] for name in ref["topics"]}
                 topics.update(name for name,pattern in PATTERNS.items() if pattern.search(title))
                 info={key:cached[key] for key in ("refs","ocr","places","readable")}
-                info.update(title=title,topics=sorted(topics),facts=[],extractionVersion=VERSION)
+                info.update(title=title,quotes=[dict(text=title,source="titre")],topics=sorted(topics),
+                            facts=[],extractionVersion=VERSION)
                 links=[]
             else:
                 info,links=analyse(final,body,self.budget)
             # Les liens des documents écartés restent parcourus.
-            if not self.selective or info["topics"] or not info["readable"]:
-                self.budget.store(body,kind)
+            if self.selective:
+                keep=info if info["topics"] or not info["readable"] else None
+                entry.update(self.budget.journal.record(final,body,kind,keep))
+                if entry["retention"]!="proof":
+                    entry["metadataOnly"]=True
+                if not keep:
+                    info.pop("title",None)
             else:
-                entry["metadataOnly"]=True
+                self.budget.store(body,kind)
+            info.pop("quotes",None)
             entry.update(info,kind=kind)
             self.stats[kind]+=1
         for href in links:
@@ -395,7 +400,7 @@ class Town:
         count=self.budget.data["hosts"].get(self.host,0)
         return dict(**stats,requests=count,sessionRequests=self.budget.by_host[self.host],
                     depth=None,stop=self.stop,cycle=self.cycle,
-                    extraction=metrics(read),metadataOnly=sum(bool(e.get("metadataOnly")) for e in read),
+                    extraction=metrics(read),metadataOnly=sum(e.get("retention")=="metadata" for e in read),
                     found=len(docs),read=len(read),failed=len(finished)-len(read),
                     pending=len(docs)-len(finished),mapPending=sum(not self.finished(e) for e in maps),
                     mapErrors=sum(bool(e.get("error")) and self.finished(e) for e in maps),
@@ -415,11 +420,14 @@ class Town:
                 row=dict(old)
             else:
                 row=dict(url=url,slug=self.slug,kind=e["kind"],title=e["title"],sha256=e["sha256"])
-                body=gzip.decompress(path.read_bytes())
-                if hashlib.sha256(body).hexdigest()!=e["sha256"]:
-                    raise ex.Stop("Archive municipale invalide")
+                if not e.get("metadataOnly"):
+                    body=gzip.decompress(path.read_bytes())
+                    if hashlib.sha256(body).hexdigest()!=e["sha256"]:
+                        raise ex.Stop("Archive municipale invalide")
+            if e.get("retention"):
+                row["retention"]=e["retention"]
             row["facts"]=e.get("facts",[])
-            row.update(packed=path.stat().st_size,topics=e["topics"],municipal=True,municipalCycle=e["cycle"],
+            row.update(packed=0 if e.get("metadataOnly") else path.stat().st_size,topics=e["topics"],municipal=True,municipalCycle=e["cycle"],
                        refs=e.get("refs",[]),places=e.get("places",[]),ocr=e.get("ocr",False),
                        checked=stamp if url in self.touched else e["checked"],new=url not in self.known)
             if re.search(r"temporaire|provisoire",unquote(url),re.I):
@@ -442,6 +450,8 @@ def reprocess(root=ex.ROOT,output=ex.OUTPUT,limits=ex.LIMITS):
         if not (root/"budget.json").exists():
             raise ex.Stop("Journal du pilote absent")
         budget=Budget(root,limits)
+        budget.journal.check_catalog(data)
+        budget.journal.expire()
         x=data["exploration"]
         report=x["municipal"]
         pages={p["url"]:p for p in data["pages"]}
@@ -458,14 +468,21 @@ def reprocess(root=ex.ROOT,output=ex.OUTPUT,limits=ex.LIMITS):
             sha,kind,url=e["sha256"],e["kind"],e["final"]
             if not re.fullmatch("[0-9a-f]{64}",sha) or kind not in ("html","pdf"):
                 raise ex.Stop("Archive municipale invalide")
-            if e.get("metadataOnly"):
+            retry=e.get("retention")=="retry"
+            path=root/f"{sha}.{kind}.{'retry' if retry else 'gz'}"
+            if e.get("metadataOnly") and not (retry and path.is_file()):
                 return None
-            body=gzip.decompress((root/(sha+"."+kind+".gz")).read_bytes())
+            body=gzip.decompress(path.read_bytes())
             if hashlib.sha256(body).hexdigest()!=sha:
                 raise ex.Stop("Empreinte invalide")
             info,_=analyse(url,body,budget)
             if e.get("readable") and not info["readable"]:
                 raise ex.Stop("Extraction incomplète, vérifier Poppler et Tesseract")
+            if e.get("retention"):
+                keep=info if info["topics"] or not info["readable"] else None
+                info.update(budget.journal.record(url,body,kind,keep,checked=e["checked"]))
+                info["metadataOnly"]=info["retention"]!="proof"
+            info.pop("quotes",None)
             return info
         with ThreadPoolExecutor(max_workers=3) as pool:
             for host,path,state,entries in states:
@@ -480,12 +497,14 @@ def reprocess(root=ex.ROOT,output=ex.OUTPUT,limits=ex.LIMITS):
                     if page is None:
                         page=dict(url=url,slug=TOWNS[host],sha256=e["sha256"],kind=e["kind"],
                                   checked=e["checked"],new=False,municipal=True,municipalCycle=e["cycle"],
-                                  title=e["title"],packed=(root/(e["sha256"]+"."+e["kind"]+".gz")).stat().st_size)
+                                  title=e["title"],packed=0 if e.get("metadataOnly") else (root/(e["sha256"]+"."+e["kind"]+".gz")).stat().st_size)
                         data["pages"].append(page)
                         pages[url]=page
                     if page["sha256"]!=e["sha256"]:
                         raise ex.Stop("Version du catalogue différente de l’archive")
                     page.pop("place",None)
+                    if e.get("retention"):
+                        page.update(retention=e["retention"],packed=e["packed"])
                     page.update({k:info[k] for k in ("facts","refs","topics","places","ocr")})
                 current=[e for e in entries if e["cycle"]==state["cycle"]]
                 site=report["sites"][host]
@@ -496,6 +515,8 @@ def reprocess(root=ex.ROOT,output=ex.OUTPUT,limits=ex.LIMITS):
         for host,path,state,entries in states:
             budget.save(path,state)
         report["extracted"]=utc()
+        x["archives"]=dict(budget.archives)
+        x["retention"]=retention.snapshot(budget)
         x["storage"]=sum(p.stat().st_size for p in root.iterdir() if p.is_file())
         x["warning"]=x["storage"]*100>=limits["storage"]*limits["warning"]
         ex.write(output,data)
@@ -524,7 +545,7 @@ def report(old,budget,towns,session,stamp=None):
     x=dict(old["exploration"],session=session,sites=sites,day=d["day"],requests=d["requests"],
            traffic=d["traffic"],month=d["month"],storage=storage,limits=budget.limits,
            warning=storage*100>=budget.limits["storage"]*budget.limits["warning"],
-           archives=dict(budget.archives),pending=budget.pending,external=0,
+           retention=retention.snapshot(budget),archives=dict(budget.archives),pending=budget.pending,external=0,
            new=len(rows.keys()-known.keys()),retained=len(current),
            changed=sum(r["url"] in known and r["sha256"]!=known[r["url"]].get("sha256") for r in current),
            municipal=dict(date=stamp,sites=sites))
@@ -542,6 +563,8 @@ def run(minutes,root=ex.ROOT,output=ex.OUTPUT,limits=ex.LIMITS):
         before=old["exploration"]
         if before["day"]>budget.data["day"] or any(budget.archives[k]<n for k,n in before["archives"].items()):
             raise ex.Stop("Archives incomplètes")
+        budget.journal.check_catalog(old)
+        budget.journal.expire()
         known={p["url"]:p for p in old["pages"]}
         towns=[Town(host,budget,known,selective=True) for host in TOWNS]
         for town in towns:

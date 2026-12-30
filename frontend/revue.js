@@ -451,13 +451,13 @@ const section=new URLSearchParams(location.search).get("section");
 if(section==="exploration"){
     const css=document.createElement("link");
     css.rel="stylesheet";css.href="/static/exploration.css?v=6";document.head.append(css);
-    import("./exploration.js?v=8").then(m=>m.mount({esc,link}))
+    import("./exploration.js?v=9").then(m=>m.mount({esc,link}))
         .catch(()=>{$("summary").textContent="Exploration indisponible";
             document.querySelector("main").innerHTML='<a href="?">‹ Découvertes</a><p role="alert">Bilan indisponible. Actualisez la page.</p>';});
 }else if(section==="couverture"){
     const css=document.createElement("link");
     css.rel="stylesheet";css.href="/static/couverture.css?v=2";document.head.append(css);
-    import("./couverture.js?v=5").then(m=>m.mount({esc,fold,link,readProof,pointTitle}))
+    import("./couverture.js?v=6").then(m=>m.mount({esc,fold,link,readProof,pointTitle}))
         .catch(()=>{$("summary").textContent="Couverture indisponible. Actualisez la page.";});
 }else{
     const css=document.createElement("link");

@@ -182,7 +182,10 @@ export async function mount({esc,fold,link,readProof,pointTitle}){
             ${nearby.length?`<h3>${p.kind==="spot"?"Services rattachés":"Spot de rattachement"}</h3><div class="cv-links">${nearby.map(a=>`<button data-open="${key(a)}">${esc(title(a))} #${a.id} →</button>`).join("")}</div>`:""}
             ${p.contributions?.length?`<h3>Apports d’Exploration</h3>
             ${p.contributions.map(f=>`<details class="cv-choice cv-impact"><summary>${esc(titleFor(f.field,p.kind))} · ${esc(f.label)}</summary>
-                <p><b>${values(f.value)}</b> · ${day(f.date)} · ${esc(f.ref)}</p><blockquote>${esc(f.excerpt)}</blockquote>
+                <p><b>${values(f.value)}</b> · ${day(f.date)} · ${esc(f.ref)}</p>
+                ${Number.isFinite(f.confidence)?`<p>Score de la preuve · ${Number(f.confidence)} points</p>`:""}
+                <blockquote>${esc(f.excerpt)}</blockquote>
+                ${f.sha256?`<details><summary>Empreinte du document</summary><small style="overflow-wrap:anywhere">SHA-256 · ${esc(f.sha256)}</small></details>`:""}
                 <p>${esc(f.reason)}</p>${link(f.page?f.url+"#page="+Number(f.page):f.url,f.page?"Lire la page "+Number(f.page):"Lire la source")}</details>`).join("")}`:""}
             <div id="cv-spot-web"></div>
             <h3>Décisions par champ</h3>${p.partial?"<p>Relevé de zone limité. Les tarifs et horaires actuels ne sont pas lus.</p>":""}

@@ -215,9 +215,12 @@ def collect(row,budget,*,stats=None):
         page,_=read_page(final,body)
         if stats is not None:
             stats["html"]+=1
+        from crawler.retention import targeted
         if final==url and page["topic"] and entry["slug"] in page["towns"] and page["title"]:
-            yield dict(url=url,title=page["title"],slug=entry["slug"],depth=0,qualified=True,
-                       sha256=budget.store(body,"html"),kind="html")
+            row=dict(url=url,title=page["title"],slug=entry["slug"],depth=0,qualified=True)
+            yield targeted(budget,url,body,"html",row,TOPIC)
+        else:
+            targeted(budget,final,body,"html",None,TOPIC)
 
 
 def refresh():
@@ -230,6 +233,7 @@ def refresh():
         x=data["exploration"]
         if not budget.path.exists() or any(budget.archives[k]<n for k,n in x["archives"].items()):
             raise ex.Stop("Stockage incomplet")
+        budget.journal.check_catalog(data)
         apply(x["directory"]["records"],report)
         x["qualification"]={k:report[k] for k in ("date","requests","traffic")}
         x.update({k:budget.data[k] for k in ("requests","traffic","month","day")})

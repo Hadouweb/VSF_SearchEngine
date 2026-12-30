@@ -38,7 +38,7 @@
           "service": "dump"
         }
       ],
-      "packed": 20353,
+      "packed": 0,
       "topics": [
         "Camping-cars",
         "Stationnement"
@@ -51,7 +51,8 @@
       ],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": false
+      "new": false,
+      "retention": "facts"
     },
     {
       "url": "https://www.lanloup.bzh/category/vie-economique/les-commercants/",
@@ -67,7 +68,7 @@
           "excerpt": "Camping « le Neptune » · https://www.leneptune.com/fr"
         }
       ],
-      "packed": 8039,
+      "packed": 0,
       "topics": [
         "Camping"
       ],
@@ -79,7 +80,8 @@
       ],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": false
+      "new": false,
+      "retention": "facts"
     },
     {
       "url": "https://www.ville-paimpol.fr/listes/paimpol-pratique/",
@@ -89,7 +91,7 @@
       "depth": 1,
       "sha256": "438e4e6211c9adfe5fc75bdce872d2c002ee406ebfeeace5f69e4439260d8525",
       "checked": "2026-12-30T17:25:44+00:00",
-      "packed": 33145,
+      "packed": 0,
       "facts": [],
       "topics": [
         "Camping",
@@ -103,7 +105,8 @@
         "Cruckin"
       ],
       "ocr": false,
-      "new": false
+      "new": false,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/comment-venir/",
@@ -113,9 +116,10 @@
       "depth": 1,
       "sha256": "5696dcedba563a611314f0f8090f185a0d304d2392b808cfbc2c23a61da46d03",
       "checked": "2026-12-30T15:56:42+00:00",
-      "packed": 30146,
+      "packed": 0,
       "facts": [],
-      "new": false
+      "new": false,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/aires-de-jeux-et-pique-nique/",
@@ -125,7 +129,7 @@
       "depth": 1,
       "sha256": "8b6bcdaf7fbb6ef7e7df18f2adfff3c6ac5aeccf27225c66f1909565830be5d1",
       "checked": "2026-12-30T17:25:44+00:00",
-      "packed": 31166,
+      "packed": 0,
       "facts": [],
       "topics": [
         "Pique-nique"
@@ -137,7 +141,8 @@
         "Cruckin"
       ],
       "ocr": false,
-      "new": false
+      "new": false,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/camping/",
@@ -147,7 +152,7 @@
       "depth": 1,
       "sha256": "6b8c92f3e3c1ca6cceebf1b4113b2567206a758d1f0b9a6d7e0f17037aec63af",
       "checked": "2026-12-30T17:25:44+00:00",
-      "packed": 32336,
+      "packed": 0,
       "facts": [
         {
           "place": "Cruckin",
@@ -188,7 +193,8 @@
         "Cruckin"
       ],
       "ocr": false,
-      "new": false
+      "new": false,
+      "retention": "facts"
     },
     {
       "url": "https://www.ville-paimpol.fr/foire-aux-questions-mobilite-stationnement/",
@@ -198,7 +204,7 @@
       "depth": 2,
       "sha256": "3b247e0dbb2a17b87ca26346dca73f7c6636749d475d0fdaf1e2b4b261e5a44b",
       "checked": "2026-12-30T17:25:44+00:00",
-      "packed": 31528,
+      "packed": 0,
       "facts": [
         {
           "place": "Gare",
@@ -305,7 +311,8 @@
         "Pierre Loti"
       ],
       "ocr": false,
-      "new": false
+      "new": false,
+      "retention": "facts"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/hotellerie-de-plein-air/camping-le-neptune-lanloup_TFOHPABRE0220B146CR/",
@@ -317,7 +324,7 @@
       "depth": 1,
       "sha256": "fc611589475fc1b6b406ed3e59bf1ccbcf76a5173d8907f07cafcdb2e4935662",
       "checked": "2026-12-30T15:56:42+00:00",
-      "packed": 22627,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -330,7 +337,8 @@
           "excerpt": "48.714649, -2.966071"
         }
       ],
-      "new": false
+      "new": false,
+      "retention": "facts"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/hotellerie-de-plein-air/la-ferme-de-kerloury-camping-chez-l-habitant-paimpol_TFOHPABRE022V53MV0E/",
@@ -342,7 +350,7 @@
       "depth": 1,
       "sha256": "2f87055bd7c61e1919b2a2c74c0aa30d25533c26b74456ad531a7470fe20f0bc",
       "checked": "2026-12-30T15:56:42+00:00",
-      "packed": 21277,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -355,7 +363,8 @@
           "excerpt": "48.791500, -3.084590"
         }
       ],
-      "new": false
+      "new": false,
+      "retention": "facts"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/equipements-de-loisirs/plage-de-la-tossen-paimpol_TFOLOIBRE022V50D5EY/",
@@ -367,7 +376,7 @@
       "depth": 1,
       "sha256": "c522dfbbbe143c2086df661be818c636fffa4f1a99b38a176788b65015d09311",
       "checked": "2026-12-30T15:56:42+00:00",
-      "packed": 19848,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -380,7 +389,8 @@
           "excerpt": "48.782993, -3.036190"
         }
       ],
-      "new": false
+      "new": false,
+      "retention": "facts"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/patrimoine-naturel/pointe-de-guilben-paimpol_TFOPNABRE0220HA62ZA/",
@@ -392,7 +402,7 @@
       "depth": 1,
       "sha256": "a0dab7abac776d467c3b8445348a942135ec98ae97ee5cd05cff8bcf1b06a26d",
       "checked": "2026-12-30T15:56:42+00:00",
-      "packed": 19661,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -405,7 +415,8 @@
           "excerpt": "48.780773, -3.016345"
         }
       ],
-      "new": false
+      "new": false,
+      "retention": "facts"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/equipements-de-loisirs/port-de-paimpol-paimpol_TFOLOIBRE0220L00050/",
@@ -417,7 +428,7 @@
       "depth": 1,
       "sha256": "567687ef62ea9db37a31c360d28de5c87ebdaf7512ad3349d555b42ffb9d08a8",
       "checked": "2026-12-30T15:56:42+00:00",
-      "packed": 21778,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -430,7 +441,8 @@
           "excerpt": "48.779781, -3.048828"
         }
       ],
-      "new": false
+      "new": false,
+      "retention": "facts"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/equipements-de-loisirs/cale-de-kerpalud-paimpol_TFOLOIBRE022V5188P1/",
@@ -442,7 +454,7 @@
       "depth": 1,
       "sha256": "b00cfebdf0f5e6fb5e7ddfe4b63faf404a66619c65e9351e9fbf03f13c3ef56d",
       "checked": "2026-12-30T15:56:42+00:00",
-      "packed": 21322,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -455,7 +467,8 @@
           "excerpt": "48.785496, -3.044195"
         }
       ],
-      "new": false
+      "new": false,
+      "retention": "facts"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/aires/aire-de-stationnement-de-lanloup-parking-du-bourg-lanloup_TFOB0018BRE0220004W/",
@@ -467,7 +480,7 @@
       "depth": 1,
       "sha256": "fc077ed728540766005bac84bc68a5c1593fdfed4e48d97449ac20de87738c5c",
       "checked": "2026-12-30T15:56:42+00:00",
-      "packed": 19251,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -485,7 +498,8 @@
           "excerpt": "places réservées aux camping-cars toute l’année"
         }
       ],
-      "new": false
+      "new": false,
+      "retention": "facts"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/aires/camping-le-neptune-lanloup_TFOB0018BRE02200029/",
@@ -497,7 +511,7 @@
       "depth": 1,
       "sha256": "908fe96cc6d093ac5f8332005d797bd2f65452357c7f4e2851f460a59c20106c",
       "checked": "2026-12-30T15:56:42+00:00",
-      "packed": 19763,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -516,7 +530,8 @@
           "issue": "Période sans millésime"
         }
       ],
-      "new": false
+      "new": false,
+      "retention": "facts"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/aires/aire-de-stationnement-pierre-loti-paimpol_TFOB0018BRE0220000G/",
@@ -528,7 +543,7 @@
       "depth": 1,
       "sha256": "7352858a91b0d12456109a3c5253f67370fa21e933f080ab7f05e9347f4f6f30",
       "checked": "2026-12-30T15:56:42+00:00",
-      "packed": 19461,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -552,7 +567,8 @@
           "excerpt": "Aire ouverte toute l’année"
         }
       ],
-      "new": false
+      "new": false,
+      "retention": "facts"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/aires/aire-d-accueil-et-de-service-de-l-etang-plehedel_TFOB0018BRE0220004S/",
@@ -564,7 +580,7 @@
       "depth": 1,
       "sha256": "94506e9499e44d809f98033663d178c4d80462c76a3ddd198a966ffc9831d2bc",
       "checked": "2026-12-30T15:56:42+00:00",
-      "packed": 19772,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -577,7 +593,8 @@
           "excerpt": "48.691784, -3.007119"
         }
       ],
-      "new": false
+      "new": false,
+      "retention": "facts"
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/aire-de-services-et-de-stationnement-chateaubriand-paimpol-fr-6594395/",
@@ -590,7 +607,7 @@
       "sha256": "12bb3ad1290710051c60e244174d12523deacee9148fd4f18720075d7175c23d",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 38684,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -631,7 +648,8 @@
           "excerpt": "Poubelle/container",
           "service": "trash"
         }
-      ]
+      ],
+      "retention": "facts"
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/pointe-de-guilben-paimpol-fr-6594671/",
@@ -644,7 +662,7 @@
       "sha256": "d85ed2883eb7505811d8f55e4bcd18ee31e3db0ceddec09e512731cc4452df09",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 39325,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -656,7 +674,8 @@
           "value": "48.780773, -3.016345",
           "excerpt": "48.780773, -3.016345"
         }
-      ]
+      ],
+      "retention": "facts"
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/camping-le-neptune-lanloup-fr-6594860/",
@@ -669,7 +688,7 @@
       "sha256": "1793f786621cf6fc2c6394b3059f3d7c5857b21ceb3eb9dcdcf42b2e5e79a7c0",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 68794,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -693,7 +712,8 @@
           "excerpt": "Branchements électriques",
           "service": "electricity"
         }
-      ]
+      ],
+      "retention": "facts"
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/aire-de-stationnement-estivale-gabriel-le-bras-paimpol-fr-6595232/",
@@ -706,7 +726,7 @@
       "sha256": "5aebbaab30a0fd4352a7fa1b89d30711a27eddf77beb59926ec255fe113247fa",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 38013,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -724,7 +744,8 @@
           "excerpt": "ouverte en juillet-août",
           "issue": "Période sans millésime"
         }
-      ]
+      ],
+      "retention": "facts"
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/camping-le-neptune-lanloup-fr-6595359/",
@@ -737,7 +758,7 @@
       "sha256": "e9db08ff16046456c15382fc6dca3f99e4da21859d2d7ecf520d1af019f7ab4d",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 54224,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -791,7 +812,8 @@
           "excerpt": "Douche",
           "service": "shower"
         }
-      ]
+      ],
+      "retention": "facts"
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/la-ferme-de-kerloury-camping-chez-lhabitant-paimpol-fr-6595361/",
@@ -804,7 +826,7 @@
       "sha256": "16bcdec4b11859848e7743ae99590904c75588d5f2f7b3573ce4a43c9cb67019",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 58806,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -834,7 +856,8 @@
           "excerpt": "Branchements électriques",
           "service": "electricity"
         }
-      ]
+      ],
+      "retention": "facts"
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/aire-de-stationnement-pierre-loti-paimpol-fr-6595379/",
@@ -847,7 +870,7 @@
       "sha256": "9d65bd0bbfb2e78eaa8105bf5a060fd0e67708341d8a58675f8f16b2d8338f71",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 39860,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -881,7 +904,8 @@
           "excerpt": "Poubelle/container",
           "service": "trash"
         }
-      ]
+      ],
+      "retention": "facts"
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/aire-de-stationnement-estivale-de-kerraoul-paimpol-fr-6595403/",
@@ -894,7 +918,7 @@
       "sha256": "ec9fc9b7900f0d129777bbeebedc70e27009f63b5d0be8419285a5aee0dddb59",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 37523,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -912,7 +936,8 @@
           "excerpt": "Aire payante de 19h à 9h",
           "issue": "Tarification partielle ou saisonnière"
         }
-      ]
+      ],
+      "retention": "facts"
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/aire-daccueil-et-de-service-de-letang-plehedel-fr-6595454/",
@@ -925,7 +950,7 @@
       "sha256": "abd03bd6a59d5c8f205da235265a27f4a55a3bd283f0f6b3c0ff1a970b5a1f68",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 47962,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -984,7 +1009,8 @@
           "excerpt": "Poubelle/container",
           "service": "trash"
         }
-      ]
+      ],
+      "retention": "facts"
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/aire-de-stationnement-de-lanloup-parking-du-bourg-lanloup-fr-6595459/",
@@ -997,7 +1023,7 @@
       "sha256": "cec0242e22565b192d76d6aea91fee70997c1360663d5057331697168bc9e804",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 39161,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -1019,7 +1045,8 @@
           "value": "Toute l’année",
           "excerpt": "places réservées aux camping-cars toute l'année"
         }
-      ]
+      ],
+      "retention": "facts"
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/camping-de-cruckin-paimpol-fr-6595488/",
@@ -1032,7 +1059,7 @@
       "sha256": "6edd34a8631e799c3dd791ac3c5302e10323a8f7eabbf2a9c0215039b5733855",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 50825,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -1080,7 +1107,8 @@
           "excerpt": "Douche",
           "service": "shower"
         }
-      ]
+      ],
+      "retention": "facts"
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/plage-de-la-tossen-paimpol-fr-6956371/",
@@ -1093,7 +1121,7 @@
       "sha256": "fee2d5d822849ebad65a3e6bed198c3e40e42109c1fe9277f4a663c33398bbff",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 46023,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -1105,7 +1133,8 @@
           "value": "48.782995, -3.036190",
           "excerpt": "48.782995, -3.036190"
         }
-      ]
+      ],
+      "retention": "facts"
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/plage-de-kerarzic-paimpol-fr-6956374/",
@@ -1118,7 +1147,7 @@
       "sha256": "92dc32aaab8b9ac04cfba90d12f4c46aba8361371fa1196648b6f8ace181e2b0",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 45313,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -1130,7 +1159,8 @@
           "value": "48.766917, -3.005763",
           "excerpt": "48.766917, -3.005763"
         }
-      ]
+      ],
+      "retention": "facts"
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/port-de-paimpol-paimpol-fr-6956400/",
@@ -1143,7 +1173,7 @@
       "sha256": "ff9575f5ad519404d2c907470911d65604e9d6fe534f82e0817df01615f8f029",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 41952,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -1155,7 +1185,8 @@
           "value": "48.779782, -3.048828",
           "excerpt": "48.779782, -3.048828"
         }
-      ]
+      ],
+      "retention": "facts"
     },
     {
       "url": "https://www.guingamp-paimpol.com/offres/aire-de-stationnement-et-services-de-la-ferme-de-kerloury-paimpol-fr-6970544/",
@@ -1168,7 +1199,7 @@
       "sha256": "70eb3f115fae28b6452b2844eded42a6f1c3390bd1f36f354e1db279f2590d2a",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 38125,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -1204,7 +1235,8 @@
           "excerpt": "Douche",
           "service": "shower"
         }
-      ]
+      ],
+      "retention": "facts"
     },
     {
       "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-dormir/tous-les-hebergements/la-ferme-de-kerloury-camping-chez-lhabitant-paimpol-fr-4064646/",
@@ -1217,7 +1249,7 @@
       "sha256": "fa6831ab17f5bc8053fd65599b3f135c2367f3f51589329b0f6723ee6a2edf6b",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 89640,
+      "packed": 0,
       "facts": [
         {
           "field": "name",
@@ -1247,7 +1279,8 @@
           "excerpt": "Branchements électriques",
           "service": "electricity"
         }
-      ]
+      ],
+      "retention": "facts"
     },
     {
       "url": "https://www.camping-paimpol.com/",
@@ -1258,14 +1291,15 @@
       "sha256": "451fc72e708b1e12eb9d41752fbbedaecc5d9ab646d9c6cc8dce56acc0fd674f",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 15587,
+      "packed": 0,
       "facts": [
         {
           "field": "website",
           "value": "https://www.camping-paimpol.com/",
           "excerpt": "Camping de Cruckin"
         }
-      ]
+      ],
+      "retention": "facts"
     },
     {
       "url": "https://www.camping-paimpol.com/listes/les-services/",
@@ -1276,8 +1310,9 @@
       "sha256": "13dbfb6efa4ad05d8aacfcddcb1415650a7acf6b8e2ea310b97f3b867cf5903c",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 18798,
-      "facts": []
+      "packed": 0,
+      "facts": [],
+      "retention": "excerpt"
     },
     {
       "url": "https://www.camping-paimpol.com/emplacements/",
@@ -1288,8 +1323,9 @@
       "sha256": "4ca198d8ad85e4df571368d03f9df589f7028c763e2cdd2381334f3aa450dee3",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 17733,
-      "facts": []
+      "packed": 0,
+      "facts": [],
+      "retention": "excerpt"
     },
     {
       "url": "https://www.camping-paimpol.com/stationnement-camping-car/",
@@ -1300,8 +1336,9 @@
       "sha256": "57ff09910615616d44ec51e75dea2594539a81ee3ef8493b44ce6bff467ac99d",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 15535,
-      "facts": []
+      "packed": 0,
+      "facts": [],
+      "retention": "excerpt"
     },
     {
       "url": "https://www.camping-paimpol.com/tarifs/",
@@ -1312,8 +1349,9 @@
       "sha256": "4da8d5692a309e34299f3cf2717b1e27d72d2fc1e51029cfbee2a5476f9ba874",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 15669,
-      "facts": []
+      "packed": 0,
+      "facts": [],
+      "retention": "excerpt"
     },
     {
       "url": "https://www.leneptune.com/fr/",
@@ -1324,14 +1362,15 @@
       "sha256": "34805faf5f023c4803f88530e90cb1db8e2e73db7c41378c758f71c113415ccb",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 229063,
+      "packed": 0,
       "facts": [
         {
           "field": "website",
           "value": "https://www.leneptune.com/fr/",
           "excerpt": "Camping Le Neptune"
         }
-      ]
+      ],
+      "retention": "facts"
     },
     {
       "url": "https://www.leneptune.com/fr/camping-services-paimpol/",
@@ -1342,8 +1381,9 @@
       "sha256": "b83e6f3897e6778f36c7bf00582ecb21fc6627ba29b58539d793d8e1e4642bb5",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 49719,
-      "facts": []
+      "packed": 0,
+      "facts": [],
+      "retention": "excerpt"
     },
     {
       "url": "https://www.leneptune.com/fr/location-emplacements-paimpol/",
@@ -1354,8 +1394,9 @@
       "sha256": "13a64594fb51f7255d810e8c8f7a180956032cfae6ec94357603bf4e1d5daf49",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 74418,
-      "facts": []
+      "packed": 0,
+      "facts": [],
+      "retention": "excerpt"
     },
     {
       "url": "https://www.leneptune.com/fr/camping-pas-cher-cote-armor/",
@@ -1366,8 +1407,9 @@
       "sha256": "a74cb2a833f105da12eb0ee2f982c15bf3b935becf23a0a6a13ca6259e57522d",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 49759,
-      "facts": []
+      "packed": 0,
+      "facts": [],
+      "retention": "excerpt"
     },
     {
       "url": "https://www.lafermedekerloury.fr/camping",
@@ -1378,14 +1420,15 @@
       "sha256": "d416b297c3925277da646a768d6e32f7e5d6798478070faa5151801fefd86da5",
       "checked": "2026-12-30T15:56:42+00:00",
       "new": false,
-      "packed": 22859,
+      "packed": 0,
       "facts": [
         {
           "field": "website",
           "value": "https://www.lafermedekerloury.fr/camping",
           "excerpt": "La Ferme de Kerloury"
         }
-      ]
+      ],
+      "retention": "facts"
     },
     {
       "url": "https://plehedel.fr/familles/",
@@ -1394,7 +1437,7 @@
       "title": "Familles",
       "sha256": "45c6814a9051ab39dbe971efdb83b50b94e8cae04e52413a188aa9189aaf3d39",
       "facts": [],
-      "packed": 30017,
+      "packed": 0,
       "topics": [
         "Camping"
       ],
@@ -1406,7 +1449,8 @@
       ],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://plehedel.fr/wp-content/uploads/2026/11/Bulletin-Juillet-2026.pdf",
@@ -1415,7 +1459,7 @@
       "title": "Bulletin Juillet 2026",
       "sha256": "0ad291fd02f4791a70929c462a1e2af4232926625f876a3b7641089d7dabda35",
       "facts": [],
-      "packed": 6793450,
+      "packed": 0,
       "topics": [
         "Pique-nique",
         "Stationnement"
@@ -1439,7 +1483,8 @@
       "places": [],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://plehedel.fr/wp-content/uploads/2026/11/Bulletin-Janvier-2026.pdf",
@@ -1467,7 +1512,7 @@
           "page": 6
         }
       ],
-      "packed": 4974393,
+      "packed": 0,
       "topics": [
         "Camping-cars",
         "Pique-nique",
@@ -1502,7 +1547,8 @@
       "places": [],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "facts"
     },
     {
       "url": "https://plehedel.fr/wp-content/uploads/2026/11/Bulletin-Juillet-2025.pdf",
@@ -1511,7 +1557,7 @@
       "title": "Bulletin Juillet 2025",
       "sha256": "36e2b7e5a5e316c64fde261422d6182f57f45a7e059f9ed26d69d17f5232aa70",
       "facts": [],
-      "packed": 4867178,
+      "packed": 0,
       "topics": [
         "Camping",
         "Pique-nique",
@@ -1545,7 +1591,8 @@
       ],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://plehedel.fr/wp-content/uploads/2026/11/Bulletin-Janvier-2025.pdf",
@@ -1554,7 +1601,7 @@
       "title": "Bulletin Janvier 2025",
       "sha256": "184ccf73a1277e9fab553ab5e41db853fb08687204fc61ad3c369117bd5f2dbf",
       "facts": [],
-      "packed": 4039951,
+      "packed": 0,
       "topics": [
         "Camping",
         "Camping-cars",
@@ -1588,7 +1635,8 @@
       ],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://plehedel.fr/wp-content/uploads/2026/12/Arrete-permanent-SUEZ.pdf",
@@ -1597,7 +1645,7 @@
       "title": "Arrete permanent SUEZ",
       "sha256": "39fe36e80ec2b193fc02b94bde7a7e58a9ffc8448bf20c9a9a2294e86a52f75c",
       "facts": [],
-      "packed": 695040,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -1614,7 +1662,8 @@
       "places": [],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.lanloup.bzh/wp-content/uploads/2026/08/ptit-journal-juillet-2026.pdf",
@@ -1623,7 +1672,7 @@
       "title": "ptit journal juillet 2026",
       "sha256": "ab83c4b42ce6035820445d5bb1d17e49399197b680502fa67154d08666507ef9",
       "facts": [],
-      "packed": 3691178,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -1646,7 +1695,8 @@
       "places": [],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.lanloup.bzh/wp-content/uploads/2025/10/Proces-verbal-de-la-seance-du-conseil-municipal-du-15-octobre-2025.pdf",
@@ -1665,7 +1715,7 @@
           "page": 2
         }
       ],
-      "packed": 260619,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -1682,7 +1732,8 @@
       "places": [],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "facts"
     },
     {
       "url": "https://www.lanloup.bzh/wp-content/uploads/2026/05/ptit-journal-mai-2026.pdf",
@@ -1691,7 +1742,7 @@
       "title": "ptit journal mai 2026",
       "sha256": "e055fe8379a788b3261b7fb6bafdc23fe9d77cac12b8c2f57a253685d4c1ad8a",
       "facts": [],
-      "packed": 1329876,
+      "packed": 0,
       "topics": [
         "Pique-nique"
       ],
@@ -1708,7 +1759,8 @@
       "places": [],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.lanloup.bzh/wp-content/uploads/2026/01/ptit-journal-decembre-2025.pdf",
@@ -1717,7 +1769,7 @@
       "title": "ptit journal decembre 2025",
       "sha256": "813439ef98d839d2dd41872487c1665f22760a5ca4fe9f98a12e557f87e09b69",
       "facts": [],
-      "packed": 9700592,
+      "packed": 0,
       "topics": [
         "Pique-nique",
         "Stationnement"
@@ -1741,7 +1793,8 @@
       "places": [],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.lanloup.bzh/wp-content/uploads/2025/08/ptit-journal-juin-2025.pdf",
@@ -1750,7 +1803,7 @@
       "title": "ptit journal juin 2025",
       "sha256": "fb7202c235620de72aa9573d812e7631e177ad38e6ba43881dfe2ed477cd4e51",
       "facts": [],
-      "packed": 5050037,
+      "packed": 0,
       "topics": [
         "Pique-nique"
       ],
@@ -1767,7 +1820,8 @@
       "places": [],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.lanloup.bzh/wp-content/uploads/2024/07/ptit-journal-juillet-2024.pdf",
@@ -1776,7 +1830,7 @@
       "title": "ptit journal juillet 2024",
       "sha256": "62f7d08bd78b220cf2474607f900ce27ab75425826ae99f6ed0f62a47c562907",
       "facts": [],
-      "packed": 3637931,
+      "packed": 0,
       "topics": [
         "Camping"
       ],
@@ -1793,7 +1847,8 @@
       "places": [],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.lanloup.bzh/wp-content/uploads/2023/12/ptit-journal-d%C3%A9cembre-2023.pdf",
@@ -1802,7 +1857,7 @@
       "title": "ptit journal décembre 2023",
       "sha256": "45517c253850f1f0f42314d015e83ef2ac42328f33a85dfea63b9a0f0e0ba18a",
       "facts": [],
-      "packed": 3909197,
+      "packed": 0,
       "topics": [
         "Pique-nique"
       ],
@@ -1819,7 +1874,8 @@
       "places": [],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.lanloup.bzh/wp-content/uploads/2023/08/ptit-journal-sp%C3%A9cial-%C3%A9t%C3%A9.pdf",
@@ -1828,7 +1884,7 @@
       "title": "ptit journal spécial été",
       "sha256": "a3667529762db2ffb1ef848999fabed2b8c31a6cb0ecb20869202cba5fd84439",
       "facts": [],
-      "packed": 1037022,
+      "packed": 0,
       "topics": [
         "Pique-nique"
       ],
@@ -1845,7 +1901,8 @@
       "places": [],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.lanloup.bzh/wp-content/uploads/2023/04/BULLETIN_-N%C2%B031.pdf",
@@ -1854,7 +1911,7 @@
       "title": "BULLETIN_ N°31",
       "sha256": "67d599ca8b90712ebcadeda5d2858478c6d7ce6a37ca76f9ce3c1a4e24199297",
       "facts": [],
-      "packed": 21267701,
+      "packed": 0,
       "topics": [
         "Pique-nique",
         "Stationnement"
@@ -1884,7 +1941,8 @@
       "places": [],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.lanloup.bzh/les-commercants/",
@@ -1900,7 +1958,7 @@
           "excerpt": "Camping « le Neptune » · https://www.leneptune.com/fr"
         }
       ],
-      "packed": 8084,
+      "packed": 0,
       "topics": [
         "Camping"
       ],
@@ -1912,7 +1970,8 @@
       ],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "facts"
     },
     {
       "url": "https://www.ville-paimpol.fr/port-de-plaisance/",
@@ -1921,7 +1980,7 @@
       "title": "Port de Paimpol – Eskale d’Armor",
       "sha256": "5c6472d4c5e82293a0247ef46859716c34c285d11309c918a6ba34323272d254",
       "facts": [],
-      "packed": 33734,
+      "packed": 0,
       "topics": [
         "Services"
       ],
@@ -1931,7 +1990,8 @@
       "places": [],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/arretes-municipaux/",
@@ -1940,7 +2000,7 @@
       "title": "Arrêtés municipaux",
       "sha256": "7fcf7983bfa31d8e64559108accec6f7c43b42d9d566f7b81cfe2062c58fdcb8",
       "facts": [],
-      "packed": 31177,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -1950,7 +2010,8 @@
       "places": [],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/listes/reglementation-generale/",
@@ -1959,7 +2020,7 @@
       "title": "Réglementation générale",
       "sha256": "7b8809e58a546d46dc443ee3aa57f099f1d30fd80b5fa8d7899886403711f1ff",
       "facts": [],
-      "packed": 33910,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -1969,7 +2030,8 @@
       "places": [],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/etat-civil-citoyennete/",
@@ -1978,7 +2040,7 @@
       "title": "Etat-civil – Citoyenneté",
       "sha256": "dede796778e58c269975387b42b62c635bdf23dabdefc6aa67df112afc74bb5c",
       "facts": [],
-      "packed": 48255,
+      "packed": 0,
       "topics": [
         "Camping"
       ],
@@ -1990,7 +2052,8 @@
       ],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/reglementation-generale/",
@@ -1999,7 +2062,7 @@
       "title": "Food-truck et terrasses",
       "sha256": "9b017e71924bd4b9ae27f52a02ff08a73218f530a947f529906c3b73848fb566",
       "facts": [],
-      "packed": 32637,
+      "packed": 0,
       "topics": [
         "Camping"
       ],
@@ -2011,7 +2074,8 @@
       ],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/trottinettes-electriques-gyropodes-hoverboards-que-dit-la-reglementation/",
@@ -2020,7 +2084,7 @@
       "title": "Trottinettes électriques, gyropodes, hoverboards : que dit la réglementation ?",
       "sha256": "3bcf064f7bb536164d558588cc6218043ffe695e856fd62e86715f90d9e43dbb",
       "facts": [],
-      "packed": 31495,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -2030,7 +2094,8 @@
       "places": [],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2017/07/202612-PaimpolMag-74.pdf",
@@ -2039,7 +2104,7 @@
       "title": "202612 PaimpolMag 74",
       "sha256": "19e790418c37136a7e356f962fb7133e6fd06597c001ce83c290a503a439cce4",
       "facts": [],
-      "packed": 6793248,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -2062,7 +2127,8 @@
       "places": [],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2021/07/Arrete-municipal-2019-05-Reglementation-permanente-du-stationnement-limitation-de-la-duree-du-stationnement-de-type-zone-bleue..pdf",
@@ -2133,7 +2199,8 @@
       ],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "proof"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2021/07/PM-2021-05-Portant-modification-de-larrete-municipal-PM-2019-05.pdf",
@@ -2177,7 +2244,8 @@
       ],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "proof"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2026/04/04-CM-130426-Liste-des-deliberations-1-1.pdf",
@@ -2186,7 +2254,7 @@
       "title": "04 CM 130426 Liste des deliberations 1 1",
       "sha256": "abf269fb064b60b42208eab06f6a0cc4ab895e2008abf94997a66dae2e65525d",
       "facts": [],
-      "packed": 1024343,
+      "packed": 0,
       "topics": [
         "Camping"
       ],
@@ -2205,7 +2273,8 @@
       ],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2026/04/04-CM-130426-Liste-des-deliberations-.pdf",
@@ -2214,7 +2283,7 @@
       "title": "04 CM 130426 Liste des deliberations ",
       "sha256": "abf269fb064b60b42208eab06f6a0cc4ab895e2008abf94997a66dae2e65525d",
       "facts": [],
-      "packed": 1024343,
+      "packed": 0,
       "topics": [
         "Camping"
       ],
@@ -2233,7 +2302,8 @@
       ],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/albums/arretes-municipaux-2023/",
@@ -2242,7 +2312,7 @@
       "title": "Arrêtés municipaux 2023",
       "sha256": "cfa81ba0f9d1325547aaa87ed0a212fad888b341b4443b3c690b337179145993",
       "facts": [],
-      "packed": 52033,
+      "packed": 0,
       "topics": [
         "Camping",
         "Stationnement"
@@ -2253,7 +2323,8 @@
       "places": [],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/albums/arretes-municipaux-2022/",
@@ -2262,7 +2333,7 @@
       "title": "Arrêtés municipaux 2022",
       "sha256": "b5f9b06aad78e90ce0bdd462d23c610c0c24e6df290e013e05f246340019c7f9",
       "facts": [],
-      "packed": 41790,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -2275,7 +2346,8 @@
       ],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2026/01/APPEL-A-CANDIDATURE-cahier-des-charges-camping-cruckin-2026.pdf",
@@ -2293,7 +2365,7 @@
           "page": 2
         }
       ],
-      "packed": 868964,
+      "packed": 0,
       "topics": [
         "Camping",
         "Stationnement"
@@ -2357,7 +2429,8 @@
       ],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "facts"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2026/01/FORMULAIRE-DE-CANDIDATURE-2026-CAMPING.pdf",
@@ -2366,7 +2439,7 @@
       "title": "FORMULAIRE DE CANDIDATURE 2026 CAMPING",
       "sha256": "98196c321bab124980dc1399df230ff5527ce621d6bfbff8aa8a5f461e6b8e68",
       "facts": [],
-      "packed": 559130,
+      "packed": 0,
       "topics": [
         "Camping"
       ],
@@ -2391,7 +2464,8 @@
       ],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/01/DG-2023-16-Autorisation-ODP-Mickey-Circus-circulation-et-stationnement-13-au-27-02-2023.pdf",
@@ -2400,39 +2474,7 @@
       "title": "DG 2023 16 Autorisation ODP Mickey Circus circulation et stationnement 13 au 27 02 2023",
       "sha256": "6dd74c2c80ce13617659d22eebe1280635420bd61fb7ac4c72d2ff1a5405dfca",
       "facts": [],
-      "packed": 524211,
-      "topics": [
-        "Stationnement"
-      ],
-      "municipal": true,
-      "municipalCycle": 1,
-      "refs": [
-        {
-          "page": 1,
-          "topics": [
-            "Stationnement"
-          ]
-        },
-        {
-          "page": 2,
-          "topics": [
-            "Stationnement"
-          ]
-        }
-      ],
-      "places": [],
-      "ocr": true,
-      "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
-    },
-    {
-      "url": "https://www.ville-paimpol.fr/medias/2023/01/DG-2023-15-Reglementation-temporaire-stationnement-quai-Loti-du-9-au-12-02-2023-Paimpol-mon-Amour.pdf",
-      "slug": "paimpol",
-      "kind": "pdf",
-      "title": "DG 2023 15 Reglementation temporaire stationnement quai Loti du 9 au 12 02 2023 Paimpol mon Amour",
-      "sha256": "dc8ac27659cd9516f0c8a39eef0b0f5dc0fd24c4237a418755ab04998b02b8c5",
-      "facts": [],
-      "packed": 555739,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -2456,7 +2498,41 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "retention": "excerpt"
+    },
+    {
+      "url": "https://www.ville-paimpol.fr/medias/2023/01/DG-2023-15-Reglementation-temporaire-stationnement-quai-Loti-du-9-au-12-02-2023-Paimpol-mon-Amour.pdf",
+      "slug": "paimpol",
+      "kind": "pdf",
+      "title": "DG 2023 15 Reglementation temporaire stationnement quai Loti du 9 au 12 02 2023 Paimpol mon Amour",
+      "sha256": "dc8ac27659cd9516f0c8a39eef0b0f5dc0fd24c4237a418755ab04998b02b8c5",
+      "facts": [],
+      "packed": 0,
+      "topics": [
+        "Stationnement"
+      ],
+      "municipal": true,
+      "municipalCycle": 1,
+      "refs": [
+        {
+          "page": 1,
+          "topics": [
+            "Stationnement"
+          ]
+        },
+        {
+          "page": 2,
+          "topics": [
+            "Stationnement"
+          ]
+        }
+      ],
+      "places": [],
+      "ocr": true,
+      "checked": "2026-12-30T17:25:44+00:00",
+      "new": true,
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/03/DG-2023-44-reglementation-temporaire-du-stationnement-du-Champ-de-foire-de-24-mars-au-1er-avril-2023.pdf",
@@ -2465,7 +2541,7 @@
       "title": "DG 2023 44 reglementation temporaire du stationnement du Champ de foire de 24 mars au 1er avril 2023",
       "sha256": "568fb8383e611e0063217c587dd0a17de8bef7cd8f0d82f36eb7654351a52602",
       "facts": [],
-      "packed": 452137,
+      "packed": 0,
       "topics": [
         "Camping",
         "Camping-cars",
@@ -2495,7 +2571,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/03/DG-2023-33-reglementation-temporaire-de-la-circulation-et-stationnement-Puces-de-Kerity-le-2-juillet-et-13-aout-2023.pdf",
@@ -2504,7 +2581,7 @@
       "title": "DG 2023 33 reglementation temporaire de la circulation et stationnement Puces de Kerity le 2 juillet et 13 aout 2023",
       "sha256": "ab112567fcb3e735598442c1a8f17cd54b40dfa7813914f4faa4197489990b9c",
       "facts": [],
-      "packed": 407873,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -2528,7 +2605,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/02/DG-2023-24-Reglementation-temporaire-circulation-et-stationnement-quai-Neuf-23-04-2023-puces-marines.pdf",
@@ -2537,7 +2615,7 @@
       "title": "DG 2023 24 Reglementation temporaire circulation et stationnement quai Neuf 23 04 2023 puces marines",
       "sha256": "f1d7d9a67f01fc1297e855a3be97cb007edb38a0017f05bb3d10964d1af30976",
       "facts": [],
-      "packed": 600668,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -2555,7 +2633,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/06/DG-2023-132-Reglementation-temporaire-stationnement-place-de-la-Republique-10-17-24-juillet-14-21-aout-2023-1-1.pdf",
@@ -2564,7 +2643,7 @@
       "title": "DG 2023 132 Reglementation temporaire stationnement place de la Republique 10 17 24 juillet 14 21 aout 2023 1 1",
       "sha256": "07957c024c81c8d2f20809e254e750694177f09315965601fc367d3e45f77ef7",
       "facts": [],
-      "packed": 382091,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -2582,7 +2661,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/06/DG-2023-122-Reglementation-temporaire-circulation-stationnement-bourg-de-Plounez-fete-de-la-musique-23-juin-2023.pdf",
@@ -2591,7 +2671,7 @@
       "title": "DG 2023 122 Reglementation temporaire circulation stationnement bourg de Plounez fete de la musique 23 juin 2023",
       "sha256": "59654ab974571e1947a911982f4254ea6489c22373135835d54d888a7714dff6",
       "facts": [],
-      "packed": 356428,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -2609,7 +2689,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/06/DG-2023-133-Reglementation-temporaire-stationnement-quai-Loti-Fest-Noz-du-18-08-2023.pdf",
@@ -2618,7 +2699,7 @@
       "title": "DG 2023 133 Reglementation temporaire stationnement quai Loti Fest Noz du 18 08 2023",
       "sha256": "ca16dfe99647687b82ec64f2b8c3d30a8d1a499e520dab193643b3f6da240fa3",
       "facts": [],
-      "packed": 324069,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -2636,7 +2717,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/06/DG-2023-132-Reglementation-temporaire-stationnement-place-de-la-Republique-10-17-24-juillet-14-21-aout-2023-.pdf",
@@ -2645,7 +2727,7 @@
       "title": "DG 2023 132 Reglementation temporaire stationnement place de la Republique 10 17 24 juillet 14 21 aout 2023 ",
       "sha256": "07957c024c81c8d2f20809e254e750694177f09315965601fc367d3e45f77ef7",
       "facts": [],
-      "packed": 382091,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -2663,7 +2745,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/06/DG-2023-131-Autorisation-organisation-du-Meeting-of-Styles-reglementation-circulation-et-stationnement-25-au-27-08-2023.pdf",
@@ -2672,7 +2755,7 @@
       "title": "DG 2023 131 Autorisation organisation du Meeting of Styles reglementation circulation et stationnement 25 au 27 08 2023",
       "sha256": "63dfe6959d7d9849e365657020aee7ea07b21d54b9397ae267f48907296e10be",
       "facts": [],
-      "packed": 488999,
+      "packed": 0,
       "topics": [
         "Services",
         "Stationnement"
@@ -2703,7 +2786,8 @@
       "places": [],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/06/DG-2023-130-Organisation-commemoration-marins-disparus-en-mer-reglementation-circulation-et-stationnement-16-juillet-2023.pdf",
@@ -2712,7 +2796,7 @@
       "title": "DG 2023 130 Organisation commemoration marins disparus en mer reglementation circulation et stationnement 16 juillet 2023",
       "sha256": "e9727522899baf5df047475ba96f615735d38d57062ee41f4f822dc928790e36",
       "facts": [],
-      "packed": 389557,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -2735,7 +2819,8 @@
       "places": [],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/06/DG-2023-120-Reglementation-temporaire-circulation-et-stationnement-rue-de-Kerarzic-9-07-2023.pdf",
@@ -2744,7 +2829,7 @@
       "title": "DG 2023 120 Reglementation temporaire circulation et stationnement rue de Kerarzic 9 07 2023",
       "sha256": "a3a5d84e4d18e963708470b5a5351c495513ce138b14d9117becbb9c294d8325",
       "facts": [],
-      "packed": 346851,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -2762,7 +2847,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/06/DG-2023-127-Organisation-aperos-huitres-et-reglementation-circulation-et-stationnement-place-Gambetta-juillet-aout-2023.pdf",
@@ -2771,7 +2857,7 @@
       "title": "DG 2023 127 Organisation aperos huitres et reglementation circulation et stationnement place Gambetta juillet aout 2023",
       "sha256": "e40e9f3a649e3575565b6f0537654b79a79d45e489acd5d91aec5eb4d6b1869a",
       "facts": [],
-      "packed": 374387,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -2794,7 +2880,8 @@
       "places": [],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/06/DG-2023-128-Autorisation-organisation-Ronde-de-Kerity-et-reglementation-circulation-et-stationnement-15-08-2023.pdf",
@@ -2803,7 +2890,7 @@
       "title": "DG 2023 128 Autorisation organisation Ronde de Kerity et reglementation circulation et stationnement 15 08 2023",
       "sha256": "0fe356315b20ee9a35f2933a1de7b0cc947373acf33c591a30ca8dd970e725af",
       "facts": [],
-      "packed": 485387,
+      "packed": 0,
       "topics": [
         "Camping",
         "Stationnement"
@@ -2842,7 +2929,8 @@
       ],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/06/DG-2023-129-Autorisation-organisation-Paimpol-in-Rock-reglementation-temporaire-circulation-stationnement-21-a-23-juillet-2023.pdf",
@@ -2851,7 +2939,7 @@
       "title": "DG 2023 129 Autorisation organisation Paimpol in Rock reglementation temporaire circulation stationnement 21 a 23 juillet 2023",
       "sha256": "e2f5df48ff26ef2b2a79a25daa01d082c293e20f02ac56f61b6841b5df40bb83",
       "facts": [],
-      "packed": 468560,
+      "packed": 0,
       "topics": [
         "Services",
         "Stationnement"
@@ -2877,7 +2965,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/06/DG-2023-116-Reglementation-temporaire-stationnement-aire-des-cars-Goas-Plat-10-07-au-27-08-2023.pdf",
@@ -2886,7 +2975,7 @@
       "title": "DG 2023 116 Reglementation temporaire stationnement aire des cars Goas Plat 10 07 au 27 08 2023",
       "sha256": "e7aa6b35d6c4fb8d2bc66503a6ef0bd2803ad9646a66e3725962835d74b7a5a9",
       "facts": [],
-      "packed": 366923,
+      "packed": 0,
       "topics": [
         "Camping-cars",
         "Stationnement"
@@ -2906,7 +2995,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/06/DG-2023-115-Reglementation-temporaire-stationnement-place-Gambetta-16-06-2023.pdf",
@@ -2915,7 +3005,7 @@
       "title": "DG 2023 115 Reglementation temporaire stationnement place Gambetta 16 06 2023",
       "sha256": "bdf401231efb81ebf436ea73fe4f23738f2a272cdb1fafce00fe20cb36b2e741",
       "facts": [],
-      "packed": 344843,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -2939,7 +3029,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/05/DG-2023-102-Reglementation-permanente-stationnement-Pole-Multimodal.pdf",
@@ -2948,7 +3039,7 @@
       "title": "DG 2023 102 Reglementation permanente stationnement Pole Multimodal",
       "sha256": "3e4e57c7b570875d93530bee904129fcdaa12b103083d07da0e85f503a605831",
       "facts": [],
-      "packed": 306374,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -2965,7 +3056,8 @@
       "places": [],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/05/DG-2023-101-Reglementation-permamente-du-stationnement-quai-Morand.pdf",
@@ -2974,7 +3066,7 @@
       "title": "DG 2023 101 Reglementation permamente du stationnement quai Morand",
       "sha256": "7fe0bd392ea344910ee8af59b2b1864ff4426ba415074f8ec0644cfe1419c643",
       "facts": [],
-      "packed": 317561,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -2991,7 +3083,8 @@
       "places": [],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/05/DG-2023-99-Portant-reglementation-temporaire-de-la-circulation-et-du-stationnement-le-18-juin-2023-pour-la-commemoration-de-lappel-historique-du-General-de-Gaulle-du-18-juin-1940.pdf",
@@ -3000,7 +3093,7 @@
       "title": "DG 2023 99 Portant reglementation temporaire de la circulation et du stationnement le 18 juin 2023 pour la commemoration de lappel",
       "sha256": "546e9fdc91007175b5befceabbd1b9a8e77161fcd97eeeeb4fd1390efd177778",
       "facts": [],
-      "packed": 383712,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -3020,7 +3113,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/05/DG-2023-102-Reglementation-permanente-stationnement-Pole-multimodal.pdf",
@@ -3029,7 +3123,7 @@
       "title": "DG 2023 102 Reglementation permanente stationnement Pole multimodal",
       "sha256": "72afc4255be187d73aea3064d4ae02ddea1f448796a2e3283365128153100fd9",
       "facts": [],
-      "packed": 225105,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -3046,7 +3140,8 @@
       "places": [],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/05/DG-2023-101-Reglementation-permanente-stationnement-quai-Morand.pdf",
@@ -3055,7 +3150,7 @@
       "title": "DG 2023 101 Reglementation permanente stationnement quai Morand",
       "sha256": "af1778028af9a3b800cc0b359aae07a044191add98709a62373d9c1c25695a12",
       "facts": [],
-      "packed": 225495,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -3072,7 +3167,8 @@
       "places": [],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/05/PM-2017-03-reglementation-permanent-du-stationnement-a-Guilben.pdf",
@@ -3081,33 +3177,7 @@
       "title": "PM 2017 03 reglementation permanent du stationnement a Guilben",
       "sha256": "ed960217deb45c945ad839f33304009ebcfab975a24a141061af32316e2090c9",
       "facts": [],
-      "packed": 272859,
-      "topics": [
-        "Stationnement"
-      ],
-      "municipal": true,
-      "municipalCycle": 1,
-      "refs": [
-        {
-          "page": 1,
-          "topics": [
-            "Stationnement"
-          ]
-        }
-      ],
-      "places": [],
-      "ocr": true,
-      "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
-    },
-    {
-      "url": "https://www.ville-paimpol.fr/medias/2023/05/DG-2023-85-Portant-reglementation-temporaire-du-stationnement-sur-le-parking-du-Champ-de-foire-le-mardi-13-juin-2023.pdf",
-      "slug": "paimpol",
-      "kind": "pdf",
-      "title": "DG 2023 85 Portant reglementation temporaire du stationnement sur le parking du Champ de foire le mardi 13 juin 2023",
-      "sha256": "c9b7adfccbbd7a641121f7208a4cb0cd57522be4de9c8f4743cee60383ffc3ed",
-      "facts": [],
-      "packed": 346686,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -3125,7 +3195,35 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "retention": "excerpt"
+    },
+    {
+      "url": "https://www.ville-paimpol.fr/medias/2023/05/DG-2023-85-Portant-reglementation-temporaire-du-stationnement-sur-le-parking-du-Champ-de-foire-le-mardi-13-juin-2023.pdf",
+      "slug": "paimpol",
+      "kind": "pdf",
+      "title": "DG 2023 85 Portant reglementation temporaire du stationnement sur le parking du Champ de foire le mardi 13 juin 2023",
+      "sha256": "c9b7adfccbbd7a641121f7208a4cb0cd57522be4de9c8f4743cee60383ffc3ed",
+      "facts": [],
+      "packed": 0,
+      "topics": [
+        "Stationnement"
+      ],
+      "municipal": true,
+      "municipalCycle": 1,
+      "refs": [
+        {
+          "page": 1,
+          "topics": [
+            "Stationnement"
+          ]
+        }
+      ],
+      "places": [],
+      "ocr": true,
+      "checked": "2026-12-30T17:25:44+00:00",
+      "new": true,
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/05/DG-2023-74-Portant-organisation-de-la-fete-foraine-du-26-mai-au-4-juin-2023-inclus-et-reglementation-temporaire-de-la-circulation-et-du-stationnement-du-23-mai-au-5-juin-2023-in.pdf",
@@ -3134,7 +3232,7 @@
       "title": "DG 2023 74 Portant organisation de la fete foraine du 26 mai au 4 juin 2023 inclus et reglementation temporaire de la circulation ",
       "sha256": "af00148ff631142822d7e13939262ed9e2c1656d57f1224549c742c5a50980d2",
       "facts": [],
-      "packed": 445849,
+      "packed": 0,
       "topics": [
         "Camping",
         "Camping-cars",
@@ -3182,7 +3280,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/05/DG-2023-79-Modification-DG-2023-46-Autorisation-ODP-food-truck-Mme-Raymond-La-Rose-des-vents-Camping-1-07-au-31-08-2023.pdf",
@@ -3191,7 +3290,7 @@
       "title": "DG 2023 79 Modification DG 2023 46 Autorisation ODP food truck Mme Raymond La Rose des vents Camping 1 07 au 31 08 2023",
       "sha256": "705e70d9f9140ebbfd3c25281a5f4b4e3b1508e6b49dabba6454dea7b36288e0",
       "facts": [],
-      "packed": 398261,
+      "packed": 0,
       "topics": [
         "Camping"
       ],
@@ -3216,7 +3315,8 @@
       ],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/04/DG-2023-68-Reglementation-temporaire-circulation-et-stationnement-rue-Delery-1-05-au-30-09-2023.pdf",
@@ -3225,7 +3325,7 @@
       "title": "DG 2023 68 Reglementation temporaire circulation et stationnement rue Delery 1 05 au 30 09 2023",
       "sha256": "ef3c75c03b071e1bcdc6de1213c5ebd388914141f3de80fb7635f3cd41442263",
       "facts": [],
-      "packed": 335706,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -3243,7 +3343,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/04/DG-2023-60-Autorisation-de-Stationnement-Temporaire-motos-Quai-Neuf-le-11-juin-2023.pdf",
@@ -3252,7 +3353,7 @@
       "title": "DG 2023 60 Autorisation de Stationnement Temporaire motos Quai Neuf le 11 juin 2023",
       "sha256": "4a0332250b68611aab202762e35fac64fc1b421f6e734d518d02df0ee054c807",
       "facts": [],
-      "packed": 62798,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -3270,7 +3371,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/04/DG-2023-61-ODP-circulation-et-stationnement-quai-Neuf-Vedettes-de-Brehat-14-avril-2023.pdf",
@@ -3279,7 +3381,7 @@
       "title": "DG 2023 61 ODP circulation et stationnement quai Neuf Vedettes de Brehat 14 avril 2023",
       "sha256": "02bb12f3248df925c2d85dbc738eb480a7ff0059e1b0739d2df37de7091ca6cd",
       "facts": [],
-      "packed": 215156,
+      "packed": 0,
       "topics": [
         "Services",
         "Stationnement"
@@ -3310,7 +3412,8 @@
       "places": [],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/03/DG-2023-49-autorisation-TY-NAPOLI-a-occuper-le-domaine-public-au-camping-municipal-de-crukin-05-07-2023-au-30-08-2023.pdf",
@@ -3319,7 +3422,7 @@
       "title": "DG 2023 49 autorisation TY NAPOLI a occuper le domaine public au camping municipal de crukin 05 07 2023 au 30 08 2023",
       "sha256": "ed86168c3663e38544d376ce736db825e36a934719f254077007567465681ff8",
       "facts": [],
-      "packed": 116682,
+      "packed": 0,
       "topics": [
         "Camping"
       ],
@@ -3350,7 +3453,8 @@
       ],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/03/DG-2023-48-autorisation-TY-PIZZA-a-occuper-le-domaine-public-au-camping-municipal-de-crukin-02-05-2023-au-26-09-2023.pdf",
@@ -3359,7 +3463,7 @@
       "title": "DG 2023 48 autorisation TY PIZZA a occuper le domaine public au camping municipal de crukin 02 05 2023 au 26 09 2023",
       "sha256": "0de04aa98ad35a1851268ca81f4cc9a3f9ccca742f9b1f7921071ce179bb2c74",
       "facts": [],
-      "packed": 117432,
+      "packed": 0,
       "topics": [
         "Camping"
       ],
@@ -3390,7 +3494,8 @@
       ],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/03/DG-2023-47-autorisation-La-Rose-des-Vents-a-occuper-le-domaine-public-au-camping-municipal-de-crukin-01-07-2023-au-31-08-2023.pdf",
@@ -3399,7 +3504,7 @@
       "title": "DG 2023 47 autorisation La Rose des Vents a occuper le domaine public au camping municipal de crukin 01 07 2023 au 31 08 2023",
       "sha256": "773dafe335d2919201704d3fff8ead3f7f98518589d9f5b09d1aecf3faf436d3",
       "facts": [],
-      "packed": 117035,
+      "packed": 0,
       "topics": [
         "Camping"
       ],
@@ -3430,7 +3535,8 @@
       ],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/03/DG-2023-46-autorisation-CHFRITEZ-a-occuper-le-domaine-public-au-camping-municipal-de-crukin-02-04-2023-au-02-10-2023.pdf",
@@ -3439,7 +3545,7 @@
       "title": "DG 2023 46 autorisation CHFRITEZ a occuper le domaine public au camping municipal de crukin 02 04 2023 au 02 10 2023",
       "sha256": "056c8851480ce2b605dc7b64a823becefbedf3bd5eb61c8c8a2c528217a47d49",
       "facts": [],
-      "packed": 115306,
+      "packed": 0,
       "topics": [
         "Camping"
       ],
@@ -3470,7 +3576,8 @@
       ],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/10/DG-2023-236-Reglementation-permamente-stationnement-parking-logements-de-Kernoa.pdf",
@@ -3479,33 +3586,7 @@
       "title": "DG 2023 236 Reglementation permamente stationnement parking logements de Kernoa",
       "sha256": "e397963d761dc633f31ac53efc7c3be62883f2359d90ea1fc744c22519e3ed66",
       "facts": [],
-      "packed": 615309,
-      "topics": [
-        "Stationnement"
-      ],
-      "municipal": true,
-      "municipalCycle": 1,
-      "refs": [
-        {
-          "page": 1,
-          "topics": [
-            "Stationnement"
-          ]
-        }
-      ],
-      "places": [],
-      "ocr": true,
-      "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
-    },
-    {
-      "url": "https://www.ville-paimpol.fr/medias/2023/08/DG-2023-207-Reglementation-temporaire-stationnement-quai-Loti-18-10-2023-Repas-des-aines.pdf",
-      "slug": "paimpol",
-      "kind": "pdf",
-      "title": "DG 2023 207 Reglementation temporaire stationnement quai Loti 18 10 2023 Repas des aines",
-      "sha256": "177d63198d1689f2886e408f92766f1cb851dfb505e430d70c08590c8fed8da1",
-      "facts": [],
-      "packed": 308919,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -3523,7 +3604,35 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "retention": "excerpt"
+    },
+    {
+      "url": "https://www.ville-paimpol.fr/medias/2023/08/DG-2023-207-Reglementation-temporaire-stationnement-quai-Loti-18-10-2023-Repas-des-aines.pdf",
+      "slug": "paimpol",
+      "kind": "pdf",
+      "title": "DG 2023 207 Reglementation temporaire stationnement quai Loti 18 10 2023 Repas des aines",
+      "sha256": "177d63198d1689f2886e408f92766f1cb851dfb505e430d70c08590c8fed8da1",
+      "facts": [],
+      "packed": 0,
+      "topics": [
+        "Stationnement"
+      ],
+      "municipal": true,
+      "municipalCycle": 1,
+      "refs": [
+        {
+          "page": 1,
+          "topics": [
+            "Stationnement"
+          ]
+        }
+      ],
+      "places": [],
+      "ocr": true,
+      "checked": "2026-12-30T17:25:44+00:00",
+      "new": true,
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/08/DG-2023-200-Autorisation-ODP-food-truck-Mme-Troadec-Camping-27-07-au-29-09.pdf",
@@ -3532,7 +3641,7 @@
       "title": "DG 2023 200 Autorisation ODP food truck Mme Troadec Camping 27 07 au 29 09",
       "sha256": "996af1a73eafe4efcd79108b60f106d750280530f578f2cd2604df0516cc787b",
       "facts": [],
-      "packed": 74831,
+      "packed": 0,
       "topics": [
         "Camping"
       ],
@@ -3557,7 +3666,8 @@
       ],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/07/DG-2023-198-Modifiant-larrete-DG-2023-125-portant-sur-la-reglementation-temporaire-de-la-circulation-et-du-stationnement-quai-duguay-trouin.pdf",
@@ -3566,7 +3676,7 @@
       "title": "DG 2023 198 Modifiant larrete DG 2023 125 portant sur la reglementation temporaire de la circulation et du stationnement quai dugu",
       "sha256": "f16525ca6e979fdd314620847013b355173cb88e66f6295efd244ab9ee75c69d",
       "facts": [],
-      "packed": 45801,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -3584,7 +3694,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/07/DG-2023-174-Reglementation-temporaire-stationnement-quai-Loti-23-08-2023.pdf",
@@ -3593,7 +3704,7 @@
       "title": "DG 2023 174 Reglementation temporaire stationnement quai Loti 23 08 2023",
       "sha256": "ef7599d2cce197496e77ab13e97546c10559a5733ee35e67a0b7e90db2ac0259",
       "facts": [],
-      "packed": 55452,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -3611,7 +3722,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/07/DG-2023-178-Reglementation-temporaire-circulation-stationnement-et-ODP-Cirque-GERVAIS-17-AU-19-07-2023.pdf",
@@ -3620,7 +3732,7 @@
       "title": "DG 2023 178 Reglementation temporaire circulation stationnement et ODP Cirque GERVAIS 17 AU 19 07 2023",
       "sha256": "00d7cd62cdcb6895dcdf6b03444c5be2197cc6da9cab422a06001427c53e4fef",
       "facts": [],
-      "packed": 91437,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -3644,7 +3756,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/07/DG-2023-179-Reglementation-temporaire-circulation-stationnement-et-ODP-Cirque-Stefan-ZAVATTA-21-au-24-08-2023.pdf",
@@ -3653,7 +3766,7 @@
       "title": "DG 2023 179 Reglementation temporaire circulation stationnement et ODP Cirque Stefan ZAVATTA 21 au 24 08 2023",
       "sha256": "858d3fa9513e7da608ce6d4f6000a5360ddea2f12f199ad97d3d8438e9ff58de",
       "facts": [],
-      "packed": 91784,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -3677,7 +3790,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/07/DG-2023-180-Reglementation-temporaire-circulation-et-stationnement-17-07-2023-commemoration-liberation-de-Paimpol.pdf",
@@ -3686,7 +3800,7 @@
       "title": "DG 2023 180 Reglementation temporaire circulation et stationnement 17 07 2023 commemoration liberation de Paimpol",
       "sha256": "e79d3a7222f693794e3bf0328ea3348748dfee487a3324b7644d9829ece50d7e",
       "facts": [],
-      "packed": 56531,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -3704,7 +3818,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/06/DG-2023-147-Reglementation-temporaire-circulation-et-stationnement-Forum-des-assocations-02-09-2023.pdf",
@@ -3713,7 +3828,7 @@
       "title": "DG 2023 147 Reglementation temporaire circulation et stationnement Forum des assocations 02 09 2023",
       "sha256": "b9901a5d27e40ba54c1dad5fdd0f805aabe72dad7f96e57a2b769da5e9b1ab0b",
       "facts": [],
-      "packed": 338501,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -3731,7 +3846,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/06/DG-2023-145-Organisation-concours-de-boules-a-Plounez-du-8-au-10-juillet-reglementation-temporaire-circulation-et-stationnement.pdf",
@@ -3740,7 +3856,7 @@
       "title": "DG 2023 145 Organisation concours de boules a Plounez du 8 au 10 juillet reglementation temporaire circulation et stationnement",
       "sha256": "a04b76fa0300ef63542a413ca8e69bd9c1db8fb8295789367e0984480c045718",
       "facts": [],
-      "packed": 412482,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -3758,7 +3874,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/06/DG-2023-143-Organisation-festivites-du-14-juillet-reglementation-temporaire-circulation-et-stationnement.pdf",
@@ -3767,7 +3884,7 @@
       "title": "DG 2023 143 Organisation festivites du 14 juillet reglementation temporaire circulation et stationnement",
       "sha256": "974bc3e2672aa149907ffc87688379d660e069acec47f5f20729e740f5c6b2a4",
       "facts": [],
-      "packed": 95151,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -3791,7 +3908,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/12/DG-2023-267-Circulation-et-stationnement-Coupe-de-France-10-decembre-2023.pdf",
@@ -3800,7 +3918,7 @@
       "title": "DG 2023 267 Circulation et stationnement Coupe de France 10 decembre 2023",
       "sha256": "23f265973e595a552efeb3621b6765ad4cc1078e12b4d127b2d4c6ee4c8baed8",
       "facts": [],
-      "packed": 477944,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -3823,7 +3941,8 @@
       "places": [],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/12/DG-2023-268-Stationnement-Fest-Noz-16-decembre-2023.pdf",
@@ -3832,7 +3951,7 @@
       "title": "DG 2023 268 Stationnement Fest Noz 16 decembre 2023",
       "sha256": "cf04047cff0fe911457e841b48226e40b998bbbada8d01e89f3e8d9bc427060a",
       "facts": [],
-      "packed": 373752,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -3849,7 +3968,8 @@
       "places": [],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/11/DG-2023-265-Marche-de-Noel-reglementation-temporaire-circulation-et-stationnement-2-et-3-decembre-2023.pdf",
@@ -3858,7 +3978,7 @@
       "title": "DG 2023 265 Marche de Noel reglementation temporaire circulation et stationnement 2 et 3 decembre 2023",
       "sha256": "d59b27cddbaab2911d87c6fc0127f08f8f6205a63dc1d00eca47c93a5d538181",
       "facts": [],
-      "packed": 179809,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -3882,7 +4002,8 @@
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2023/11/DG-2023-266-Organisation-festivites-de-Noel-2023-et-circulation-et-stationnement.pdf",
@@ -3891,7 +4012,7 @@
       "title": "DG 2023 266 Organisation festivites de Noel 2023 et circulation et stationnement",
       "sha256": "94bcbbeccdeb050b468b3c9857f02e8736e6336408a1cd1151b0e2dd70d31518",
       "facts": [],
-      "packed": 185306,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -3920,7 +4041,8 @@
       "places": [],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2022/07/DG-2022-159-Portant-reglementation-temporaire-du-stationnement-des-campings-cars-sur-laire-de-Goas-Plat-du-1er-au-22-aout-2022.pdf",
@@ -3929,7 +4051,7 @@
       "title": "DG 2022 159 Portant reglementation temporaire du stationnement des campings cars sur laire de Goas Plat du 1er au 22 aout 2022",
       "sha256": "7f456d86431ac2c5e3f69e63a76caa3ef7bbd73e03b043e6f11201b41c04412f",
       "facts": [],
-      "packed": 418217,
+      "packed": 0,
       "topics": [
         "Camping-cars",
         "Stationnement"
@@ -3949,7 +4071,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2022/07/DG-2022-150-Portant-reglementation-temporaire-de-circulation-et-de-stationnement-pour-le-Forum-des-associations.pdf",
@@ -3958,7 +4081,7 @@
       "title": "DG 2022 150 Portant reglementation temporaire de circulation et de stationnement pour le Forum des associations",
       "sha256": "e1e41fbcb0bcc7f5db30153ef5892b89f709edca12e4f075d8482cd468492d5c",
       "facts": [],
-      "packed": 451653,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -3976,7 +4099,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2022/07/DG-2022-145-Portant-reglementation-temporaire-de-la-circulation-et-du-stationnement-pour-le-marathon-PERROS-GUIREC-PAIMPOL-1.pdf",
@@ -3985,7 +4109,7 @@
       "title": "DG 2022 145 Portant reglementation temporaire de la circulation et du stationnement pour le marathon PERROS GUIREC PAIMPOL 1",
       "sha256": "3e49e07591f54a6ff8606422a3fac17a548ad4d659d846f07bc305ce5cffa98f",
       "facts": [],
-      "packed": 467591,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -4009,7 +4133,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2022/07/DG-2022-145-Portant-reglementation-temporaire-de-la-circulation-et-du-stationnement-pour-le-marathon-PERROS-GUIREC-PAIMPOL.pdf",
@@ -4018,7 +4143,7 @@
       "title": "DG 2022 145 Portant reglementation temporaire de la circulation et du stationnement pour le marathon PERROS GUIREC PAIMPOL",
       "sha256": "3e49e07591f54a6ff8606422a3fac17a548ad4d659d846f07bc305ce5cffa98f",
       "facts": [],
-      "packed": 467591,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -4042,7 +4167,8 @@
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
       "new": true,
-      "temporary": true
+      "temporary": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2022/07/DG-2022-142-Festivites-du-14-juillet-Circulation-et-stationnement.pdf",
@@ -4051,7 +4177,7 @@
       "title": "DG 2022 142 Festivites du 14 juillet Circulation et stationnement",
       "sha256": "12dc53db6822db221c50e4a915b7c5cd93d4ca605f7ad69f9c567be6f58fc807",
       "facts": [],
-      "packed": 259846,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -4074,7 +4200,8 @@
       "places": [],
       "ocr": false,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2022/06/DG-2022-113-Arrete-reglementant-la-circulation-et-le-stationnement-quai-Duguay-Trouin-du-1er-juillet-au-4-septembre-2022.pdf",
@@ -4083,7 +4210,7 @@
       "title": "DG 2022 113 Arrete reglementant la circulation et le stationnement quai Duguay Trouin du 1er juillet au 4 septembre 2022",
       "sha256": "0e190d97a36e5bf43302f4d51dee74e5ae7eb283105b9d104daaa2c429cec740",
       "facts": [],
-      "packed": 473925,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -4100,7 +4227,8 @@
       "places": [],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2022/08/DG-2022-181-Reglementation-stationnement-parking-Hotel-de-Ville-9-aout-2022.pdf",
@@ -4109,7 +4237,7 @@
       "title": "DG 2022 181 Reglementation stationnement parking Hotel de Ville 9 aout 2022",
       "sha256": "92c5c58e6804f2aabdab88d9ad2f8dfa1a3b0eac0a6f25dd7b0566ea2034f1b9",
       "facts": [],
-      "packed": 405378,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -4126,7 +4254,8 @@
       "places": [],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     },
     {
       "url": "https://www.ville-paimpol.fr/medias/2022/08/DG-2022-180-Reglementation-circulation-stationnement-PENVERN-commemoration-libetation-17-aout-2022.pdf",
@@ -4135,7 +4264,7 @@
       "title": "DG 2022 180 Reglementation circulation stationnement PENVERN commemoration libetation 17 aout 2022",
       "sha256": "725f66027fcc5d0f989b2c252da2aca182c15ee7de4796c5a2d001ffe4539c23",
       "facts": [],
-      "packed": 476769,
+      "packed": 0,
       "topics": [
         "Stationnement"
       ],
@@ -4152,7 +4281,8 @@
       "places": [],
       "ocr": true,
       "checked": "2026-12-30T17:25:44+00:00",
-      "new": true
+      "new": true,
+      "retention": "excerpt"
     }
   ],
   "exploration": {
@@ -4275,8 +4405,8 @@
       "warning": 80
     },
     "archives": {
-      "html": 4379444,
-      "pdf": 205457662
+      "html": 69100,
+      "pdf": 2130851
     },
     "new": 87,
     "retained": 93,
@@ -5577,7 +5707,7 @@
         "plehedel": 1
       }
     },
-    "storage": 210141547,
+    "storage": 2697885,
     "warning": false,
     "qualification": {
       "date": "2026-12-30T16:21:33+00:00",
@@ -5685,6 +5815,31 @@
         }
       },
       "extracted": "2026-12-30T17:41:52+00:00"
+    },
+    "retention": {
+      "modes": {
+        "metadata": 210,
+        "facts": 37,
+        "excerpt": 91,
+        "proof": 2
+      },
+      "versions": 39,
+      "temporaryBytes": 0,
+      "bytes": 188060
+    },
+    "trial": {
+      "date": "2026-12-30T19:05:15+00:00",
+      "hosts": 10,
+      "minutes": 30,
+      "baselineBytes": 505445458,
+      "bytesOnDisk": 3140917,
+      "windowSeconds": 1800.053,
+      "documents": 821,
+      "html": 581,
+      "pdf": 240,
+      "errors": 5,
+      "withFacts": 39,
+      "facts": 136
     }
   }
 }

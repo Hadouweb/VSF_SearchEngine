@@ -104,6 +104,18 @@ class Budget:
         self.used = sum(p.stat().st_size for p in root.iterdir() if p.is_file())
         # Réserver la place des écritures atomiques du journal et du bilan.
         self.used += 1_000_000
+        from crawler.retention import Journal
+        self.journal=Journal(self)
+
+    def save(self,path,state):
+        raw=json.dumps(state,ensure_ascii=False,separators=(",",":")).encode()
+        if self.used+len(raw)>self.limits["storage"]:
+            raise Stop("Stockage")
+        size=path.stat().st_size if path.exists() else 0
+        tmp=path.with_suffix(".partial")
+        tmp.write_bytes(raw)
+        tmp.replace(path)
+        self.used+=len(raw)-size
 
     def remaining(self):
         if self.deadline is None:
@@ -169,10 +181,11 @@ class Budget:
                 d["month"] += receipt["size"]
             write(self.path,d)
 
-    def store(self, body, kind):
+    def store(self, body, kind, *, temporary=False):
         self.check()
         digest = hashlib.sha256(body).hexdigest()
-        path = self.root / f"{digest}.{kind}.gz"
+        suffix="retry" if temporary else "gz"
+        path = self.root / f"{digest}.{kind}.{suffix}"
         if not path.exists():
             packed = gzip.compress(body, compresslevel=3, mtime=0)
             if self.used + len(packed) > self.limits["storage"]:
@@ -182,7 +195,8 @@ class Budget:
             tmp.write_bytes(packed)
             tmp.replace(path)
             self.used += len(packed)
-            self.archives[kind] += len(packed)
+            if not temporary:
+                self.archives[kind] += len(packed)
         return digest
 
 
@@ -390,12 +404,13 @@ def visit(host, budget, waiting, external, seen=None):
                         add(child,town,depth+1)
                 row = describe(final,slug,soup) if depth or host in OPERATORS else None
                 stats[kind]+=1
+                from crawler.retention import targeted
+                row=targeted(budget,final,body,kind,row,TOPIC)
                 if not row:
                     if depth:
                         ignored.add(final)
                     continue
-                digest = budget.store(body,kind)
-                pages[final] = dict(row,kind=kind,depth=depth,sha256=digest)
+                pages[final] = dict(row,depth=depth)
             except (Skip,OSError,HTTPException,ValueError,XMLSyntaxError) as exc:
                 if queue and queue[0][0] == url:
                     queue.popleft()
@@ -490,6 +505,8 @@ def run(root=ROOT, output=OUTPUT, limits=LIMITS, *, minutes=None, qualify=False)
             raise Stop("Stockage incomplet, vérifier les archives")
         if (root/"PAUSE").exists():
             raise Stop("Pause demandée")
+        budget.journal.check_catalog(previous)
+        budget.journal.expire()
         prior=last.get("directory",{}).get("records",[])
         from crawler.qualification import apply
         sample_file=root/"samples.json"
@@ -511,7 +528,7 @@ def run(root=ROOT, output=OUTPUT, limits=LIMITS, *, minutes=None, qualify=False)
             if url not in old:
                 row["new"] = True
             elif old[url].get("municipal") and row.get("sha256")==old[url].get("sha256"):
-                for key in ("municipal","municipalCycle","topics","places","refs","ocr","temporary","facts"):
+                for key in ("municipal","municipalCycle","topics","places","refs","ocr","temporary","facts","retention","packed"):
                     if key in old[url]:
                         row[key]=old[url][key]
         # Un échec ou une disparition ne doit pas effacer une ancienne piste.
@@ -522,8 +539,9 @@ def run(root=ROOT, output=OUTPUT, limits=LIMITS, *, minutes=None, qualify=False)
                       archives=dict(budget.archives),new=len(pages.keys()-old.keys()),retained=len(pages),
                       changed=sum(bool(old[u].get("sha256")) and old[u]["sha256"]!=r["sha256"]
                                   for u,r in pages.items() if u in old))
-        if "municipal" in last:
-            report["municipal"]=last["municipal"]
+        for key in ("municipal","trial"):
+            if key in last:
+                report[key]=last[key]
         report["directory"] = directory(external,last.get("directory",{}).get("records",[]))
         payload = dict(date=stamp,pages=[*pages.values(),*saved],exploration=report)
         apply(report["directory"]["records"],samples)
@@ -531,6 +549,8 @@ def run(root=ROOT, output=OUTPUT, limits=LIMITS, *, minutes=None, qualify=False)
             report["qualification"]={k:samples[k] for k in ("date","requests","traffic")}
         from crawler.observations import enrich
         enrich(payload["pages"],root)
+        from crawler.retention import snapshot
+        report["retention"]=snapshot(budget)
         report["storage"] = sum(p.stat().st_size for p in root.iterdir() if p.is_file())
         report["warning"] = report["storage"]*100 >= limits["warning"]*limits["storage"]
         write(output,payload)

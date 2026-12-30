@@ -156,7 +156,7 @@ def results(decisions,partial):
                     elif field=="capacity" and str(current).isdigit() and str(proof["valeur"]).isdigit() and int(current)!=int(proof["valeur"]):
                         outcome="conflict"
                 yield dict(municipal=src.get("municipal",False),page=src.get("page"),field=field,value=proof["valeur"],url=src["url"],date=src["collecte"],
-                           excerpt=src["extrait"],ref=src["ref"],status=outcome,label=LABELS[outcome],
+                           excerpt=src["extrait"],ref=src["ref"],sha256=src["empreinte"],confidence=proof["score"],status=outcome,label=LABELS[outcome],
                            reason=proof["reserve"] or d["motif"])
 
 

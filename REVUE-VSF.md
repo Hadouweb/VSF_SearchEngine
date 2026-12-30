@@ -128,7 +128,7 @@ Le lancement est manuel, sans planification. Sur le poste Cloud, dans le dépôt
 
 La durée se choisit en minutes entières positives. La collecte ciblée vérifie ses entrées toutes les quinze minutes. Sans durée, elle se termine après un passage. Les compteurs de trafic et de requêtes sont informatifs. La journée change à minuit, heure de Paris, sans arrêter la collecte. Un fichier local `data/exploration/PAUSE` suspend le travail. Plusieurs lancements manuels sont possibles le même jour.
 
-Le seul quota est le stockage de 2 Go de fichiers du collecteur sur le poste Cloud, avec une alerte à 80 % et 1 Mo de réserve pour le journal. Chaque réponse doit pouvoir tenir dans l’espace restant. Les archives identiques sont mutualisées. Aucun effacement automatique. Les délais réseau, les règles robots et les contrôles d’hôte s’appliquent à chaque requête. En cas de perte du journal ou des archives, rétablir les fichiers locaux avant de reprendre.
+Le seul quota est le stockage de 2 Go de fichiers du collecteur sur le poste Cloud, avec une alerte à 80 % et 1 Mo de réserve pour le journal. Chaque réponse doit pouvoir tenir dans l’espace restant. Les archives identiques sont mutualisées. Les seuls fichiers effacés automatiquement sont les copies temporaires dont le délai de reprise est écoulé. Les délais réseau, les règles robots et les contrôles d’hôte s’appliquent à chaque requête. En cas de perte du journal ou des archives, rétablir les fichiers locaux avant de reprendre.
 
 ### Parcours des trois mairies
 
@@ -158,7 +158,7 @@ Une collecte manuelle avec durée examine, au premier passage, les domaines du p
 
 Le score additionne référence institutionnelle (25), commune (25), thème (25), identité (15) et actualité (10). Dès 75, une page identifiée, accessible, locale et pertinente peut être relue directement lors de la prochaine collecte. Toute erreur maintient le domaine en attente. Sous 40, deux pages substantielles sans indice géographique ou thématique permettent une exclusion du pilote.
 
-Les empreintes des archives sont vérifiées avant extraction des faits publics. La revue privée rapproche les pages par nom et commune et contrôle les distances. Un service doit être explicitement cité, unique pour ce type, rattaché au bon spot et proche de celui-ci. Les tarifs du lieu ne sont pas transférés au service. Les décisions tarifaires, pratiques et d’identité existantes sont recalculées en mémoire dans Couverture. La confiance globale reste distincte. Un relevé partiel bloque les conclusions sur les champs non lus.
+Les pages sont identifiées par leur empreinte SHA-256. Les archives conservées sont vérifiées avant leur relecture. La revue privée rapproche les pages par nom et commune et contrôle les distances. Un service doit être explicitement cité, unique pour ce type, rattaché au bon spot et proche de celui-ci. Les tarifs du lieu ne sont pas transférés au service. Les décisions tarifaires, pratiques et d’identité existantes sont recalculées en mémoire dans Couverture. La confiance globale reste distincte. Un relevé partiel bloque les conclusions sur les champs non lus.
 
 Dans Exploration, « Apports aux dossiers » compte chaque champ une fois par dossier. Une contradiction ou une réserve prend priorité en cas de résultats multiples. Les mêmes dossiers peuvent apparaître sur plusieurs sites. Le stockage par domaine correspond aux archives compressées distinctes des pages affichées. Les preuves, leurs dates, les valeurs et les motifs sont accessibles dans Couverture. Aucun résultat de rapprochement privé ne doit être publié dans Git.
 
@@ -177,4 +177,18 @@ Sur le poste documentaire, lancer manuellement `python -m crawler.mesure --secon
 
 Le débit compte les HTML et PDF traités par seconde écoulée. Les plans, redirections, robots et échecs ne comptent pas comme documents. Les durées réseau se chevauchent entre hôtes. Le pic ne garantit pas dix sites actifs pendant tout le test. Les observations incluent les éléments de contexte. Le test s’arrête au catalogue local, avant publication et rapprochement avec VSF.
 
-Le parcours municipal conserve les archives compressées des pistes thématiques et des documents illisibles à reprendre. Il explore aussi les liens des pages sans thème, puis ne garde que leurs métadonnées et leur empreinte (`metadataOnly`). La relecture hors ligne ignore ces entrées. Un changement de version de l’extracteur entraîne leur nouvelle lecture en ligne au prochain passage. Les archives antérieures restent intactes. Une piste municipale relue sans thème sort du catalogue actif.
+L’option `--soak` maintient le contrôle jusqu’à la fin de la fenêtre si les files sont toutes épuisées. Elle relit les preuves sans relancer les mêmes requêtes. Le test compare la taille des originaux compressés et dédupliqués en mémoire à la totalité des fichiers du test, catalogue et journaux inclus. `seconds` mesure la collecte et `windowSeconds` inclut les contrôles suivants.
+
+### Conservation sélective
+
+[Stockage du pilote](https://discovery.vanspotfinder.com/vsf/revue?section=exploration#stockage) distingue les données persistantes du dernier essai isolé. Le journal local `data/exploration/retention.json` conserve les URL finales, dates et empreintes SHA-256. Les files de reprise restent locales. Aucun texte libre du journal, rapprochement VSF ou identifiant privé ne doit être publié dans Git.
+
+- Une page sans thème utile laisse une entrée technique. Les liens admissibles sont visités et le corps est écarté.
+- Une piste sans observation garde un extrait contigu du texte normalisé ou son titre quand seul celui-ci correspond. Les PDF indiquent la page de l’extrait quand il vient du corps.
+- Pour chaque version qui fournit des observations, le journal conserve le passage, les faits, la date, les réserves et l’empreinte. Une nouvelle empreinte ne remplace pas les preuves de la version précédente. Les PDF lus par reconnaissance optique avec des observations et les sources déjà signalées en contradiction conservent aussi un original compressé.
+- Le collecteur public ne reçoit aucune fiche VSF. Les contradictions avec VSF sont déterminées ensuite dans la revue privée. La preuve correspondante comprend l’extrait, la référence, la page si disponible, la date, l’empreinte et le score calculé à ce stade. Une contradiction découverte après coup ne rétablit pas un original écarté.
+- Les documents téléchargés mais sans texte exploitable sont gardés temporairement sous le suffixe `.retry`. Le collecteur vérifie leur expiration au prochain lancement manuel après sept jours. Cette opération ne touche jamais les originaux de preuve. Les erreurs HTTP sont consignées séparément.
+
+`python -m crawler.mairies --reprocess` peut relire hors ligne les originaux restants et les scans en attente. Il saute les entrées sans archive, dont les observations restent disponibles. Une nouvelle version de l’extracteur entraîne une relecture réseau au prochain passage. Pour une page municipale modifiée sans thème, l’ancienne piste disparaît du catalogue actif.
+
+Pour les anciennes archives du pilote, `python -m crawler.compact` simule la conversion sans requête réseau. `python -m crawler.compact --apply` vérifie les empreintes et compare les faits avant écriture. Le nouveau catalogue et les preuves sont relus avant de supprimer les seuls originaux reconnus et désormais inutiles. Les archives partagées avec une preuve, les fichiers inconnus et les documents illisibles antérieurs sont conservés.

@@ -97,6 +97,10 @@ def enrich(pages,root):
             continue
         if not re.fullmatch("[a-f0-9]{64}",digest) or p["kind"] not in ("html","pdf"):
             raise ValueError("Référence d’archive invalide")
+        if p.get("retention") in ("facts","excerpt","metadata","retry"):
+            if not isinstance(p.get("facts"),list) or p.get("packed")!=0:
+                raise ValueError("Extrait compact invalide")
+            continue
         path=Path(root)/f"{digest}.{p['kind']}.gz"
         with gzip.open(path) as archive:
             body=archive.read()

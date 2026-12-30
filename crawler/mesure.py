@@ -3,6 +3,8 @@ import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+import gzip
+import hashlib
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -18,6 +20,7 @@ EXTRA="abbayebeauport.com"
 class Meter(m.Budget):
     def __init__(self,root,limits):
         super().__init__(root,limits)
+        self.compare=True
         self.network=Counter()
         self.download=Counter()
         self.active=self.peak=0
@@ -43,7 +46,24 @@ class Meter(m.Budget):
                     self.download[host]+=receipt["size"]
 
 
-def measure(seconds):
+def verify(root,pages,journal):
+    for p in pages:
+        digest=p["sha256"]
+        evidence=journal["current"][p["url"]]
+        if evidence["sha256"]!=digest or evidence["mode"]!=p["retention"]:
+            raise ValueError("Source incohérente")
+        if p.get("facts"):
+            key=hashlib.sha256(p["url"].encode()).hexdigest()+":"+digest
+            proof=journal["proofs"][key]
+            if not proof["quotes"] or proof["facts"]!=p["facts"]:
+                raise ValueError("Preuve manquante")
+        if p["packed"]:
+            with gzip.open(root/f"{digest}.{p['kind']}.gz") as f:
+                if hashlib.sha256(f.read()).hexdigest()!=digest:
+                    raise ValueError("Archive altérée")
+
+
+def measure(seconds,*,soak=False):
     if type(seconds) is not int or seconds<1:
         raise ValueError("Durée positive requise")
     payload=json.loads(ex.OUTPUT.read_bytes())
@@ -120,12 +140,35 @@ def measure(seconds):
                      bytesOnDisk=storage,archiveBytes=sum(meter.archives.values()),catalogBytes=catalog.stat().st_size,
                      peakNetwork=meter.peak,siteSeconds=round(sum(x["seconds"] for x in sites.values()),2),
                      networkSeconds=round(sum(meter.network.values()),2))
+        journal=json.loads(meter.journal.path.read_bytes()) if meter.journal.path.exists() else {}
+        if journal:
+            if journal!=meter.journal.data:
+                raise ValueError("Échec de relecture des preuves")
+            verify(meter.root,pages,journal)
+            total.update(baselineBytes=sum(meter.journal.baseline.values()),
+                         modes=dict(Counter(r["mode"] for r in journal["current"].values())),
+                         proofs=len(journal["proofs"]),journalBytes=meter.journal.path.stat().st_size)
+        total["checks"]=1
+        if soak and pages and all(row["reason"]=="Fin de file" for row in sites.values()):
+            # Une file épuisée ne justifie pas de relancer des téléchargements en boucle.
+            while monotonic()<meter.deadline:
+                try:
+                    meter.wait(min(meter.remaining(),60))
+                except ex.Expired:
+                    pass
+                verify(meter.root,json.loads(catalog.read_bytes())["pages"],
+                       json.loads(meter.journal.path.read_bytes()))
+                total["checks"]+=1
+                print("Relecture",total["checks"],flush=True)
+        total["windowSeconds"]=round(monotonic()-start,3)
         return dict(date=m.utc(),hosts=sites,total=total,baseBytes=base,secondsRequested=seconds)
 
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seconds",type=int,required=True)
-    data=measure(parser.parse_args().seconds)
+    parser.add_argument("--soak",action="store_true",help="Contrôler les preuves jusqu’à la fin de la fenêtre")
+    args=parser.parse_args()
+    data=measure(args.seconds,soak=args.soak)
     print(data["total"])
     ex.write(ex.ROOT.parent/"mesure-pilote.json",data)
