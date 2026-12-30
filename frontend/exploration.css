@@ -27,3 +27,21 @@
 #ex-request{margin-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #ex-request input{width:72px;text-align:right;font-size:16px}
 #ex-request button{color:white;background:var(--green);padding:11px 15px;border-radius:9px}
+
+#annuaire{scroll-margin:12px}
+.ex-tally{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
+.ex-tally button{background:#edf4f1;color:#174943;border-radius:10px;padding:12px 0;font-size:13px}
+.ex-tally b{display:block;font-size:21px}
+.ex-tally button[aria-pressed=true]{color:white;background:#096553}
+.ex-find{display:grid;gap:8px;margin:10px 0}
+.ex-find select,.ex-find input{min-width:0;width:100%;font:inherit;font-size:16px;border:1px solid #c9d8d5;border-radius:9px;padding:9px;background:white;color:var(--ink)}
+#ex-domains{max-height:55vh;overflow:auto;scrollbar-width:thin;padding-right:4px}
+.ex-domain{border-top:1px solid var(--edge);margin-top:11px;padding-top:12px}
+.ex-domain b{font-size:13px}
+.ex-domain .ex-line span{font-size:12px;border-radius:5px;padding:3px 6px}
+.ex-domain button{display:block;padding:8px 0;text-align:left}
+.ex-active,.ex-selected{background:#daf2e6;color:#075b46}
+.ex-pending{background:#fff0d6;color:#804410}
+.ex-excluded{background:#eef1f0;color:#516766}
+.ex-selected{border-radius:8px;padding:10px;margin-bottom:8px}
+@media(max-width:410px){.ex-nav{font-size:12px;gap:4px}}

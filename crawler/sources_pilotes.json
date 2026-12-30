@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-30T15:17:24+00:00",
+  "date": "2026-12-30T15:56:42+00:00",
   "pages": [
     {
       "url": "https://plehedel.fr/vie-pratique/",
@@ -7,8 +7,8 @@
       "title": "Vie pratique",
       "kind": "html",
       "depth": 1,
-      "sha256": "701490ef5b5a521ce405b0cce9cf2a927b4687e375ceb2e1f6ab58df0011f9f3",
-      "checked": "2026-12-30T15:17:24+00:00"
+      "sha256": "7dc164709852f2cd3ff2905bed47e8bfadf5318185b227d590a9e0509e0939e9",
+      "checked": "2026-12-30T15:56:42+00:00"
     },
     {
       "url": "https://www.lanloup.bzh/category/vie-economique/les-commercants/",
@@ -17,7 +17,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "638e417187e49e743b5cbdd872a8177bd9d74ef637236d53a3077e2b7f7bd412",
-      "checked": "2026-12-30T15:17:24+00:00"
+      "checked": "2026-12-30T15:56:42+00:00"
     },
     {
       "url": "https://www.ville-paimpol.fr/listes/paimpol-pratique/",
@@ -26,7 +26,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "438e4e6211c9adfe5fc75bdce872d2c002ee406ebfeeace5f69e4439260d8525",
-      "checked": "2026-12-30T15:17:24+00:00"
+      "checked": "2026-12-30T15:56:42+00:00"
     },
     {
       "url": "https://www.ville-paimpol.fr/comment-venir/",
@@ -35,7 +35,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "5696dcedba563a611314f0f8090f185a0d304d2392b808cfbc2c23a61da46d03",
-      "checked": "2026-12-30T15:17:24+00:00"
+      "checked": "2026-12-30T15:56:42+00:00"
     },
     {
       "url": "https://www.ville-paimpol.fr/aires-de-jeux-et-pique-nique/",
@@ -44,7 +44,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "8b6bcdaf7fbb6ef7e7df18f2adfff3c6ac5aeccf27225c66f1909565830be5d1",
-      "checked": "2026-12-30T15:17:24+00:00"
+      "checked": "2026-12-30T15:56:42+00:00"
     },
     {
       "url": "https://www.ville-paimpol.fr/camping/",
@@ -53,7 +53,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "6b8c92f3e3c1ca6cceebf1b4113b2567206a758d1f0b9a6d7e0f17037aec63af",
-      "checked": "2026-12-30T15:17:24+00:00"
+      "checked": "2026-12-30T15:56:42+00:00"
     },
     {
       "url": "https://www.ville-paimpol.fr/foire-aux-questions-mobilite-stationnement/",
@@ -62,7 +62,7 @@
       "kind": "html",
       "depth": 2,
       "sha256": "3b247e0dbb2a17b87ca26346dca73f7c6636749d475d0fdaf1e2b4b261e5a44b",
-      "checked": "2026-12-30T15:17:24+00:00"
+      "checked": "2026-12-30T15:56:42+00:00"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/hotellerie-de-plein-air/camping-le-neptune-lanloup_TFOHPABRE0220B146CR/",
@@ -73,7 +73,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "fc611589475fc1b6b406ed3e59bf1ccbcf76a5173d8907f07cafcdb2e4935662",
-      "checked": "2026-12-30T15:17:24+00:00"
+      "checked": "2026-12-30T15:56:42+00:00"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/hotellerie-de-plein-air/la-ferme-de-kerloury-camping-chez-l-habitant-paimpol_TFOHPABRE022V53MV0E/",
@@ -84,7 +84,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "2f87055bd7c61e1919b2a2c74c0aa30d25533c26b74456ad531a7470fe20f0bc",
-      "checked": "2026-12-30T15:17:24+00:00"
+      "checked": "2026-12-30T15:56:42+00:00"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/equipements-de-loisirs/plage-de-la-tossen-paimpol_TFOLOIBRE022V50D5EY/",
@@ -95,7 +95,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "c522dfbbbe143c2086df661be818c636fffa4f1a99b38a176788b65015d09311",
-      "checked": "2026-12-30T15:17:24+00:00"
+      "checked": "2026-12-30T15:56:42+00:00"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/patrimoine-naturel/pointe-de-guilben-paimpol_TFOPNABRE0220HA62ZA/",
@@ -106,7 +106,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "a0dab7abac776d467c3b8445348a942135ec98ae97ee5cd05cff8bcf1b06a26d",
-      "checked": "2026-12-30T15:17:24+00:00"
+      "checked": "2026-12-30T15:56:42+00:00"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/equipements-de-loisirs/port-de-paimpol-paimpol_TFOLOIBRE0220L00050/",
@@ -117,7 +117,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "567687ef62ea9db37a31c360d28de5c87ebdaf7512ad3349d555b42ffb9d08a8",
-      "checked": "2026-12-30T15:17:24+00:00"
+      "checked": "2026-12-30T15:56:42+00:00"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/equipements-de-loisirs/cale-de-kerpalud-paimpol_TFOLOIBRE022V5188P1/",
@@ -128,7 +128,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "b00cfebdf0f5e6fb5e7ddfe4b63faf404a66619c65e9351e9fbf03f13c3ef56d",
-      "checked": "2026-12-30T15:17:24+00:00"
+      "checked": "2026-12-30T15:56:42+00:00"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/aires/aire-de-stationnement-de-lanloup-parking-du-bourg-lanloup_TFOB0018BRE0220004W/",
@@ -139,7 +139,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "fc077ed728540766005bac84bc68a5c1593fdfed4e48d97449ac20de87738c5c",
-      "checked": "2026-12-30T15:17:24+00:00"
+      "checked": "2026-12-30T15:56:42+00:00"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/aires/camping-le-neptune-lanloup_TFOB0018BRE02200029/",
@@ -150,7 +150,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "908fe96cc6d093ac5f8332005d797bd2f65452357c7f4e2851f460a59c20106c",
-      "checked": "2026-12-30T15:17:24+00:00"
+      "checked": "2026-12-30T15:56:42+00:00"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/aires/aire-de-stationnement-pierre-loti-paimpol_TFOB0018BRE0220000G/",
@@ -161,7 +161,7 @@
       "kind": "html",
       "depth": 1,
       "sha256": "7352858a91b0d12456109a3c5253f67370fa21e933f080ab7f05e9347f4f6f30",
-      "checked": "2026-12-30T15:17:24+00:00"
+      "checked": "2026-12-30T15:56:42+00:00"
     },
     {
       "url": "https://www.cotesdarmor.com/fr/fiche/aires/aire-d-accueil-et-de-service-de-l-etang-plehedel_TFOB0018BRE0220004S/",
@@ -172,75 +172,427 @@
       "kind": "html",
       "depth": 1,
       "sha256": "94506e9499e44d809f98033663d178c4d80462c76a3ddd198a966ffc9831d2bc",
-      "checked": "2026-12-30T15:17:24+00:00"
+      "checked": "2026-12-30T15:56:42+00:00"
+    },
+    {
+      "url": "https://www.guingamp-paimpol.com/offres/aire-de-services-et-de-stationnement-chateaubriand-paimpol-fr-6594395/",
+      "slug": "paimpol",
+      "title": "Aire de services et de stationnement Chateaubriand",
+      "lat": 48.7761773,
+      "lon": -3.0467655,
+      "kind": "html",
+      "depth": 2,
+      "sha256": "12bb3ad1290710051c60e244174d12523deacee9148fd4f18720075d7175c23d",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.guingamp-paimpol.com/offres/pointe-de-guilben-paimpol-fr-6594671/",
+      "slug": "paimpol",
+      "title": "Pointe de Guilben",
+      "lat": 48.780773,
+      "lon": -3.0163447,
+      "kind": "html",
+      "depth": 2,
+      "sha256": "d85ed2883eb7505811d8f55e4bcd18ee31e3db0ceddec09e512731cc4452df09",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.guingamp-paimpol.com/offres/camping-le-neptune-lanloup-fr-6594860/",
+      "slug": "lanloup",
+      "title": "Camping Le Neptune",
+      "lat": 48.7146484,
+      "lon": -2.9660709,
+      "kind": "html",
+      "depth": 2,
+      "sha256": "1793f786621cf6fc2c6394b3059f3d7c5857b21ceb3eb9dcdcf42b2e5e79a7c0",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.guingamp-paimpol.com/offres/aire-de-stationnement-estivale-gabriel-le-bras-paimpol-fr-6595232/",
+      "slug": "paimpol",
+      "title": "Aire de stationnement estivale Gabriel le Bras",
+      "lat": 48.7823941,
+      "lon": -3.0507539,
+      "kind": "html",
+      "depth": 2,
+      "sha256": "5aebbaab30a0fd4352a7fa1b89d30711a27eddf77beb59926ec255fe113247fa",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.guingamp-paimpol.com/offres/camping-le-neptune-lanloup-fr-6595359/",
+      "slug": "lanloup",
+      "title": "Camping Le Neptune",
+      "lat": 48.7136274,
+      "lon": -2.9668985,
+      "kind": "html",
+      "depth": 2,
+      "sha256": "e9db08ff16046456c15382fc6dca3f99e4da21859d2d7ecf520d1af019f7ab4d",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.guingamp-paimpol.com/offres/la-ferme-de-kerloury-camping-chez-lhabitant-paimpol-fr-6595361/",
+      "slug": "paimpol",
+      "title": "La Ferme de Kerloury : Camping chez l'habitant",
+      "lat": 48.7915,
+      "lon": -3.08459,
+      "kind": "html",
+      "depth": 2,
+      "sha256": "16bcdec4b11859848e7743ae99590904c75588d5f2f7b3573ce4a43c9cb67019",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.guingamp-paimpol.com/offres/aire-de-stationnement-pierre-loti-paimpol-fr-6595379/",
+      "slug": "paimpol",
+      "title": "Aire de stationnement Pierre Loti",
+      "lat": 48.7843285,
+      "lon": -3.0463136,
+      "kind": "html",
+      "depth": 2,
+      "sha256": "9d65bd0bbfb2e78eaa8105bf5a060fd0e67708341d8a58675f8f16b2d8338f71",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.guingamp-paimpol.com/offres/aire-de-stationnement-estivale-de-kerraoul-paimpol-fr-6595403/",
+      "slug": "paimpol",
+      "title": "Aire de stationnement estivale de Kerraoul",
+      "lat": 48.7804466,
+      "lon": -3.0608901,
+      "kind": "html",
+      "depth": 2,
+      "sha256": "ec9fc9b7900f0d129777bbeebedc70e27009f63b5d0be8419285a5aee0dddb59",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.guingamp-paimpol.com/offres/aire-daccueil-et-de-service-de-letang-plehedel-fr-6595454/",
+      "slug": "plehedel",
+      "title": "Aire d'accueil et de service de l'étang",
+      "lat": 48.6917821,
+      "lon": -3.0071188,
+      "kind": "html",
+      "depth": 2,
+      "sha256": "abd03bd6a59d5c8f205da235265a27f4a55a3bd283f0f6b3c0ff1a970b5a1f68",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.guingamp-paimpol.com/offres/aire-de-stationnement-de-lanloup-parking-du-bourg-lanloup-fr-6595459/",
+      "slug": "lanloup",
+      "title": "Aire de stationnement de Lanloup - Parking du Bourg",
+      "lat": 48.7137813,
+      "lon": -2.9640504,
+      "kind": "html",
+      "depth": 2,
+      "sha256": "cec0242e22565b192d76d6aea91fee70997c1360663d5057331697168bc9e804",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.guingamp-paimpol.com/offres/camping-de-cruckin-paimpol-fr-6595488/",
+      "slug": "paimpol",
+      "title": "Camping de Cruckin",
+      "lat": 48.7695022,
+      "lon": -3.0218885,
+      "kind": "html",
+      "depth": 2,
+      "sha256": "6edd34a8631e799c3dd791ac3c5302e10323a8f7eabbf2a9c0215039b5733855",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.guingamp-paimpol.com/offres/plage-de-la-tossen-paimpol-fr-6956371/",
+      "slug": "paimpol",
+      "title": "Plage de la Tossen",
+      "lat": 48.7829951,
+      "lon": -3.0361898,
+      "kind": "html",
+      "depth": 2,
+      "sha256": "fee2d5d822849ebad65a3e6bed198c3e40e42109c1fe9277f4a663c33398bbff",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.guingamp-paimpol.com/offres/plage-de-kerarzic-paimpol-fr-6956374/",
+      "slug": "paimpol",
+      "title": "Plage de Kerarzic",
+      "lat": 48.7669167,
+      "lon": -3.0057627,
+      "kind": "html",
+      "depth": 2,
+      "sha256": "92dc32aaab8b9ac04cfba90d12f4c46aba8361371fa1196648b6f8ace181e2b0",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.guingamp-paimpol.com/offres/port-de-paimpol-paimpol-fr-6956400/",
+      "slug": "paimpol",
+      "title": "Port de Paimpol",
+      "lat": 48.779782,
+      "lon": -3.048828,
+      "kind": "html",
+      "depth": 2,
+      "sha256": "ff9575f5ad519404d2c907470911d65604e9d6fe534f82e0817df01615f8f029",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.guingamp-paimpol.com/offres/aire-de-stationnement-et-services-de-la-ferme-de-kerloury-paimpol-fr-6970544/",
+      "slug": "paimpol",
+      "title": "Aire de stationnement et services de la Ferme de Kerloury",
+      "lat": 48.7896,
+      "lon": -3.08339,
+      "kind": "html",
+      "depth": 2,
+      "sha256": "70eb3f115fae28b6452b2844eded42a6f1c3390bd1f36f354e1db279f2590d2a",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-dormir/tous-les-hebergements/la-ferme-de-kerloury-camping-chez-lhabitant-paimpol-fr-4064646/",
+      "slug": "paimpol",
+      "title": "La Ferme de Kerloury : Camping chez l'habitant",
+      "lat": 48.7915,
+      "lon": -3.08459,
+      "kind": "html",
+      "depth": 2,
+      "sha256": "fa6831ab17f5bc8053fd65599b3f135c2367f3f51589329b0f6723ee6a2edf6b",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.camping-paimpol.com/",
+      "slug": "paimpol",
+      "title": "Camping de Cruckin · Camping municipal de Cruckin",
+      "kind": "html",
+      "depth": 0,
+      "sha256": "451fc72e708b1e12eb9d41752fbbedaecc5d9ab646d9c6cc8dce56acc0fd674f",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.camping-paimpol.com/listes/les-services/",
+      "slug": "paimpol",
+      "title": "Camping de Cruckin · Les services",
+      "kind": "html",
+      "depth": 1,
+      "sha256": "13dbfb6efa4ad05d8aacfcddcb1415650a7acf6b8e2ea310b97f3b867cf5903c",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.camping-paimpol.com/emplacements/",
+      "slug": "paimpol",
+      "title": "Camping de Cruckin · Emplacements",
+      "kind": "html",
+      "depth": 1,
+      "sha256": "4ca198d8ad85e4df571368d03f9df589f7028c763e2cdd2381334f3aa450dee3",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.camping-paimpol.com/stationnement-camping-car/",
+      "slug": "paimpol",
+      "title": "Camping de Cruckin · Stationnement camping-car",
+      "kind": "html",
+      "depth": 1,
+      "sha256": "57ff09910615616d44ec51e75dea2594539a81ee3ef8493b44ce6bff467ac99d",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.camping-paimpol.com/tarifs/",
+      "slug": "paimpol",
+      "title": "Camping de Cruckin · Tarifs",
+      "kind": "html",
+      "depth": 1,
+      "sha256": "4da8d5692a309e34299f3cf2717b1e27d72d2fc1e51029cfbee2a5476f9ba874",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.leneptune.com/fr/",
+      "slug": "lanloup",
+      "title": "Camping Le Neptune · Notre camping familial à 20 minutes de Paimpol",
+      "kind": "html",
+      "depth": 0,
+      "sha256": "34805faf5f023c4803f88530e90cb1db8e2e73db7c41378c758f71c113415ccb",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.leneptune.com/fr/camping-services-paimpol/",
+      "slug": "lanloup",
+      "title": "Camping Le Neptune · Nos services 4 étoiles au camping",
+      "kind": "html",
+      "depth": 1,
+      "sha256": "b83e6f3897e6778f36c7bf00582ecb21fc6627ba29b58539d793d8e1e4642bb5",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.leneptune.com/fr/location-emplacements-paimpol/",
+      "slug": "lanloup",
+      "title": "Camping Le Neptune · Emplacement de camping à Paimpol dans les Côtes d'Armor",
+      "kind": "html",
+      "depth": 1,
+      "sha256": "13a64594fb51f7255d810e8c8f7a180956032cfae6ec94357603bf4e1d5daf49",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.leneptune.com/fr/camping-pas-cher-cote-armor/",
+      "slug": "lanloup",
+      "title": "Camping Le Neptune · Camping pas cher dans les Côtes d'Armor",
+      "kind": "html",
+      "depth": 1,
+      "sha256": "a74cb2a833f105da12eb0ee2f982c15bf3b935becf23a0a6a13ca6259e57522d",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.lafermedekerloury.fr/camping",
+      "slug": "paimpol",
+      "title": "La Ferme de Kerloury · Le camping à la ferme un Eco lieu à Paimpol",
+      "kind": "html",
+      "depth": 0,
+      "sha256": "d416b297c3925277da646a768d6e32f7e5d6798478070faa5151801fefd86da5",
+      "checked": "2026-12-30T15:56:42+00:00",
+      "new": true
     }
   ],
   "exploration": {
     "session": {
-      "started": "2026-12-30T14:17:24+00:00",
-      "minutes": 60,
-      "passes": 4,
+      "started": "2026-12-30T15:46:42+00:00",
+      "minutes": 10,
+      "passes": 1,
       "reason": "Durée atteinte",
-      "seconds": 3600.0,
-      "requests": 51,
-      "traffic": 6332713
+      "seconds": 600.0,
+      "requests": 70,
+      "traffic": 13298421
     },
     "day": "2026-12-30",
-    "traffic": 9712038,
-    "month": 9712038,
-    "requests": 78,
+    "traffic": 37859271,
+    "month": 37859271,
+    "requests": 184,
     "sites": {
       "plehedel.fr": {
-        "visited": 5,
-        "ignored": 53,
+        "visited": 2,
+        "ignored": 14,
         "errors": 0,
-        "duplicates": 33,
+        "duplicates": 18,
         "dropped": 0,
         "depth": 1,
         "stop": "",
         "pending": 0,
         "retained": 1,
-        "requests": 12
+        "requests": 15
       },
       "www.lanloup.bzh": {
-        "visited": 5,
-        "ignored": 132,
+        "visited": 2,
+        "ignored": 33,
         "errors": 0,
-        "duplicates": 4,
+        "duplicates": 1,
         "dropped": 0,
         "depth": 1,
         "stop": "",
         "pending": 0,
         "retained": 1,
-        "requests": 12
+        "requests": 15
       },
       "www.ville-paimpol.fr": {
-        "visited": 9,
-        "ignored": 480,
+        "visited": 6,
+        "ignored": 123,
         "errors": 0,
-        "duplicates": 120,
+        "duplicates": 81,
         "dropped": 0,
         "depth": 2,
         "stop": "",
         "pending": 0,
         "retained": 5,
-        "requests": 20
+        "requests": 27
       },
       "www.cotesdarmor.com": {
-        "visited": 16,
+        "visited": 13,
         "ignored": 131,
         "errors": 0,
-        "duplicates": 36,
+        "duplicates": 0,
         "dropped": 0,
         "depth": 1,
         "stop": "",
         "pending": 0,
         "retained": 10,
-        "requests": 34
+        "requests": 48
+      },
+      "www.guingamp-paimpol.com": {
+        "visited": 19,
+        "ignored": 70,
+        "errors": 0,
+        "duplicates": 0,
+        "dropped": 0,
+        "depth": 2,
+        "stop": "",
+        "pending": 0,
+        "retained": 15,
+        "requests": 33
+      },
+      "www.tourismebretagne.com": {
+        "visited": 6,
+        "ignored": 64,
+        "errors": 0,
+        "duplicates": 0,
+        "dropped": 0,
+        "depth": 2,
+        "stop": "",
+        "pending": 0,
+        "retained": 1,
+        "requests": 16
+      },
+      "www.camping-paimpol.com": {
+        "visited": 5,
+        "ignored": 27,
+        "errors": 0,
+        "duplicates": 22,
+        "dropped": 0,
+        "depth": 1,
+        "stop": "",
+        "pending": 0,
+        "retained": 5,
+        "requests": 8
+      },
+      "www.leneptune.com": {
+        "visited": 4,
+        "ignored": 35,
+        "errors": 0,
+        "duplicates": 19,
+        "dropped": 0,
+        "depth": 1,
+        "stop": "",
+        "pending": 0,
+        "retained": 4,
+        "requests": 8
+      },
+      "www.lafermedekerloury.fr": {
+        "visited": 1,
+        "ignored": 13,
+        "errors": 0,
+        "duplicates": 0,
+        "dropped": 0,
+        "depth": 0,
+        "stop": "",
+        "pending": 0,
+        "retained": 1,
+        "requests": 5
       }
     },
     "pending": 0,
-    "external": 35,
+    "external": 62,
     "limits": {
       "depth": 2,
       "host": 50,
@@ -253,13 +605,1054 @@
       "warning": 80
     },
     "archives": {
-      "html": 411829,
+      "html": 1715551,
       "pdf": 0
     },
-    "new": 0,
-    "retained": 17,
+    "new": 26,
+    "retained": 43,
     "changed": 1,
-    "storage": 412061,
+    "directory": {
+      "records": [
+        {
+          "host": "a6tkqnzvrt.zite.so",
+          "state": "excluded",
+          "label": "Hors périmètre du pilote",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.cotesdarmor.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "abbayebeauport.com",
+          "state": "pending",
+          "label": "Accès ou domaine à vérifier",
+          "origins": [
+            "DATAtourisme"
+          ],
+          "via": [],
+          "towns": [
+            "paimpol"
+          ]
+        },
+        {
+          "host": "admin.trustindex.io",
+          "state": "excluded",
+          "label": "Carte, avis ou plateforme de partage",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.leneptune.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "affaires.cotesdarmor.com",
+          "state": "excluded",
+          "label": "Hors périmètre du pilote",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.cotesdarmor.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "bookingpremium.secureholiday.net",
+          "state": "excluded",
+          "label": "Réseau social, carte ou réservation",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.cotesdarmor.com",
+            "www.guingamp-paimpol.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "boutique.guingamp-paimpol.com",
+          "state": "excluded",
+          "label": "Hors périmètre du pilote",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.guingamp-paimpol.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "cinemapaimpol.fr",
+          "state": "pending",
+          "label": "Pertinence à vérifier",
+          "origins": [
+            "DATAtourisme"
+          ],
+          "via": [],
+          "towns": [
+            "paimpol"
+          ]
+        },
+        {
+          "host": "connaisancedumonde.com",
+          "state": "pending",
+          "label": "Pertinence à vérifier",
+          "origins": [
+            "DATAtourisme"
+          ],
+          "via": [],
+          "towns": [
+            "paimpol"
+          ]
+        },
+        {
+          "host": "facebook.com",
+          "state": "excluded",
+          "label": "Réseau social, carte ou réservation",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.guingamp-paimpol.com",
+            "www.tourismebretagne.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "festival-paimpol-mon-amour.fr",
+          "state": "pending",
+          "label": "Pertinence à vérifier",
+          "origins": [
+            "DATAtourisme"
+          ],
+          "via": [],
+          "towns": [
+            "paimpol"
+          ]
+        },
+        {
+          "host": "fr.mappy.com",
+          "state": "excluded",
+          "label": "Carte, avis ou plateforme de partage",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.guingamp-paimpol.com",
+            "www.tourismebretagne.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "fr.pinterest.com",
+          "state": "excluded",
+          "label": "Réseau social, carte ou réservation",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.cotesdarmor.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "groupes.cotesdarmor.com",
+          "state": "excluded",
+          "label": "Hors périmètre du pilote",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.cotesdarmor.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "maps.apple.com",
+          "state": "excluded",
+          "label": "Carte, avis ou plateforme de partage",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.guingamp-paimpol.com",
+            "www.tourismebretagne.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "maps.google.com",
+          "state": "excluded",
+          "label": "Réseau social, carte ou réservation",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.cotesdarmor.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "paimpol-festival.bzh",
+          "state": "pending",
+          "label": "Pertinence à vérifier",
+          "origins": [
+            "DATAtourisme"
+          ],
+          "via": [],
+          "towns": [
+            "paimpol"
+          ]
+        },
+        {
+          "host": "pinterest.com",
+          "state": "excluded",
+          "label": "Réseau social, carte ou réservation",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.guingamp-paimpol.com",
+            "www.tourismebretagne.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "plehedel.fr",
+          "state": "active",
+          "label": "Mairie",
+          "origins": [
+            "Mairie"
+          ],
+          "via": [],
+          "towns": []
+        },
+        {
+          "host": "portail-associations.3douest.com",
+          "state": "excluded",
+          "label": "Hors périmètre du pilote",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.ville-paimpol.fr"
+          ],
+          "towns": []
+        },
+        {
+          "host": "premium.secureholiday.net",
+          "state": "excluded",
+          "label": "Réseau social, carte ou réservation",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.leneptune.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "pro.tourismebretagne.bzh",
+          "state": "excluded",
+          "label": "Hors périmètre du pilote",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.tourismebretagne.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "reservation.secureholiday.net",
+          "state": "excluded",
+          "label": "Réseau social, carte ou réservation",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.leneptune.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "share.google",
+          "state": "excluded",
+          "label": "Carte, avis ou plateforme de partage",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.leneptune.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "tourisme-broceliande.bzh",
+          "state": "excluded",
+          "label": "Hors périmètre du pilote",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.leneptune.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "toutvivre.cotesdarmor.com",
+          "state": "excluded",
+          "label": "Hors périmètre du pilote",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.cotesdarmor.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "twitter.com",
+          "state": "excluded",
+          "label": "Réseau social, carte ou réservation",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.camping-paimpol.com",
+            "www.guingamp-paimpol.com",
+            "www.tourismebretagne.com",
+            "www.ville-paimpol.fr"
+          ],
+          "towns": []
+        },
+        {
+          "host": "voyagistes.tourismebretagne.com",
+          "state": "excluded",
+          "label": "Hors périmètre du pilote",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.tourismebretagne.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.abbayebeauport.com",
+          "state": "pending",
+          "label": "Accès ou domaine à vérifier",
+          "origins": [
+            "DATAtourisme"
+          ],
+          "via": [],
+          "towns": [
+            "paimpol"
+          ]
+        },
+        {
+          "host": "www.ajoca.fr",
+          "state": "excluded",
+          "label": "Hors périmètre du pilote",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "plehedel.fr"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.bison-fute.gouv.fr",
+          "state": "excluded",
+          "label": "Hors périmètre du pilote",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.ville-paimpol.fr"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.bobinesdefemme.com",
+          "state": "pending",
+          "label": "Pertinence à vérifier",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.lanloup.bzh"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.brehat-evasion.fr",
+          "state": "pending",
+          "label": "Pertinence à vérifier",
+          "origins": [
+            "DATAtourisme"
+          ],
+          "via": [],
+          "towns": [
+            "paimpol"
+          ]
+        },
+        {
+          "host": "www.breizhgo.bzh",
+          "state": "excluded",
+          "label": "Hors périmètre du pilote",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "plehedel.fr",
+            "www.ville-paimpol.fr"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.brest.aeroport.bzh",
+          "state": "excluded",
+          "label": "Hors périmètre du pilote",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.ville-paimpol.fr"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.bretagna-vacanze.com",
+          "state": "excluded",
+          "label": "Version étrangère de Tourisme Bretagne",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.tourismebretagne.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.bretagne-reisen.de",
+          "state": "excluded",
+          "label": "Version étrangère de Tourisme Bretagne",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.tourismebretagne.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.bretagne-tabi.jp",
+          "state": "excluded",
+          "label": "Version étrangère de Tourisme Bretagne",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.tourismebretagne.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.bretagne-vakantie.com",
+          "state": "excluded",
+          "label": "Version étrangère de Tourisme Bretagne",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.tourismebretagne.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.bretagne.bzh",
+          "state": "pending",
+          "label": "Pertinence à vérifier",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.lafermedekerloury.fr"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.brittanytourism.com",
+          "state": "excluded",
+          "label": "Version étrangère de Tourisme Bretagne",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.tourismebretagne.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.brittanytourism.com.cn",
+          "state": "excluded",
+          "label": "Version étrangère de Tourisme Bretagne",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.tourismebretagne.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.cad22.com",
+          "state": "pending",
+          "label": "Source locale à qualifier",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.cotesdarmor.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.camping-paimpol.com",
+          "state": "active",
+          "label": "Camping de Cruckin",
+          "origins": [
+            "35 domaines initiaux",
+            "Exploitant"
+          ],
+          "via": [
+            "www.ville-paimpol.fr"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.camping2be.com",
+          "state": "excluded",
+          "label": "Carte, avis ou plateforme de partage",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.leneptune.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.chateaudelanloup.bzh",
+          "state": "pending",
+          "label": "Pertinence à vérifier",
+          "origins": [
+            "DATAtourisme"
+          ],
+          "via": [],
+          "towns": [
+            "lanloup"
+          ]
+        },
+        {
+          "host": "www.cotesdarmor.com",
+          "state": "active",
+          "label": "Côtes d’Armor Destination",
+          "origins": [
+            "Tourisme"
+          ],
+          "via": [],
+          "towns": []
+        },
+        {
+          "host": "www.creasit.fr",
+          "state": "excluded",
+          "label": "Hors périmètre du pilote",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.ville-paimpol.fr"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.dalmardmarine.com",
+          "state": "pending",
+          "label": "Pertinence à vérifier",
+          "origins": [
+            "DATAtourisme"
+          ],
+          "via": [],
+          "towns": [
+            "paimpol"
+          ]
+        },
+        {
+          "host": "www.facebook.com",
+          "state": "excluded",
+          "label": "Réseau social, carte ou réservation",
+          "origins": [
+            "35 domaines initiaux",
+            "DATAtourisme"
+          ],
+          "via": [
+            "plehedel.fr",
+            "www.camping-paimpol.com",
+            "www.cotesdarmor.com",
+            "www.guingamp-paimpol.com",
+            "www.lafermedekerloury.fr",
+            "www.leneptune.com",
+            "www.tourismebretagne.com",
+            "www.ville-paimpol.fr"
+          ],
+          "towns": [
+            "paimpol"
+          ]
+        },
+        {
+          "host": "www.geek-tonic.com",
+          "state": "excluded",
+          "label": "Hors périmètre du pilote",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.leneptune.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.google.com",
+          "state": "excluded",
+          "label": "Réseau social, carte ou réservation",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.guingamp-paimpol.com",
+            "www.tourismebretagne.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.google.fr",
+          "state": "excluded",
+          "label": "Réseau social, carte ou réservation",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.cotesdarmor.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.guingamp-paimpol-agglo.bzh",
+          "state": "pending",
+          "label": "Source locale à qualifier",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "plehedel.fr",
+            "www.lanloup.bzh"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.guingamp-paimpol.com",
+          "state": "active",
+          "label": "Office de tourisme Guingamp – Baie de Paimpol",
+          "origins": [
+            "35 domaines initiaux",
+            "DATAtourisme",
+            "Tourisme"
+          ],
+          "via": [
+            "www.cotesdarmor.com",
+            "www.lanloup.bzh"
+          ],
+          "towns": [
+            "paimpol"
+          ]
+        },
+        {
+          "host": "www.guingamp-paimpol.mobi",
+          "state": "pending",
+          "label": "Source locale à qualifier",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "plehedel.fr"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.idevstudio.fr",
+          "state": "excluded",
+          "label": "Hors périmètre du pilote",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.lafermedekerloury.fr"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.impulsionpro.fr",
+          "state": "excluded",
+          "label": "Hors périmètre du pilote",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "plehedel.fr"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.instagram.com",
+          "state": "excluded",
+          "label": "Réseau social, carte ou réservation",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.cotesdarmor.com",
+            "www.guingamp-paimpol.com",
+            "www.lafermedekerloury.fr",
+            "www.leneptune.com",
+            "www.tourismebretagne.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.intagram.com",
+          "state": "excluded",
+          "label": "Carte, avis ou plateforme de partage",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.guingamp-paimpol.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.itirando.bzh",
+          "state": "pending",
+          "label": "Source locale à qualifier",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.ville-paimpol.fr"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.just.fr",
+          "state": "excluded",
+          "label": "Hors périmètre du pilote",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.lanloup.bzh"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.lafermedekerloury.fr",
+          "state": "active",
+          "label": "La Ferme de Kerloury",
+          "origins": [
+            "35 domaines initiaux",
+            "DATAtourisme",
+            "Exploitant"
+          ],
+          "via": [
+            "www.cotesdarmor.com"
+          ],
+          "towns": [
+            "paimpol"
+          ]
+        },
+        {
+          "host": "www.lanloup-hebergements.com",
+          "state": "pending",
+          "label": "Accès ou domaine à vérifier",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.lanloup.bzh"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.lanloup.bzh",
+          "state": "active",
+          "label": "Mairie",
+          "origins": [
+            "Mairie"
+          ],
+          "via": [],
+          "towns": []
+        },
+        {
+          "host": "www.leneptune.com",
+          "state": "active",
+          "label": "Camping Le Neptune",
+          "origins": [
+            "35 domaines initiaux",
+            "DATAtourisme",
+            "Exploitant"
+          ],
+          "via": [
+            "www.cotesdarmor.com",
+            "www.lanloup.bzh"
+          ],
+          "towns": [
+            "lanloup"
+          ]
+        },
+        {
+          "host": "www.limagequiparle.org",
+          "state": "pending",
+          "label": "Pertinence à vérifier",
+          "origins": [
+            "DATAtourisme"
+          ],
+          "via": [],
+          "towns": [
+            "paimpol"
+          ]
+        },
+        {
+          "host": "www.linkedin.com",
+          "state": "excluded",
+          "label": "Réseau social, carte ou réservation",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.guingamp-paimpol.com",
+            "www.tourismebretagne.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.manoirdelanoeverte.fr",
+          "state": "pending",
+          "label": "Pertinence à vérifier",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.lanloup.bzh"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.meteoblue.com",
+          "state": "excluded",
+          "label": "Hors périmètre du pilote",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.guingamp-paimpol.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.plehedel.fr",
+          "state": "excluded",
+          "label": "Alias de la mairie de Pléhédel",
+          "origins": [
+            "35 domaines initiaux",
+            "DATAtourisme"
+          ],
+          "via": [
+            "www.cotesdarmor.com",
+            "www.guingamp-paimpol.com"
+          ],
+          "towns": [
+            "plehedel"
+          ]
+        },
+        {
+          "host": "www.prevision-meteo.ch",
+          "state": "excluded",
+          "label": "Hors périmètre du pilote",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.lanloup.bzh"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.rennes.aeroport.fr",
+          "state": "excluded",
+          "label": "Hors périmètre du pilote",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.ville-paimpol.fr"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.tiktok.com",
+          "state": "excluded",
+          "label": "Réseau social, carte ou réservation",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.cotesdarmor.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.tourismebretagne.com",
+          "state": "active",
+          "label": "Tourisme Bretagne",
+          "origins": [
+            "Tourisme"
+          ],
+          "via": [],
+          "towns": []
+        },
+        {
+          "host": "www.touristerezh-breizh.bzh",
+          "state": "pending",
+          "label": "Pertinence à vérifier",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.tourismebretagne.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.vacaciones-bretana.com",
+          "state": "excluded",
+          "label": "Version étrangère de Tourisme Bretagne",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.tourismebretagne.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.ville-paimpol.fr",
+          "state": "active",
+          "label": "Mairie",
+          "origins": [
+            "DATAtourisme",
+            "Mairie"
+          ],
+          "via": [],
+          "towns": [
+            "paimpol"
+          ]
+        },
+        {
+          "host": "www.vivarmor.fr",
+          "state": "pending",
+          "label": "Pertinence à vérifier",
+          "origins": [
+            "DATAtourisme"
+          ],
+          "via": [],
+          "towns": [
+            "paimpol"
+          ]
+        },
+        {
+          "host": "www.waze.com",
+          "state": "excluded",
+          "label": "Carte, avis ou plateforme de partage",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.guingamp-paimpol.com",
+            "www.tourismebretagne.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.youtube.com",
+          "state": "excluded",
+          "label": "Réseau social, carte ou réservation",
+          "origins": [
+            "35 domaines initiaux"
+          ],
+          "via": [
+            "www.cotesdarmor.com",
+            "www.lafermedekerloury.fr",
+            "www.leneptune.com",
+            "www.ville-paimpol.fr"
+          ],
+          "towns": []
+        },
+        {
+          "host": "www.zoo-tregomeur.com",
+          "state": "excluded",
+          "label": "Hors périmètre du pilote",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.leneptune.com"
+          ],
+          "towns": []
+        },
+        {
+          "host": "youtu.be",
+          "state": "excluded",
+          "label": "Carte, avis ou plateforme de partage",
+          "origins": [
+            "Lien externe"
+          ],
+          "via": [
+            "www.leneptune.com"
+          ],
+          "towns": []
+        }
+      ],
+      "date": "2026-12-30",
+      "places": {
+        "paimpol": 42,
+        "lanloup": 3,
+        "plehedel": 1
+      },
+      "linked": {
+        "paimpol": 26,
+        "lanloup": 2,
+        "plehedel": 1
+      }
+    },
+    "storage": 1716158,
     "warning": false
   }
 }

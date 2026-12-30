@@ -191,6 +191,7 @@ def build(review):
     for row in records:
         known.update(v for link in row["sources"]+row["pistes"] if (v:=pilot_urls.identity(link["url"])))
     directory = pilot_urls.catalog(set())
+    directory.pop("exploration",None)  # Annuaire détaillé réservé à la rubrique Exploration.
     for row in records:
         matches = pilot_urls.matches(row,directory["pages"])
         # Un titre public déjà indexé peut guider une recherche, mais sa

@@ -450,8 +450,8 @@ async function readProof(id){
 const section=new URLSearchParams(location.search).get("section");
 if(section==="exploration"){
     const css=document.createElement("link");
-    css.rel="stylesheet";css.href="/static/exploration.css?v=2";document.head.append(css);
-    import("./exploration.js?v=2").then(m=>m.mount({esc,link}))
+    css.rel="stylesheet";css.href="/static/exploration.css?v=3";document.head.append(css);
+    import("./exploration.js?v=3").then(m=>m.mount({esc,link}))
         .catch(()=>{$("summary").textContent="Exploration indisponible";
             document.querySelector("main").innerHTML='<a href="?">‹ Découvertes</a><p role="alert">Bilan indisponible. Actualisez la page.</p>';});
 }else if(section==="couverture"){

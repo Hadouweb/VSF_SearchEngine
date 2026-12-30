@@ -13,6 +13,71 @@ const gauge=(title,value,max,format=fmt)=>`<div class="ex-gauge"><div class="ex-
     <span>${format(value)} / ${format(max)}</span></div>
     <progress aria-label="${title}" max="${max}" value="${value}"></progress></div>`;
 
+function renderDirectory(data,sites,communes,esc,selectHost){
+    const box=el("annuaire");
+    if(!data){box.hidden=true;return;}
+    const rows=data.records;
+    const tally=k=>rows.filter(r=>r.state===k).length;
+    const sum=values=>Object.values(values).reduce((a,b)=>a+b,0);
+    const labels={active:"Autorisés",pending:"À qualifier",excluded:"Écartés"};
+    const badges={active:"Autorisé",pending:"À qualifier",excluded:"Écarté"};
+    const origins=[...new Set(rows.flatMap(r=>r.origins))].sort();
+    const named=h=>h.replace(/^www\./,"");
+    const normalize=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+    const params=new URLSearchParams(location.search);
+    const open=params.has("annuaire")||location.hash==="#annuaire";
+    box.innerHTML=`<div class="ex-line"><h2>Annuaire des sources</h2><b>${rows.length} domaines</b></div>
+        <div class="ex-tally">${Object.entries(labels).map(([k,label])=>
+            `<button data-state="${k}"><b>${tally(k)}</b>${label}</button>`).join("")}</div>
+        <p>Un nouveau domaine doit être validé avant toute exploration. Une même source peut apparaître dans plusieurs listes.</p>
+        <details id="ex-index" ${open?"open":""}><summary>Consulter les domaines</summary>
+            <div class="ex-find">
+                <input type="search" id="ex-find" placeholder="Nom ou domaine" aria-label="Rechercher une source">
+                <select id="ex-origin" aria-label="Origine des domaines"><option value="">Toutes les origines</option>
+                ${origins.map(o=>`<option value="${esc(o)}">${esc(o)} (${rows.filter(r=>r.origins.includes(o)).length})</option>`).join("")}</select>
+            </div>
+            <div class="ex-line"><b id="ex-size" role="status"></b><button id="ex-clear">Tout afficher</button></div>
+            <div id="ex-domains"></div>
+        </details>
+        <details><summary>DATAtourisme · ${sum(data.places)} fiches locales</summary>
+            <p>Export Bretagne du ${data.date.split("-").reverse().join("/")} · ${sum(data.linked)} fiches avec site Web. Sélection GPS dans les trois communes.</p>
+            ${Object.entries(communes).map(([slug,name])=>`<p>${esc(name)} · ${data.linked[slug]||0} sur ${data.places[slug]||0} avec un site</p>`).join("")}
+            <p><a href="https://www.data.gouv.fr/datasets/datatourisme-la-plateforme-nationale-des-donnees-touristiques" rel="noopener noreferrer" target="_blank">ADN Tourisme · DATAtourisme (Licence Ouverte) ↗</a></p>
+        </details>`;
+    let state="";
+    function update(){
+        const q=normalize(el("ex-find").value.trim()),origin=el("ex-origin").value;
+        const filtered=rows.filter(r=>(!state||state===r.state)&&(!origin||r.origins.includes(origin))&&
+            normalize(r.host+" "+r.label+" "+r.towns.map(k=>communes[k]).join(" ")).includes(q));
+        box.querySelectorAll("[data-state]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.state===state));
+        el("ex-size").textContent=count(filtered.length,"domaine");
+        el("ex-domains").innerHTML=filtered.map(r=>{
+            const n=sites[r.host]?.retained||0;
+            return `<div class="ex-domain"><div class="ex-line"><b>${esc(r.host)}</b>
+                <span class="ex-${r.state}">${badges[r.state]}</span></div>
+                ${r.label==="Mairie"?"":`<p>${esc(r.label)}</p>`}
+                <small>${r.origins.map(esc).join(" · ")}${r.towns.length?" ("+r.towns.map(k=>esc(communes[k])).join(", ")+")":""}</small>
+                ${r.via?.length?`<p>Référencé par ${r.via.map(h=>esc(named(h))).join(", ")}</p>`:""}
+                ${n?`<button data-host="${esc(r.host)}">Voir les pistes de ${esc(named(r.host))} (${n}) →</button>`:""}</div>`;
+        }).join("")||"<p>Aucune source pour ces critères.</p>";
+    }
+    el("ex-find").oninput=update;
+    el("ex-origin").onchange=update;
+    box.onclick=e=>{
+        const b=e.target.closest("button");if(!b)return;
+        if(b.dataset.host)return selectHost(b.dataset.host);
+        if(b.id==="ex-clear"){state="";el("ex-find").value=el("ex-origin").value="";}
+        if(b.dataset.state){
+            state=state===b.dataset.state?"":b.dataset.state;
+            el("ex-index").open=true;
+        }
+        update();
+    };
+    update();
+    el("ex-jump").onclick=()=>{el("ex-index").open=true;};
+    if(open)requestAnimationFrame(()=>box.scrollIntoView());
+}
+
 export async function mount({esc,link}){
     const main=document.querySelector("main");
     main.id="exploration";
@@ -33,8 +98,8 @@ export async function mount({esc,link}){
     const endedEarly=manual&&session.reason!=="Durée atteinte";
     el("stamp").textContent="VSF · "+date(snapshot);
     const slug=new URLSearchParams(location.search).get("commune");
-    let city=Object.hasOwn(communes,slug)?slug:"";
-    main.innerHTML=`<div class="ex-line ex-nav"><a href="?">‹ Découvertes</a><a href="?section=couverture">Couverture</a>
+    let city=Object.hasOwn(communes,slug)?slug:"",source="";
+    main.innerHTML=`<div class="ex-line ex-nav"><a href="?">‹ Découvertes</a><a id="ex-jump" href="#annuaire">Annuaire</a><a href="?section=couverture">Couverture</a>
         <button id="ex-refresh">Actualiser ↻</button></div>
         <section class="ex-head">
         <div class="ex-line"><strong>${endedEarly?"Collecte interrompue":partial?"Collecte partielle":"Collecte terminée"}</strong>
@@ -53,6 +118,7 @@ export async function mount({esc,link}){
         <div class="ex-grid"><div>
         <section><h2>Par commune</h2><div id="ex-towns"></div>
         <p>Les rapprochements par nom ou distance sont à vérifier. Ils ne modifient ni les scores ni les fiches VSF.</p></section>
+        <section id="annuaire"></section>
         <section><h2>Budget du pilote</h2><p>Cumul du ${date(stamp).split(" ")[0]} · heure de Paris</p>
         ${gauge("Requêtes",x.requests,limits.requests)}
         ${gauge("Téléchargements",x.traffic,limits.traffic,size)}
@@ -95,9 +161,10 @@ export async function mount({esc,link}){
             return `<button data-city="${esc(id)}" aria-pressed="${city===id}"><b>${esc(name)}</b>
                 <span>${rows.length} URL · ${count(spots(rows),"spot")} <span aria-hidden="true">›</span></span></button>`;
         }).join("");
-        const rows=pages.filter(p=>!city||p.slug===city).sort((a,b)=>Number(!!b.new)-Number(!!a.new)||b.spots.length-a.spots.length);
+        const rows=pages.filter(p=>(!city||p.slug===city)&&(!source||host(p)===source)).sort((a,b)=>Number(!!b.new)-Number(!!a.new)||b.spots.length-a.spots.length);
         el("ex-pages").innerHTML=`<div class="ex-line"><h2>Pistes · ${esc(tabs[city])}</h2>
             <a href="#ex-towns">Communes ↑</a></div>
+            ${source?`<div class="ex-line ex-selected"><b>${esc(source)}</b><button id="ex-all">Retirer le filtre ×</button></div>`:""}
             <a href="?section=couverture&internet=1&commune=${city}">Voir dans Couverture →</a>
             ${rows.map(p=>`<div class="ex-page"><small>${esc(communes[p.slug])} · ${esc(host(p).replace(/^www\./,""))}
                 ${p.new?" · Nouvelle URL":""}${p.kind==="pdf"?" · PDF":""}${p.known?" · Déjà connue":""}</small>
@@ -106,10 +173,20 @@ export async function mount({esc,link}){
                 ${p.spots.map(s=>`<a class="ex-match" href="?section=couverture&commune=${p.slug}&fiche=spot-${Number(s.id)}">
                     ${esc(s.name)} #${Number(s.id)} · ${esc(s.reason)} →</a>`).join("")}</div>`).join("")||"<p>Aucune piste.</p>"}`;
     }
+    renderDirectory(x.directory,x.sites,communes,esc,h=>{
+        source=h;
+        city="";
+        history.replaceState(null,"","?section=exploration#ex-pages");
+        draw();
+        el("ex-pages").scrollIntoView();
+    });
+    el("ex-pages").onclick=e=>{
+        if(e.target.id==="ex-all"){source="";draw();}
+    };
     el("ex-towns").onclick=e=>{
         const target=e.target.closest("button");
         if(!target)return;
-        city=target.dataset.city;
+        source="";city=target.dataset.city;
         history.replaceState(null,"","?section=exploration"+(city?"&commune="+city:""));
         draw();
         if(matchMedia("(max-width:760px)").matches)el("ex-pages").scrollIntoView();

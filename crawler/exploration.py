@@ -21,14 +21,15 @@ from zoneinfo import ZoneInfo
 from bs4 import BeautifulSoup
 from lxml.etree import XMLSyntaxError
 
-from crawler.communes import AGENT, DIRECTORY, OUTPUT, SITEMAP, TOWNS, TOWN_PATH, local, sitemap
+from crawler.communes import AGENT, DIRECTORY, OUTPUT, TOWNS, TOWN_PATH, local, sitemap
+from crawler.annuaire import STARTS, PORTALS, OPERATORS, References, directory, offer_town, portal_links, portal_position
 from crawler.discovery import normalize_url, is_crawl_trap
 from matching.territoire import locate
 
 ROOT = OUTPUT.parents[1] / "data/exploration"
 LIMITS = dict(depth=2, host=50, requests=500, queue=10_000, traffic=250_000_000,
               pdf=10_000_000, html=4_000_000, storage=2_000_000_000, warning=80)
-HOSTS = [*TOWNS, DIRECTORY]
+HOSTS = list(STARTS)
 TOPIC = re.compile(r"camping|parking|stationnement|pique.nique|aire.de.service|vidange|eau.potable|sanitaires|toilettes", re.I)
 PARIS = ZoneInfo("Europe/Paris")
 
@@ -193,7 +194,13 @@ class Client:
         self.rules = RobotFileParser()
 
     def robots(self):
-        _, body = self.get(self.base+"/robots.txt", robots=True)
+        try:
+            _, body = self.get(self.base+"/robots.txt", robots=True)
+        except Skip as exc:
+            # Fichier absent (RFC 9309 §2.3.1.3). Toute autre erreur bloque le site.
+            if str(exc) not in ("HTTP 404","HTTP 410"):
+                raise
+            body = b""
         self.rules.parse(body.decode("utf-8-sig","replace").splitlines())
         self.delay = max(self.delay, self.rules.crawl_delay(AGENT) or 0)
 
@@ -256,10 +263,15 @@ def candidates(soup, page, host, external, ignored):
             target = urlsplit(url).hostname
             if target != host:
                 if target and target not in HOSTS:
-                    external.add(target)
+                    if isinstance(external,References):
+                        external.record(target,host)
+                    else:
+                        external.add(target)
                 continue
             path = urlsplit(url).path
-            if (host in TOWNS and local(url,host) and not is_crawl_trap(url)
+            if host in OPERATORS and local(url,host) and path in OPERATORS[host][3]:
+                yield url,OPERATORS[host][0]
+            elif (host in TOWNS and local(url,host) and not is_crawl_trap(url)
                     and (TOWN_PATH.fullmatch(path) or TOPIC.search(path)
                          or (path.lower().endswith(".pdf") and TOPIC.search(a.get_text(" ",strip=True))))):
                 yield url,TOWNS[host]
@@ -280,7 +292,22 @@ def describe(url, slug, soup):
     row["title"] = " ".join(title.stripped_strings).split("|")[0].strip()[:130]
     if not row["title"]:
         return
-    if urlsplit(url).hostname == DIRECTORY:
+    host = urlsplit(url).hostname
+    if host in PORTALS:
+        if offer_town(url,host)!=slug:
+            return
+        position = portal_position(soup)
+        if position:
+            if locate(position)!=slug:
+                return
+            row.update(position)
+    elif host in OPERATORS:
+        town,name,entry,paths = OPERATORS[host]
+        if town!=slug or urlsplit(url).path not in paths|{entry}:
+            return
+        if name.casefold() not in row["title"].casefold():
+            row["title"] = name+" · "+row["title"]
+    elif host == DIRECTORY:
         location = soup.select_one("[data-gl]")
         if location and re.fullmatch(r"[0-9.]+,-[0-9.]+", location["data-gl"]):
             lat,lon = map(float,location["data-gl"].split(","))
@@ -300,7 +327,7 @@ def visit(host, budget, waiting, external, seen=None):
     if seen is None:
         seen = set()
     queue = deque()
-    start = client.base + (SITEMAP if host==DIRECTORY else "/")
+    start = client.base + STARTS[host]
 
     def add(url,slug,depth):
         if url in seen:
@@ -314,7 +341,7 @@ def visit(host, budget, waiting, external, seen=None):
             queue.append((url,slug,depth))
 
     seen.discard(start)
-    add(start,TOWNS.get(host),0)
+    add(start,OPERATORS[host][0] if host in OPERATORS else TOWNS.get(host),0)
     try:
         if queue:
             client.robots()
@@ -333,12 +360,16 @@ def visit(host, budget, waiting, external, seen=None):
                     for child,town in sitemap(body):
                         add(child,town,1)
                     continue
+                if host in PORTALS and slug is None:
+                    for child,town in portal_links(body,host,depth):
+                        add(child,town,depth+1)
+                    continue
                 kind = "pdf" if final.lower().endswith(".pdf") else "html"
                 soup = BeautifulSoup(body,"lxml") if kind=="html" else None
                 if soup:
                     for child,town in candidates(soup,final,host,external,ignored):
                         add(child,town,depth+1)
-                row = describe(final,slug,soup) if depth else None
+                row = describe(final,slug,soup) if depth or host in OPERATORS else None
                 if not row:
                     if depth:
                         ignored.add(final)
@@ -367,7 +398,7 @@ def monitor(budget, minutes):
     initial = budget.data["requests"], budget.data["traffic"]
     info = dict(started=datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 minutes=minutes, passes=0, reason="Parcours terminé")
-    sites, pages, external = {}, {}, set()
+    sites, pages, external = {}, {}, References()
     seen = {host:set() for host in HOSTS}
     waiting = 0
     try:
@@ -382,8 +413,10 @@ def monitor(budget, minutes):
                 waiting += stats["pending"]
                 pages.update(rows)
                 previous = sites.get(host,{})
-                for k in ("visited","errors","duplicates","dropped","retained","ignored"):
+                for k in ("visited","errors","duplicates","dropped","ignored"):
                     stats[k] += previous.get(k,0)
+                # L’accueil d’un exploitant peut être relu à chaque passage.
+                stats["retained"] = sum(urlsplit(url).netloc==host for url in pages)
                 stats["depth"] = max(stats["depth"],previous.get("depth",0))
                 sites[host] = dict(stats,requests=budget.data["hosts"].get(host,0))
                 print(host, sites[host],flush=True)
@@ -443,6 +476,7 @@ def run(root=ROOT, output=OUTPUT, limits=LIMITS, *, minutes=None):
                       archives=dict(budget.archives),new=len(pages.keys()-old.keys()),retained=len(pages),
                       changed=sum(bool(old[u].get("sha256")) and old[u]["sha256"]!=r["sha256"]
                                   for u,r in pages.items() if u in old))
+        report["directory"] = directory(external,last.get("directory",{}).get("records",[]))
         payload = dict(date=stamp,pages=[*pages.values(),*saved],exploration=report)
         # Le journal final inclut le marqueur de fin, écrit après le bilan.
         report["storage"] = sum(p.stat().st_size for p in root.iterdir() if p.is_file() and p!=budget.path)

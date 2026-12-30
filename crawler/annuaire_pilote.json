@@ -1,0 +1,219 @@
+{
+  "external": [
+    "a6tkqnzvrt.zite.so",
+    "affaires.cotesdarmor.com",
+    "bookingpremium.secureholiday.net",
+    "fr.pinterest.com",
+    "groupes.cotesdarmor.com",
+    "maps.google.com",
+    "portail-associations.3douest.com",
+    "toutvivre.cotesdarmor.com",
+    "twitter.com",
+    "www.ajoca.fr",
+    "www.bison-fute.gouv.fr",
+    "www.bobinesdefemme.com",
+    "www.breizhgo.bzh",
+    "www.brest.aeroport.bzh",
+    "www.cad22.com",
+    "www.camping-paimpol.com",
+    "www.creasit.fr",
+    "www.facebook.com",
+    "www.google.fr",
+    "www.guingamp-paimpol-agglo.bzh",
+    "www.guingamp-paimpol.com",
+    "www.guingamp-paimpol.mobi",
+    "www.impulsionpro.fr",
+    "www.instagram.com",
+    "www.itirando.bzh",
+    "www.just.fr",
+    "www.lafermedekerloury.fr",
+    "www.lanloup-hebergements.com",
+    "www.leneptune.com",
+    "www.manoirdelanoeverte.fr",
+    "www.plehedel.fr",
+    "www.prevision-meteo.ch",
+    "www.rennes.aeroport.fr",
+    "www.tiktok.com",
+    "www.youtube.com"
+  ],
+  "datatourisme": {
+    "date": "2026-12-30",
+    "places": {
+      "paimpol": 42,
+      "lanloup": 3,
+      "plehedel": 1
+    },
+    "linked": {
+      "paimpol": 26,
+      "lanloup": 2,
+      "plehedel": 1
+    },
+    "hosts": {
+      "abbayebeauport.com": [
+        "paimpol"
+      ],
+      "cinemapaimpol.fr": [
+        "paimpol"
+      ],
+      "connaisancedumonde.com": [
+        "paimpol"
+      ],
+      "festival-paimpol-mon-amour.fr": [
+        "paimpol"
+      ],
+      "paimpol-festival.bzh": [
+        "paimpol"
+      ],
+      "www.abbayebeauport.com": [
+        "paimpol"
+      ],
+      "www.brehat-evasion.fr": [
+        "paimpol"
+      ],
+      "www.chateaudelanloup.bzh": [
+        "lanloup"
+      ],
+      "www.dalmardmarine.com": [
+        "paimpol"
+      ],
+      "www.facebook.com": [
+        "paimpol"
+      ],
+      "www.guingamp-paimpol.com": [
+        "paimpol"
+      ],
+      "www.lafermedekerloury.fr": [
+        "paimpol"
+      ],
+      "www.leneptune.com": [
+        "lanloup"
+      ],
+      "www.limagequiparle.org": [
+        "paimpol"
+      ],
+      "www.plehedel.fr": [
+        "plehedel"
+      ],
+      "www.ville-paimpol.fr": [
+        "paimpol"
+      ],
+      "www.vivarmor.fr": [
+        "paimpol"
+      ]
+    }
+  },
+  "referrers": {
+    "a6tkqnzvrt.zite.so": [
+      "www.cotesdarmor.com"
+    ],
+    "affaires.cotesdarmor.com": [
+      "www.cotesdarmor.com"
+    ],
+    "bookingpremium.secureholiday.net": [
+      "www.cotesdarmor.com"
+    ],
+    "fr.pinterest.com": [
+      "www.cotesdarmor.com"
+    ],
+    "groupes.cotesdarmor.com": [
+      "www.cotesdarmor.com"
+    ],
+    "maps.google.com": [
+      "www.cotesdarmor.com"
+    ],
+    "portail-associations.3douest.com": [
+      "www.ville-paimpol.fr"
+    ],
+    "toutvivre.cotesdarmor.com": [
+      "www.cotesdarmor.com"
+    ],
+    "twitter.com": [
+      "www.ville-paimpol.fr"
+    ],
+    "www.ajoca.fr": [
+      "plehedel.fr"
+    ],
+    "www.bison-fute.gouv.fr": [
+      "www.ville-paimpol.fr"
+    ],
+    "www.bobinesdefemme.com": [
+      "www.lanloup.bzh"
+    ],
+    "www.breizhgo.bzh": [
+      "plehedel.fr",
+      "www.ville-paimpol.fr"
+    ],
+    "www.brest.aeroport.bzh": [
+      "www.ville-paimpol.fr"
+    ],
+    "www.cad22.com": [
+      "www.cotesdarmor.com"
+    ],
+    "www.camping-paimpol.com": [
+      "www.ville-paimpol.fr"
+    ],
+    "www.creasit.fr": [
+      "www.ville-paimpol.fr"
+    ],
+    "www.facebook.com": [
+      "plehedel.fr",
+      "www.cotesdarmor.com",
+      "www.ville-paimpol.fr"
+    ],
+    "www.google.fr": [
+      "www.cotesdarmor.com"
+    ],
+    "www.guingamp-paimpol-agglo.bzh": [
+      "plehedel.fr",
+      "www.lanloup.bzh"
+    ],
+    "www.guingamp-paimpol.com": [
+      "www.cotesdarmor.com",
+      "www.lanloup.bzh"
+    ],
+    "www.guingamp-paimpol.mobi": [
+      "plehedel.fr"
+    ],
+    "www.impulsionpro.fr": [
+      "plehedel.fr"
+    ],
+    "www.instagram.com": [
+      "www.cotesdarmor.com"
+    ],
+    "www.itirando.bzh": [
+      "www.ville-paimpol.fr"
+    ],
+    "www.just.fr": [
+      "www.lanloup.bzh"
+    ],
+    "www.lafermedekerloury.fr": [
+      "www.cotesdarmor.com"
+    ],
+    "www.lanloup-hebergements.com": [
+      "www.lanloup.bzh"
+    ],
+    "www.leneptune.com": [
+      "www.cotesdarmor.com",
+      "www.lanloup.bzh"
+    ],
+    "www.manoirdelanoeverte.fr": [
+      "www.lanloup.bzh"
+    ],
+    "www.plehedel.fr": [
+      "www.cotesdarmor.com"
+    ],
+    "www.prevision-meteo.ch": [
+      "www.lanloup.bzh"
+    ],
+    "www.rennes.aeroport.fr": [
+      "www.ville-paimpol.fr"
+    ],
+    "www.tiktok.com": [
+      "www.cotesdarmor.com"
+    ],
+    "www.youtube.com": [
+      "www.cotesdarmor.com",
+      "www.ville-paimpol.fr"
+    ]
+  }
+}

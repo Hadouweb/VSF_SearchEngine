@@ -158,7 +158,7 @@ class Exploration(unittest.TestCase):
         out=self.root.parent/(self.root.name+".json")
         self.addCleanup(out.unlink,missing_ok=True)
         ex.write(out,dict(date="2026-01-01",pages=[]))
-        with patch.object(ex.time,"monotonic",side_effect=lambda:clock[0]), \
+        with patch.object(ex,"HOSTS",[*ex.TOWNS,ex.DIRECTORY]), patch.object(ex.time,"monotonic",side_effect=lambda:clock[0]), \
                 patch.object(ex.time,"sleep",side_effect=tick), \
                 patch.object(ex.Client,"get",get), patch("builtins.print"):
             first=ex.run(self.root,out)["exploration"]

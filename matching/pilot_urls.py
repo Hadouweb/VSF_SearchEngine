@@ -5,10 +5,11 @@ import re
 import unicodedata
 from urllib.parse import urlsplit
 
+from crawler.annuaire import STARTS
 from matching.service_evidence import distance_m
 
 PAGES = Path(__file__).resolve().parents[1]/"crawler/sources_pilotes.json"
-HOSTS = {"plehedel.fr","lanloup.bzh","ville-paimpol.fr","guingamp-paimpol-agglo.bzh","cotesdarmor.com"}
+HOSTS = {h.removeprefix("www.") for h in STARTS} | {"guingamp-paimpol-agglo.bzh"}
 GENERIC = {"parking","stationnement","place","camping","campings","service","services",
            "aire","aires","cars","fourgon","municipal","centre","ville","accueil","nuit",
            "plehedel","lanloup","paimpol","bourg","plage","bretagne","france","mairie","communal","gratuit"}
