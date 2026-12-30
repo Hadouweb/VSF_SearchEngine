@@ -1,0 +1,26 @@
+#exploration{max-width:1100px;padding-bottom:32px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.ex-line,#ex-towns button{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.ex-nav{min-height:54px}
+#exploration section{border:1px solid var(--edge);background:white;border-radius:16px;padding:clamp(14px,2vw,22px);margin-bottom:14px}
+#exploration h2{margin:0 0 8px;font-size:20px}
+#exploration .ex-head{background:#113f3d;color:#eef8f3;border-color:transparent}
+.ex-head strong{color:#a5efcd}
+.ex-head p,.ex-head span{color:#d2e5df;font-size:13px}
+.ex-numbers{display:grid;grid-template-columns:repeat(3,1fr);margin:16px 0;gap:8px;font-size:13px;line-height:1.26}
+.ex-numbers b{display:block;font-size:clamp(28px,4vw,36px);letter-spacing:-.04em}
+.ex-grid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:14px;align-items:start}
+#ex-towns button{width:100%;padding:12px 10px;border-radius:9px;color:var(--ink);font-weight:400}
+#ex-towns button[aria-pressed=true]{background:#daf2e6;color:#075b46}
+#ex-towns button span span{margin-left:6px}
+#exploration details,.ex-page{border-top:1px solid var(--edge);margin-top:11px;padding-top:11px}
+#exploration summary{min-height:26px;font-size:14px}
+.ex-match{display:inline-block;font-size:13px;border-radius:7px;background:#eef5f2;padding:8px;margin:6px 6px 0 0;color:#255555}
+.ex-gauge{margin:14px auto;font-size:13px}
+.ex-gauge progress{width:100%;height:8px;border:0;border-radius:5px;appearance:none;background:#e4ede9;overflow:hidden}
+.ex-gauge progress::-webkit-progress-bar{background:#e4ede9}
+.ex-gauge progress::-webkit-progress-value{background:#007c64}
+.ex-gauge progress::-moz-progress-bar{background:#007c64}
+#exploration p{font-size:13px}
+.ex-alert{background:#fff0d6;color:#803d05;padding:12px;border-radius:7px;margin:0 0 14px}
+@media(max-width:760px){.ex-grid{display:block}#ex-pages{scroll-margin:12px}.ex-nav{font-size:13px}}
+.ex-head .ex-new{border-top:1px solid #ffffff38;padding-top:10px;margin-top:12px}.ex-new a{color:#a5efcd}

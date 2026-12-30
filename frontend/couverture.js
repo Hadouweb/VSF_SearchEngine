@@ -51,7 +51,7 @@ export async function mount({esc,fold,link,readProof,pointTitle}){
         (Date.now()-new Date(data.date).getTime()>35*60000?" · À actualiser":"");
     stamp();setInterval(stamp,60000);
     main.innerHTML=`<div class="cv-line"><a href="/vsf/revue">‹ Découvertes</a>
-        <button id="cv-refresh">Actualiser ↻</button></div>
+        <a href="?section=exploration">Exploration</a><button id="cv-refresh">Actualiser ↻</button></div>
         <div id="cv-cities" class="cv-tabs"></div>
         ${!data.zone?'<p class="cv-warning">Relevé de zone en attente. Seules les fiches des dossiers existants et de leur voisinage sont disponibles. Actualisez après la prochaine lecture VSF.</p>':""}
         ${!data.web?'<p class="cv-warning">Corpus Web indisponible. Seules les preuves déjà rattachées sont utilisées.</p>':""}
@@ -62,7 +62,7 @@ export async function mount({esc,fold,link,readProof,pointTitle}){
         </details>
         <details class="cv-audit" id="cv-internet" ${params.has("internet")?"open":""}>
             <summary><span id="cv-web-label">Pistes Internet</span><small id="cv-web-state" role="status"></small></summary>
-            <div id="cv-web-results"></div>
+            <button type="button" id="cv-local">Compléter depuis ce navigateur</button><div id="cv-web-results"></div>
         </details>
         <details class="cv-method"><summary>Périmètre et dates des sources</summary>
         <p>Un dossier par fiche VSF lue dans les limites de la commune, même sans preuve. La zone couvre les spots, l’eau, les vidanges, les douches, les toilettes, l’électricité et les tables de pique-nique. Les autres services ne sont visibles que dans le relevé détaillé.</p>
@@ -78,7 +78,7 @@ export async function mount({esc,fold,link,readProof,pointTitle}){
     q.value=params.get("q")||"";
     let internet={}, selected=null;
     const online=p=>`<div class="cv-link">${link(p.url,p.title)}
-        <small>${esc(new URL(p.url).hostname.replace(/^www\./,""))} · ${day(p.date||data.internet.date)}</small>
+        <small>${esc(new URL(p.url).hostname.replace(/^www\./,""))} · ${day(p.checked||p.date||data.internet.date)}</small>
         ${p.reason?`<p>${esc(p.reason)}</p>`:""}
         ${p.query?`<small>Recherche « ${esc(p.query)} »</small>`:""}</div>`;
     function webPanel(){
@@ -88,16 +88,16 @@ export async function mount({esc,fold,link,readProof,pointTitle}){
         const count=new Set(pages.map(p=>p.url)).size;
         const pending=states.some(s=>s.done<s.jobs);
         const partial=states.some(s=>s.errors);
-        const message=pending?"Recherche en cours…":partial?"Recherche partielle":"Recherche terminée";
+        const message=!states.some(s=>s.jobs)?"Catalogue du pilote":pending?"Recherche en cours…":partial?"Recherche partielle":"Recherche terminée";
         el("cv-web-label").textContent="Pistes Internet · "+count+" URL";
         el("cv-web-state").textContent=message;
-        el("cv-web-results").innerHTML=`<p>Liens à vérifier, sans effet sur la confiance. La recherche interroge les sites locaux depuis ce navigateur et réutilise les réponses pendant 24 h. Les fiches touristiques et les liens des mairies ont été collectés séparément le ${day(data.internet.date)}.</p>
+        el("cv-web-results").innerHTML=`<p>Liens à vérifier, sans effet sur la confiance. La recherche complémentaire est manuelle, hors budget du collecteur. Elle interroge les sites locaux depuis ce navigateur et garde les réponses 24 h. Dernière collecte du pilote le ${day(data.internet.date)}.</p>
             ${partial?"<p>Au moins une recherche n’a pas abouti. Les autres résultats restent disponibles.</p>":""}
             ${selectedCities.map(slug=>{
                 const state=internet[slug];
                 const spots=records.filter(p=>p.kind==="spot"&&p.slug===slug);
                 return `<h3>${esc(communes[slug])} · ${state.pages.length} URL</h3>
-                <small>${spots.filter(p=>p.urls.length).length} spot(s) avec piste sur ${spots.length} · ${state.done-state.errors}/${state.jobs} recherches abouties</small>
+                <small>${spots.filter(p=>p.urls.length).length} spot(s) avec piste sur ${spots.length}${state.jobs?" · "+(state.done-state.errors)+"/"+state.jobs+" recherches abouties":""}</small>
                 ${state.pages.map(page=>{
                     const matches=spots.filter(p=>p.urls.some(item=>item.url===page.url));
                     return online(page)+(matches.length?`<div class="cv-links">${matches.map(p=>`<button data-open="${key(p)}">${esc(title(p))} #${p.id} →</button>`).join("")}</div>`:"<small>Piste communale, sans attribution à un spot.</small>");
@@ -209,8 +209,14 @@ export async function mount({esc,fold,link,readProof,pointTitle}){
     q.oninput=draw;
     el("cv-level").onchange=e=>{level=e.target.value;draw();};
     draw();
-    research(data,states=>{internet=states;webPanel();}).catch(()=>{
-        el("cv-web-state").textContent="Recherche interrompue";
-    });
+    for(const slug of Object.keys(communes)){
+        internet[slug]={pages:data.internet.pages.filter(p=>p.slug===slug),jobs:0,done:0,errors:0};
+    }
+    webPanel();
+    el("cv-local").onclick=async e=>{
+        e.target.hidden=true;
+        try{await research(data,states=>{internet=states;webPanel();});}
+        catch{el("cv-web-state").textContent="Recherche interrompue";}
+    };
     if(params.get("fiche"))open(params.get("fiche"));
 }

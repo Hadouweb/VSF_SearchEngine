@@ -131,7 +131,7 @@ function updateFilters(){
     const total=(a,k)=>entries.filter(x=>!x.contextOnly&&x.action===a&&(!k||x.kind===k)).length;
     $("filters").innerHTML=Object.entries(sections).map(([k,name])=>
         `<button data-action="${k}" aria-pressed="${action===k}">${name} <b>${total(k)}</b></button>`).join("")+
-        `<button type="button" data-coverage>Couverture</button><button class="pending" data-action="unassigned" aria-pressed="${action==="unassigned"}" title="Dossiers sans spot identifié ni proposition de spot">À qualifier <b>${total("unassigned")}</b></button>`;
+        `<button type="button" data-coverage>Couverture</button><button type="button" data-explore>Exploration</button><button class="pending" data-action="unassigned" aria-pressed="${action==="unassigned"}" title="Dossiers sans spot identifié ni proposition de spot">À qualifier <b>${total("unassigned")}</b></button>`;
     let base=entries.filter(x=>!x.contextOnly&&x.action===action&&x.kind===kind);
     const facets=$("facets");
     facets.innerHTML=action==="unassigned"?
@@ -364,6 +364,7 @@ function start(data){
         $("query").value="";filter="all";fieldFilter=decisionFilter=category=hostFilter="";current=extra=null;refresh(true,true);
     }
     $("filters").onclick=e=>{
+        if(e.target.closest("[data-explore]"))return location.assign("?section=exploration");
         if(e.target.closest("[data-coverage]"))return location.assign("?section=couverture");
         const b=e.target.closest("[data-action]");if(!b)return;
         action=b.dataset.action;
@@ -446,10 +447,16 @@ async function readProof(id){
         if(token===proofToken)$("proof-text").textContent="Texte indisponible. L’extrait reste consultable dans le dossier.";
     }
 }
-const coverage=new URLSearchParams(location.search).get("section")==="couverture";
-if(coverage){
+const section=new URLSearchParams(location.search).get("section");
+if(section==="exploration"){
+    const css=document.createElement("link");
+    css.rel="stylesheet";css.href="/static/exploration.css?v=1";document.head.append(css);
+    import("./exploration.js?v=1").then(m=>m.mount({esc,link}))
+        .catch(()=>{$("summary").textContent="Exploration indisponible";
+            document.querySelector("main").innerHTML='<a href="?">‹ Découvertes</a><p role="alert">Bilan indisponible. Actualisez la page.</p>';});
+}else if(section==="couverture"){
     const css=document.createElement("link");
     css.rel="stylesheet";css.href="/static/couverture.css?v=2";document.head.append(css);
-    import("./couverture.js?v=2").then(m=>m.mount({esc,fold,link,readProof,pointTitle}))
+    import("./couverture.js?v=3").then(m=>m.mount({esc,fold,link,readProof,pointTitle}))
         .catch(()=>{$("summary").textContent="Couverture indisponible. Actualisez la page.";});
 }else readReview().then(start).catch(e=>{$("summary").textContent="Revue indisponible · "+e.message;});

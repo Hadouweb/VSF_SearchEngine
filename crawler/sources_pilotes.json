@@ -1,105 +1,257 @@
 {
-  "date": "2026-12-30T13:34:35.042742+00:00",
+  "date": "2026-12-30T14:03:50+00:00",
   "pages": [
     {
-      "slug": "lanloup",
-      "title": "Camping Le Neptune",
-      "url": "https://www.cotesdarmor.com/fr/fiche/hotellerie-de-plein-air/camping-le-neptune-lanloup_TFOHPABRE0220B146CR/",
-      "lat": 48.714649,
-      "lon": -2.966071
-    },
-    {
-      "slug": "paimpol",
-      "title": "La Ferme de Kerloury : Camping chez l’habitant",
-      "url": "https://www.cotesdarmor.com/fr/fiche/hotellerie-de-plein-air/la-ferme-de-kerloury-camping-chez-l-habitant-paimpol_TFOHPABRE022V53MV0E/",
-      "lat": 48.7915,
-      "lon": -3.08459
-    },
-    {
-      "slug": "paimpol",
-      "title": "Plage de la Tossen",
-      "url": "https://www.cotesdarmor.com/fr/fiche/equipements-de-loisirs/plage-de-la-tossen-paimpol_TFOLOIBRE022V50D5EY/",
-      "lat": 48.782993,
-      "lon": -3.03619
-    },
-    {
-      "slug": "paimpol",
-      "title": "Pointe de Guilben",
-      "url": "https://www.cotesdarmor.com/fr/fiche/patrimoine-naturel/pointe-de-guilben-paimpol_TFOPNABRE0220HA62ZA/",
-      "lat": 48.780773,
-      "lon": -3.016345
-    },
-    {
-      "slug": "paimpol",
-      "title": "Port de Paimpol",
-      "url": "https://www.cotesdarmor.com/fr/fiche/equipements-de-loisirs/port-de-paimpol-paimpol_TFOLOIBRE0220L00050/",
-      "lat": 48.779781,
-      "lon": -3.048828
-    },
-    {
-      "slug": "paimpol",
-      "title": "Cale de Kerpalud",
-      "url": "https://www.cotesdarmor.com/fr/fiche/equipements-de-loisirs/cale-de-kerpalud-paimpol_TFOLOIBRE022V5188P1/",
-      "lat": 48.785496,
-      "lon": -3.044195
-    },
-    {
-      "slug": "lanloup",
-      "title": "Aire de stationnement de Lanloup – Parking du Bourg",
-      "url": "https://www.cotesdarmor.com/fr/fiche/aires/aire-de-stationnement-de-lanloup-parking-du-bourg-lanloup_TFOB0018BRE0220004W/",
-      "lat": 48.713779,
-      "lon": -2.96405
-    },
-    {
-      "slug": "lanloup",
-      "title": "Camping Le Neptune",
-      "url": "https://www.cotesdarmor.com/fr/fiche/aires/camping-le-neptune-lanloup_TFOB0018BRE02200029/",
-      "lat": 48.713627,
-      "lon": -2.966899
-    },
-    {
-      "slug": "paimpol",
-      "title": "Aire de stationnement Pierre Loti",
-      "url": "https://www.cotesdarmor.com/fr/fiche/aires/aire-de-stationnement-pierre-loti-paimpol_TFOB0018BRE0220000G/",
-      "lat": 48.784328,
-      "lon": -3.046314
-    },
-    {
-      "slug": "plehedel",
-      "title": "Aire d’accueil et de service de l’étang",
-      "url": "https://www.cotesdarmor.com/fr/fiche/aires/aire-d-accueil-et-de-service-de-l-etang-plehedel_TFOB0018BRE0220004S/",
-      "lat": 48.691784,
-      "lon": -3.007119
-    },
-    {
+      "url": "https://plehedel.fr/vie-pratique/",
       "slug": "plehedel",
       "title": "Vie pratique",
-      "url": "https://plehedel.fr/vie-pratique/"
+      "kind": "html",
+      "depth": 1,
+      "sha256": "24e95f2c297a93e46ec6225355b2f6f3aa9b029a9d4edc4d04e8664fc633a005",
+      "checked": "2026-12-30T14:03:50+00:00"
     },
     {
+      "url": "https://www.lanloup.bzh/category/vie-economique/les-commercants/",
       "slug": "lanloup",
       "title": "Bienvenue à Lanloup - Degemer mat e Sant Loup",
-      "url": "https://www.lanloup.bzh/category/vie-economique/les-commercants/"
+      "kind": "html",
+      "depth": 1,
+      "sha256": "638e417187e49e743b5cbdd872a8177bd9d74ef637236d53a3077e2b7f7bd412",
+      "checked": "2026-12-30T14:03:50+00:00"
     },
     {
+      "url": "https://www.ville-paimpol.fr/listes/paimpol-pratique/",
       "slug": "paimpol",
       "title": "Paimpol pratique",
-      "url": "https://www.ville-paimpol.fr/listes/paimpol-pratique/"
+      "kind": "html",
+      "depth": 1,
+      "sha256": "438e4e6211c9adfe5fc75bdce872d2c002ee406ebfeeace5f69e4439260d8525",
+      "checked": "2026-12-30T14:03:50+00:00"
     },
     {
+      "url": "https://www.ville-paimpol.fr/comment-venir/",
       "slug": "paimpol",
       "title": "Comment venir ?",
-      "url": "https://www.ville-paimpol.fr/comment-venir/"
+      "kind": "html",
+      "depth": 1,
+      "sha256": "5696dcedba563a611314f0f8090f185a0d304d2392b808cfbc2c23a61da46d03",
+      "checked": "2026-12-30T14:03:50+00:00"
     },
     {
+      "url": "https://www.ville-paimpol.fr/aires-de-jeux-et-pique-nique/",
+      "slug": "paimpol",
+      "title": "Aires de jeux et pique-nique",
+      "kind": "html",
+      "depth": 1,
+      "sha256": "8b6bcdaf7fbb6ef7e7df18f2adfff3c6ac5aeccf27225c66f1909565830be5d1",
+      "checked": "2026-12-30T14:03:50+00:00",
+      "new": true
+    },
+    {
+      "url": "https://www.ville-paimpol.fr/camping/",
       "slug": "paimpol",
       "title": "Camping de Cruckin",
-      "url": "https://www.ville-paimpol.fr/camping/"
+      "kind": "html",
+      "depth": 1,
+      "sha256": "6b8c92f3e3c1ca6cceebf1b4113b2567206a758d1f0b9a6d7e0f17037aec63af",
+      "checked": "2026-12-30T14:03:50+00:00"
     },
     {
+      "url": "https://www.ville-paimpol.fr/foire-aux-questions-mobilite-stationnement/",
       "slug": "paimpol",
       "title": "Mobilité/Stationnement",
-      "url": "https://www.ville-paimpol.fr/foire-aux-questions-mobilite-stationnement/"
+      "kind": "html",
+      "depth": 2,
+      "sha256": "3b247e0dbb2a17b87ca26346dca73f7c6636749d475d0fdaf1e2b4b261e5a44b",
+      "checked": "2026-12-30T14:03:50+00:00"
+    },
+    {
+      "url": "https://www.cotesdarmor.com/fr/fiche/hotellerie-de-plein-air/camping-le-neptune-lanloup_TFOHPABRE0220B146CR/",
+      "slug": "lanloup",
+      "title": "Camping Le Neptune",
+      "lat": 48.714649,
+      "lon": -2.966071,
+      "kind": "html",
+      "depth": 1,
+      "sha256": "fc611589475fc1b6b406ed3e59bf1ccbcf76a5173d8907f07cafcdb2e4935662",
+      "checked": "2026-12-30T14:03:50+00:00"
+    },
+    {
+      "url": "https://www.cotesdarmor.com/fr/fiche/hotellerie-de-plein-air/la-ferme-de-kerloury-camping-chez-l-habitant-paimpol_TFOHPABRE022V53MV0E/",
+      "slug": "paimpol",
+      "title": "La Ferme de Kerloury : Camping chez l’habitant",
+      "lat": 48.7915,
+      "lon": -3.08459,
+      "kind": "html",
+      "depth": 1,
+      "sha256": "2f87055bd7c61e1919b2a2c74c0aa30d25533c26b74456ad531a7470fe20f0bc",
+      "checked": "2026-12-30T14:03:50+00:00"
+    },
+    {
+      "url": "https://www.cotesdarmor.com/fr/fiche/equipements-de-loisirs/plage-de-la-tossen-paimpol_TFOLOIBRE022V50D5EY/",
+      "slug": "paimpol",
+      "title": "Plage de la Tossen",
+      "lat": 48.782993,
+      "lon": -3.03619,
+      "kind": "html",
+      "depth": 1,
+      "sha256": "c522dfbbbe143c2086df661be818c636fffa4f1a99b38a176788b65015d09311",
+      "checked": "2026-12-30T14:03:50+00:00"
+    },
+    {
+      "url": "https://www.cotesdarmor.com/fr/fiche/patrimoine-naturel/pointe-de-guilben-paimpol_TFOPNABRE0220HA62ZA/",
+      "slug": "paimpol",
+      "title": "Pointe de Guilben",
+      "lat": 48.780773,
+      "lon": -3.016345,
+      "kind": "html",
+      "depth": 1,
+      "sha256": "a0dab7abac776d467c3b8445348a942135ec98ae97ee5cd05cff8bcf1b06a26d",
+      "checked": "2026-12-30T14:03:50+00:00"
+    },
+    {
+      "url": "https://www.cotesdarmor.com/fr/fiche/equipements-de-loisirs/port-de-paimpol-paimpol_TFOLOIBRE0220L00050/",
+      "slug": "paimpol",
+      "title": "Port de Paimpol",
+      "lat": 48.779781,
+      "lon": -3.048828,
+      "kind": "html",
+      "depth": 1,
+      "sha256": "567687ef62ea9db37a31c360d28de5c87ebdaf7512ad3349d555b42ffb9d08a8",
+      "checked": "2026-12-30T14:03:50+00:00"
+    },
+    {
+      "url": "https://www.cotesdarmor.com/fr/fiche/equipements-de-loisirs/cale-de-kerpalud-paimpol_TFOLOIBRE022V5188P1/",
+      "slug": "paimpol",
+      "title": "Cale de Kerpalud",
+      "lat": 48.785496,
+      "lon": -3.044195,
+      "kind": "html",
+      "depth": 1,
+      "sha256": "b00cfebdf0f5e6fb5e7ddfe4b63faf404a66619c65e9351e9fbf03f13c3ef56d",
+      "checked": "2026-12-30T14:03:50+00:00"
+    },
+    {
+      "url": "https://www.cotesdarmor.com/fr/fiche/aires/aire-de-stationnement-de-lanloup-parking-du-bourg-lanloup_TFOB0018BRE0220004W/",
+      "slug": "lanloup",
+      "title": "Aire de stationnement de Lanloup – Parking du Bourg",
+      "lat": 48.713779,
+      "lon": -2.96405,
+      "kind": "html",
+      "depth": 1,
+      "sha256": "fc077ed728540766005bac84bc68a5c1593fdfed4e48d97449ac20de87738c5c",
+      "checked": "2026-12-30T14:03:50+00:00"
+    },
+    {
+      "url": "https://www.cotesdarmor.com/fr/fiche/aires/camping-le-neptune-lanloup_TFOB0018BRE02200029/",
+      "slug": "lanloup",
+      "title": "Camping Le Neptune",
+      "lat": 48.713627,
+      "lon": -2.966899,
+      "kind": "html",
+      "depth": 1,
+      "sha256": "908fe96cc6d093ac5f8332005d797bd2f65452357c7f4e2851f460a59c20106c",
+      "checked": "2026-12-30T14:03:50+00:00"
+    },
+    {
+      "url": "https://www.cotesdarmor.com/fr/fiche/aires/aire-de-stationnement-pierre-loti-paimpol_TFOB0018BRE0220000G/",
+      "slug": "paimpol",
+      "title": "Aire de stationnement Pierre Loti",
+      "lat": 48.784328,
+      "lon": -3.046314,
+      "kind": "html",
+      "depth": 1,
+      "sha256": "7352858a91b0d12456109a3c5253f67370fa21e933f080ab7f05e9347f4f6f30",
+      "checked": "2026-12-30T14:03:50+00:00"
+    },
+    {
+      "url": "https://www.cotesdarmor.com/fr/fiche/aires/aire-d-accueil-et-de-service-de-l-etang-plehedel_TFOB0018BRE0220004S/",
+      "slug": "plehedel",
+      "title": "Aire d’accueil et de service de l’étang",
+      "lat": 48.691784,
+      "lon": -3.007119,
+      "kind": "html",
+      "depth": 1,
+      "sha256": "94506e9499e44d809f98033663d178c4d80462c76a3ddd198a966ffc9831d2bc",
+      "checked": "2026-12-30T14:03:50+00:00"
     }
-  ]
+  ],
+  "exploration": {
+    "day": "2026-12-30",
+    "traffic": 3379325,
+    "month": 3379325,
+    "requests": 27,
+    "sites": {
+      "plehedel.fr": {
+        "visited": 2,
+        "ignored": 14,
+        "errors": 0,
+        "duplicates": 18,
+        "dropped": 0,
+        "depth": 1,
+        "stop": "",
+        "pending": 0,
+        "retained": 1,
+        "requests": 3
+      },
+      "www.lanloup.bzh": {
+        "visited": 2,
+        "ignored": 33,
+        "errors": 0,
+        "duplicates": 1,
+        "dropped": 0,
+        "depth": 1,
+        "stop": "",
+        "pending": 0,
+        "retained": 1,
+        "requests": 3
+      },
+      "www.ville-paimpol.fr": {
+        "visited": 6,
+        "ignored": 123,
+        "errors": 0,
+        "duplicates": 81,
+        "dropped": 0,
+        "depth": 2,
+        "stop": "",
+        "pending": 0,
+        "retained": 5,
+        "requests": 7
+      },
+      "www.cotesdarmor.com": {
+        "visited": 13,
+        "ignored": 131,
+        "errors": 0,
+        "duplicates": 0,
+        "dropped": 0,
+        "depth": 1,
+        "stop": "",
+        "pending": 0,
+        "retained": 10,
+        "requests": 14
+      }
+    },
+    "pending": 0,
+    "external": 35,
+    "limits": {
+      "depth": 2,
+      "host": 50,
+      "requests": 500,
+      "queue": 10000,
+      "traffic": 250000000,
+      "pdf": 10000000,
+      "html": 4000000,
+      "storage": 2000000000,
+      "warning": 80
+    },
+    "archives": {
+      "html": 391467,
+      "pdf": 0
+    },
+    "new": 1,
+    "retained": 17,
+    "changed": 0,
+    "storage": 391696,
+    "warning": false
+  }
 }

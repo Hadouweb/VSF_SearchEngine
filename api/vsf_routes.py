@@ -77,9 +77,12 @@ def local_review(section: str = ""):
                 from matching.communal_status import current
                 with path.open(encoding="utf-8") as file:
                     return JSONResponse(current(json.load(file)), headers={"Cache-Control": "no-store"})
-            if section == "couverture":
+            if section in ("couverture","exploration"):
                 with _coverage_lock:
                     result = _coverage(path, path.stat().st_mtime_ns)
+                if section == "exploration":
+                    from matching.pilot_urls import exploration
+                    result = exploration(result)
                 return JSONResponse(result, headers={"Cache-Control": "no-store"})
             return FileResponse(path, media_type="application/json", headers={"Cache-Control": "no-store"})
         if section == "status":
@@ -90,9 +93,12 @@ def local_review(section: str = ""):
             candidates = json.loads(path.read_text(encoding="utf-8"))
             if candidates["meta"]["collecte"]==data["meta"].get("datatourisme",{}).get("date"):
                 data["nouveautes_dt"] = candidates
-        if section == "couverture":
+        if section in ("couverture","exploration"):
             from matching.couverture import build
             data = build(data)
+            if section == "exploration":
+                from matching.pilot_urls import exploration
+                data = exploration(data)
         return JSONResponse(data, headers={"Cache-Control": "no-store"})
     except FileNotFoundError:
         raise HTTPException(503, "Lecture Docker à préparer avec Revue-VSF.ps1")

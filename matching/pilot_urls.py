@@ -60,5 +60,20 @@ def matches(point, pages):
         if distance is not None:
             reasons.append(f"à {distance} m")
         found.append(dict(url=source["url"],title=source["title"],distance=distance,
-                          reason=" · ".join(reasons),name_match=bool(overlap)))
+                          reason=" · ".join(reasons),name_match=bool(overlap),checked=source.get("checked")))
     return sorted(found,key=lambda r:(not r["name_match"],r["distance"] if r["distance"] is not None else 501))
+
+
+def exploration(coverage):
+    """Les rapprochements privés restent dans la réponse de l'API Discovery."""
+    directory = catalog(set())
+    pages = directory["pages"]
+    for row in pages:
+        row["spots"] = []
+        row["known"] = identity(row["url"]) in coverage["internet"]["known"]
+    by_url = {p["url"]:p for p in pages}
+    for point in coverage["records"]:
+        for match in matches(point,pages):
+            by_url[match["url"]]["spots"].append(dict(id=point["id"],name=point["name"] or point["type"],
+                                                      reason=match["reason"]))
+    return dict(directory,communes=coverage["communes"],zone=coverage["zone"],snapshot=coverage["date"])
