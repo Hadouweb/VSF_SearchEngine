@@ -31,6 +31,16 @@ Pour actualiser les sources dans Découvertes, exécuter `.\.venv\Scripts\python
 - Une correspondance concerne le **dossier documentaire**. Elle suppose une commune et un nom concordants, avec un écart de 300 m au plus. Les cas ambigus ou les lieux voisins restent des pistes sans points. Le lien du dossier à VSF est évalué séparément. Les données d’un camping ne deviennent pas les coordonnées, le tarif ou les horaires d’un service.
 - Les portails déjà référencés peuvent diffuser la même fiche que DATAtourisme. Par prudence, le calcul compte ces reprises dans la même famille que la source Web du dossier. Les saisons sont converties à l’heure de Paris. Les prix non attribuables à une prestation précise restent dans l’archive. Les montants, relevés et résultats IA historiques ne sont pas réécrits.
 
+### Repérer les créations
+
+Après la collecte, lancer depuis la racine du moteur `.\.venv\Scripts\python.exe -B -m scripts.discover_datatourisme --capture`. Cette commande lit la zone de la copie Docker en transaction PostgreSQL `READ ONLY`, terminée par `ROLLBACK`. Sans `--capture`, elle réutilise le dernier relevé local de la même zone. Le relevé et les résultats restent sous `data/datatourisme/discovery/`, hors Git. L’interface ne se connecte jamais à Docker.
+
+Ouvrir **Nouveaux** puis choisir la source **DATAtourisme** pour les [spots](http://127.0.0.1:8017/vsf/revue?section=new&cible=spot&source=datatourisme) ou les [services](http://127.0.0.1:8017/vsf/revue?section=new&cible=service&source=datatourisme). Les propositions restent séparées des 205 dossiers de référence. Une nouvelle collecte invalide la liste précédente tant qu’elle n’a pas été recalculée.
+
+- Un spot requiert un indice d’accueil des camping-cars. Une aire de pique-nique seule ne suffit pas. Les services doivent être signalés sur le lieu. Il faut vérifier leur position exacte et les conditions d’accès avant toute création.
+- Exclure les spots à moins de 300 m d’un spot VSF, les campings ou aires spécialisées à 500 m et les services de même type à 500 m ou déjà rattachés au lieu. Le moteur compare aussi les noms, sites, propositions documentaires, autres fiches du catalogue et objets de l’index OSM local. Les noms identiques de lieux spécialisés sont contrôlés jusqu’à 15 km.
+- Les distances et règles de rapprochement sont des heuristiques. Elles peuvent masquer deux établissements proches ou manquer des doublons portant des noms différents. La couverture OSM est limitée à l’extrait local.
+
 ## Faits métier
 
 Chaque observation de la revue est reliée en mémoire à une cible, aux clés du dictionnaire et à une preuve datée. Dans Découvertes, ouvrir une cellule documentaire pour retrouver cette lecture. Une référence à un service voisin ne confirme pas son rattachement.

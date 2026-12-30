@@ -128,6 +128,10 @@ def match(group, data, source_for):
         return dict(etat="absent",collecte=stamp)
     (rank,distance,item,title,pos,addr), ambiguous = result
     exact = not rank and not ambiguous
+    return describe(stamp,item,title,pos,addr,source_for(group["info"]["source"]),distance,exact,ambiguous)
+
+
+def describe(stamp,item,title,pos,addr,origin=("inconnu",""),distance=0,exact=True,ambiguous=False):
     types = set(item["type"])
     area = "CamperVanArea" in types
     camp = "Camping" in types or ("CampingAndCaravanning" in types and "camping" in title.lower())
@@ -157,7 +161,7 @@ def match(group, data, source_for):
         fields["motorhomes"] = equipment["CamperPitch"]
     # Les portails touristiques et DATAtourisme peuvent redistribuer le même enregistrement.
     # Pour un dossier donné, pas de deuxième vote indépendant pour cette diffusion.
-    kind,family = source_for(group["info"]["source"])
+    kind,family = origin
     creator = item["hasBeenCreatedBy"]["legalName"]
     if kind=="inconnu":
         family = name_key(creator)

@@ -191,3 +191,13 @@ dialog .source-card{border-top:1px solid var(--edge);padding:16px 0}
 .matrix .dt-detail{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;text-align:left;color:inherit;line-height:1.45;overflow-wrap:anywhere}
 .matrix .dt-detail:hover{text-decoration:underline;color:#73366c}
 .matrix .dt-cell{background:#fdfafd}
+
+.dt-review{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px;padding:20px}
+.dt-review section{padding:18px;border-radius:12px;border:1px solid var(--edge);background:#fff;overflow-wrap:anywhere}
+.dt-review section:first-child{background:#fcf8fc;border-color:#eddfeb}
+.dt-review h3{margin:0 0 12px;color:var(--green);font-size:16px}
+.dt-review section:first-child h3{color:#73366c}
+.dt-review p,.dt-review dl{margin:8px 0 14px}
+.dt-review dl>div{display:grid;grid-template-columns:minmax(74px,26%) 1fr;gap:12px;padding:7px 0;border-top:1px solid var(--edge)}
+.dt-review dt,.dt-review small{color:var(--muted)}
+.dt-review dd{margin:0}

@@ -55,7 +55,13 @@ def datatourisme_record(uuid: str):
 @router.get("/api/vsf/revue")
 def local_review():
     try:
-        return JSONResponse(with_decisions(read_review()), headers={"Cache-Control": "no-store"})
+        data = with_decisions(read_review())
+        path = ROOT/"data/datatourisme/discovery/candidates.json"
+        if path.is_file():
+            candidates = json.loads(path.read_text(encoding="utf-8"))
+            if candidates["meta"]["collecte"]==data["meta"].get("datatourisme",{}).get("date"):
+                data["nouveautes_dt"] = candidates
+        return JSONResponse(data, headers={"Cache-Control": "no-store"})
     except FileNotFoundError:
         raise HTTPException(503, "Lecture Docker à préparer avec Revue-VSF.ps1")
 

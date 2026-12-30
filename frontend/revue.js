@@ -1,4 +1,5 @@
 import {serviceTypes as types,proposals,serviceView} from "./propositions.js";
+import {discoveries,mountDiscovery} from "./nouveautes-dt.js";
 import {mountSheet} from "./fiche.js?v=dt2";
 import {addReliability,levels,matchLevel,sorts,rankItems,scoreBadge} from "./fiabilite.js?v=dt1";
 import {matchesDecision,titles,titleFor} from "./tarifs.js?v=dt1";
@@ -77,7 +78,7 @@ const hosts={identified:"Spot VSF identifié",candidate:"Nouveau spot proposé",
 let entries=[],groups=[],meta,current,extra;
 let action="edit",kind="spot",filter="all",category="",hostFilter="";
 let fieldFilter="",decisionFilter="";
-let level="",sort="asc";
+let level="",sort="asc",source="";
 const decisionFilters={all:"Avec preuve",arbitrer:"À arbitrer",ajouter:"Ajouter",modifier:"Modifier",conserver:"Conserver",change:"Ajout ou modification"};
 function availableFields(){
     return Object.fromEntries(Object.entries({tarifs:"Tarif et tarification",...titles,category:titleFor("category",kind)})
@@ -102,9 +103,10 @@ function itemButton(x){
     if(x.action==="new")chips=badge(x.kind)+(service?
         `<small>${x.host==="identified"?"Spot #"+i.spot:x.host==="candidate"?"Spot candidat":"Lieu à vérifier"}</small>`:"");
     if(x.action==="unassigned")chips=`<span class="tag review">${esc(i.categorie)}</span>`;
+    if(x.g.discovery)chips=badge(x.kind)+`<small>DATAtourisme · ${service?(x.host==="identified"?"Spot #"+i.spot:x.host==="candidate"?"Spot proposé":"Lieu à vérifier"):esc(x.g.discovery.spot)}</small>`;
     if(x.reliability)chips=scoreBadge(x.reliability)+`<small>Historique · ${x.reliability.historique??"—"}</small>`;
     return `<button class="result" data-index="${entries.indexOf(x)}" data-group="${i.groupe}" aria-pressed="${current===x}">
-        <span class="line"><small>${esc(i.commune)}</small><small>${x.point?(service?"Service":"Spot")+" #"+x.point.id:"G"+i.groupe}</small></span>
+        <span class="line"><small>${esc(i.commune)}</small><small>${x.point?(service?"Service":"Spot")+" #"+x.point.id:x.g.discovery?esc(x.g.datatourisme.identifiant):"G"+i.groupe}</small></span>
         <b>${esc(title)}</b><span class="badges">${chips}</span></button>`;
 }
 function matches(x,q){
@@ -130,12 +132,23 @@ function updateFilters(){
     $("filters").innerHTML=Object.entries(sections).map(([k,name])=>
         `<button data-action="${k}" aria-pressed="${action===k}">${name} <b>${total(k)}</b></button>`).join("")+
         `<button class="pending" data-action="unassigned" aria-pressed="${action==="unassigned"}" title="Dossiers sans spot identifié ni proposition de spot">À qualifier <b>${total("unassigned")}</b></button>`;
-    const base=entries.filter(x=>!x.contextOnly&&x.action===action&&x.kind===kind);
+    let base=entries.filter(x=>!x.contextOnly&&x.action===action&&x.kind===kind);
     const facets=$("facets");
     facets.innerHTML=action==="unassigned"?
         '<p>Aucun spot identifié ou proposé. Vérifier la nature du lieu, son usage ou un éventuel doublon.</p>':
         `<div class="scope">${Object.entries(kinds).map(([k,name])=>
         `<button data-kind="${k}" aria-pressed="${k===kind}">${name} <b>${total(action,k)}</b></button>`).join("")}</div>`;
+    if(action==="new"){
+        const n=base.filter(x=>x.g.discovery).length;
+        if(n){
+            facets.insertAdjacentHTML("beforeend",`<select id="new-source" aria-label="Origine de la proposition">
+                <option value="">Toutes les sources · ${base.length}</option>
+                <option value="datatourisme" ${source==="datatourisme"?"selected":""}>DATAtourisme · ${n}</option>
+                <option value="web" ${source==="web"?"selected":""}>Web · ${base.length-n}</option></select>`);
+            $("new-source").onchange=e=>{source=e.target.value;current=extra=null;category=hostFilter=fieldFilter=decisionFilter="";refresh(true,true);};
+            if(source)base=base.filter(x=>!!x.g.discovery===(source==="datatourisme"));
+        }
+    }
     if(action==="edit"){
         const tags=["enrich","correct","conflict","review","restrict","confirm"];
         facets.insertAdjacentHTML("beforeend",`<select id="change" aria-label="Type de modification">
@@ -184,6 +197,7 @@ function updateFilters(){
     const q=fold($("query").value.trim());
     const pool=base.filter(x=>(filter==="all"||x.tags[filter])&&(!category||x.serviceType===category)&&
         (!hostFilter||x.host===hostFilter)&&matches(x,q));
+    if(action==="new"&&source==="datatourisme")return pool;
     if(meta.moteur_indisponible){
         facets.insertAdjacentHTML("beforeend",'<p role="status">Décisions indisponibles · index OSM absent</p>');
         return pool;
@@ -231,7 +245,8 @@ function refresh(toTop=false,push=false){
     $("total").textContent=list.length+(list.length===1?" fiche":" fiches");
     $("results").innerHTML=list.map(itemButton).join("");
     if(current){
-        mountSheet({g:current.g,item:current,meta,selectedField:fieldFilter,labels,types,pointTitle,price,link,proof});
+        if(current.g.discovery)mountDiscovery({item:current,esc,pointTitle,link,date});
+        else mountSheet({g:current.g,item:current,meta,selectedField:fieldFilter,labels,types,pointTitle,price,link,proof});
     }else{
         const none=action==="remove"&&!entries.some(x=>x.action==="remove"&&x.kind===kind);
         $("detail").innerHTML=none?`<section class="empty"><h2>Aucun${kind==="spot"?" spot":" service"} proposé à la suppression</h2>
@@ -240,6 +255,7 @@ function refresh(toTop=false,push=false){
             '<section class="empty"><h2>Aucune fiche pour ces critères</h2><p>Changez de filtre ou de rubrique.</p></section>';
     }
     const url=new URLSearchParams({section:action,cible:kind});
+    if(action==="new"&&source)url.set("source",source);
     if(current)url.set("groupe",groupId(current));
     if(current?.kind==="service"){
         if(current.point)url.set("service",current.point.id);
@@ -272,6 +288,8 @@ function openItem(x){
         level="";
     }
     action=x.action;kind=x.kind;current=x;
+    if(x.g.discovery)source="datatourisme";
+    else if(action!=="new"||source==="datatourisme")source="";
     extra=entries.includes(x)?null:x;
     filter="all";fieldFilter=decisionFilter=category=hostFilter="";$("query").value="";
     refresh(true,true);
@@ -289,7 +307,8 @@ function restore(){
     const gid=Number(params.get("groupe"));
     const ref=Number(params.get("spot"));
     const candidate=params.get("nouveau");
-    const g=groups.find(g=>g.info.groupe===gid)||
+    source=["datatourisme","web"].includes(params.get("source"))?params.get("source"):"";
+    const g=groups.find(g=>g.info.groupe===gid)||entries.find(x=>x.g.discovery&&groupId(x)===gid)?.g||
         groups.find(g=>ref&&g.info.spot===ref)||
         groups.find(g=>params.has("document")&&g.docs.some(d=>Number(d.id)===Number(params.get("document"))));
     current=null;extra=null;
@@ -328,11 +347,12 @@ function start(data){
     groups.sort((a,b)=>b.rank-a.rank||a.info.nom.localeCompare(b.info.nom,"fr"));
     entries=proposals(groups);
     addReliability(entries,groups);
+    entries.push(...discoveries(data.nouveautes_dt,fold));
     $("stamp").textContent="Lecture seule · "+new Date(meta.date).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"});
     $("summary").textContent=groups.length+" dossiers · "+groups.reduce((n,g)=>n+g.docs.length,0)+" pages archivées"+
         (meta.datatourisme?.date?" · DATAtourisme · "+meta.datatourisme.rapproche+" correspondances, "+meta.datatourisme.piste+" pistes":"");
     function reset(){
-        level="";sort="asc";
+        level="";sort="asc";if(action!=="new")source="";
         $("query").value="";filter="all";fieldFilter=decisionFilter=category=hostFilter="";current=extra=null;refresh(true,true);
     }
     $("filters").onclick=e=>{
@@ -365,7 +385,7 @@ function start(data){
         }
         refresh(true);
     };
-    $("reset").onclick=reset;
+    $("reset").onclick=()=>{source="";reset();};
     $("results").onclick=e=>{
         const b=e.target.closest("[data-index]");if(!b)return;
         current=entries[+b.dataset.index]||extra;
@@ -374,6 +394,11 @@ function start(data){
     };
     $("detail").onclick=e=>{
         if(e.target.closest("[data-registry]"))return showRegistry();
+        const other=e.target.closest("[data-dt-target]")?.dataset.dtTarget;
+        if(other){
+            const next=entries.find(x=>x.g===current.g&&(x.serviceType||"spot")===other);
+            if(next)return openItem(next);
+        }
         const candidate=e.target.closest("[data-candidate]");
         if(candidate)return openItem(current.candidates.find(c=>c.serviceType===candidate.dataset.candidate));
         const s=e.target.closest("[data-service]");
