@@ -99,9 +99,7 @@ def sample(row,budget):
         client.robots()
         queue = [client.base+"/"]
         seen = set()
-        for _ in range(3):
-            if not queue:
-                break
+        while queue:
             url = queue.pop(0)
             try:
                 final,body = client.get(url)
@@ -111,7 +109,7 @@ def sample(row,budget):
                 page,links = read_page(final,body)
                 pages.append(page)
                 if len(pages)==1:
-                    queue = [u for u in links if u not in seen][:2]
+                    queue = [u for u in links if u not in seen]
             except ex.Skip as err:
                 errors.append(str(err))
     except ex.Expired:
@@ -126,7 +124,7 @@ def sample(row,budget):
 def probe(minutes=10):
     with ex.locked(ex.ROOT):
         data=json.loads(ex.OUTPUT.read_bytes())
-        if not (ex.ROOT/"budget.json").exists() or not 1<=minutes<=1440:
+        if not (ex.ROOT/"budget.json").exists() or minutes<1:
             raise ex.Stop("Journal manquant")
         budget=ex.Budget(ex.ROOT)
         budget.deadline=time.monotonic()+minutes*60
@@ -137,7 +135,7 @@ def probe(minutes=10):
 
 
 def screen(records,budget):
-    d=budget.data
+    d=budget.session
     start=d["requests"],d["traffic"]
     report=dict(date=datetime.now(timezone.utc).isoformat(timespec="seconds"),samples=[])
     previous=budget.root/"samples.json"
@@ -152,8 +150,8 @@ def screen(records,budget):
         report["samples"]=[s for s in report["samples"] if s["host"]!=row["host"]]
         report["samples"].append(result)
         report.update(requests=d["requests"]-start[0],traffic=d["traffic"]-start[1])
-        if len(json.dumps(report,ensure_ascii=False,indent=2).encode())>450_000:
-            raise ex.Stop("Échantillon trop volumineux")
+        if budget.used+len(json.dumps(report,ensure_ascii=False,indent=2).encode())+1>budget.limits["storage"]:
+            raise ex.Stop("Stockage")
         path=budget.root/"samples.json"
         previous_size=path.stat().st_size if path.exists() else 0
         ex.write(path,report)
@@ -166,7 +164,7 @@ def decide(row,result):
     host = row["host"]
     if status(host)[0]!="pending" or host!=result["host"]:
         return
-    pages=result["pages"][:3]
+    pages=result["pages"]
     reliable=bool("DATAtourisme" in row["origins"] or INSTITUTIONS.intersection(row["via"]))
     substantial=[p for p in pages if p["length"]>=180]
     identified=any(any(name_key(w) in host for w in re.findall(r"\w{5,}",p["title"])
@@ -208,7 +206,7 @@ def collect(row,budget):
     host=row["host"]
     client=ex.Client(host,budget,sample=True)
     client.robots()
-    for entry in row["qualification"]["allowed"][:3]:
+    for entry in row["qualification"]["allowed"]:
         url=entry["url"]
         if not local(url,host) or entry["slug"] not in TOWNS.values():
             continue
@@ -236,8 +234,7 @@ def refresh():
         x["storage"]=budget.used-1_000_000
         x["warning"]=x["storage"]*100>=budget.limits["warning"]*budget.limits["storage"]
         enrich(data["pages"],ex.ROOT)
-        if len(json.dumps(data,ensure_ascii=False,indent=2).encode())>500_000:
-            raise ex.Stop("Catalogue trop volumineux")
+        x["limits"]=budget.limits
         ex.write(ex.OUTPUT,data)
 
 

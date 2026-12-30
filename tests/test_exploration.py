@@ -24,24 +24,25 @@ class Exploration(unittest.TestCase):
         self.client.delay = 0
         self.client.rules.parse(["User-agent: *","Disallow: /prive/"])
 
-    def test_journal_reprise_et_plafonds(self):
-        self.limits.update(host=1,requests=2,traffic=30)
+    def test_compteurs_sans_plafonds_journaliers(self):
+        self.budget.data.update(hosts={HOST:50},requests=500,traffic=250_000_000)
         with self.budget.reserve(HOST,25) as receipt:
             receipt["size"] = 4
-            # En cas d'arrêt la réservation entière reste inscrite.
-            self.assertEqual(ex.Budget(self.root).data["traffic"],25)
-        b = ex.Budget(self.root,self.limits)
-        self.assertEqual(b.data["traffic"],4)
-        with self.assertRaisesRegex(ex.Stop,"domaine"), b.reserve(HOST,20):
-            pass
-        with b.reserve(ex.DIRECTORY,40) as r:
-            self.assertEqual(r["cap"],26)
-            r["size"] = 26
-        with self.assertRaisesRegex(ex.Stop,"Requêtes"), b.reserve(ex.DIRECTORY,10):
-            pass
-        self.limits.update(requests=3,host=2)
-        with self.assertRaisesRegex(ex.Stop,"Téléchargements"), b.reserve(ex.DIRECTORY,10):
-            pass
+        b = ex.Budget(self.root)
+        self.assertEqual((b.data["hosts"][HOST],b.data["requests"],b.data["traffic"]),
+                         (51,501,250_000_004))
+        self.assertEqual(self.budget.session,{"requests":1,"traffic":4})
+
+    def test_minuit_ne_coupe_pas_la_session(self):
+        with patch.object(ex,"today",return_value="2026-03-31"):
+            b=ex.Budget(self.root)
+            with b.reserve(HOST,20) as r:
+                r["size"]=10
+        with patch.object(ex,"today",return_value="2026-04-01"):
+            with b.reserve(HOST,20) as r:
+                r["size"]=2
+        self.assertEqual(b.session,{"requests":2,"traffic":12})
+        self.assertEqual((b.data["requests"],b.data["traffic"],b.data["month"]),(1,2,2))
 
     def test_rollover(self):
         with patch.object(ex,"today",return_value="2026-02-01"):
@@ -82,20 +83,18 @@ class Exploration(unittest.TestCase):
         with self.assertRaises(ValueError):
             ex.Client("other.invalid",self.budget)
 
-    def test_pdf_et_volume_sans_longueur(self):
-        self.limits.update(pdf=10)
+    def test_pdf_sans_quota_individuel_et_arret_stockage(self):
+        body=b"%PDF-"+b"A"*10_000_000
         def reply(req,timeout):
-            f = BytesIO(b"%PDF-123456789")
+            f = BytesIO(body)
             f.status,f.headers = 200,{}
             return f
-        self.client.open = reply
-        with self.assertRaises(ex.Skip):
+        self.client.open=reply
+        self.assertEqual(self.client.get(BASE+"/parking.pdf")[1],body)
+        self.limits["storage"]=self.budget.used+10
+        with self.assertRaisesRegex(ex.Stop,"Stockage"):
             self.client.get(BASE+"/parking.pdf")
-        self.assertEqual(self.budget.data["traffic"],10)
-        self.limits["traffic"] = 16
-        with self.assertRaises(ex.Skip):
-            self.client.get(BASE+"/parking.pdf")
-        self.assertEqual(self.budget.data["traffic"],16)
+        self.assertEqual(self.budget.data["traffic"],len(body)+10)
 
     def test_boucle_profondeur_et_file(self):
         called = []
@@ -103,18 +102,17 @@ class Exploration(unittest.TestCase):
             called.append(url)
             links = {BASE+"/":["/parking/","/parking/#haut","https://else.invalid/test","/ecole/"],
                      BASE+"/parking/":["/parking/","/camping/","/parking-b/"],
-                     BASE+"/camping/":["/parking-c/"]}
+                     BASE+"/camping/":["/parking-c/"],BASE+"/parking-c/":[],BASE+"/parking-b/":[]}
             return url, ('<h1>Parking</h1>'+''.join(f'<a href="{u}">x</a>' for u in links[url])).encode()
-        self.limits.update(queue=1)
         external=set()
         with patch.object(ex.Client,"get",get),patch.object(ex.Client,"robots"):
             stats,pages=ex.visit(HOST,self.budget,0,external)
         self.assertEqual(external,{"else.invalid"})
-        self.assertEqual(called,[BASE+"/",BASE+"/parking/",BASE+"/camping/"])
-        self.assertEqual((stats["depth"],stats["dropped"],stats["duplicates"]),(2,1,2))
-        self.assertEqual(len(pages),2)
+        self.assertEqual(called,[BASE+"/",BASE+"/parking/",BASE+"/camping/",BASE+"/parking-b/",BASE+"/parking-c/"])
+        self.assertEqual((stats["depth"],stats["dropped"],stats["duplicates"]),(3,0,2))
+        self.assertEqual(len(pages),4)
 
-    def test_bilan_en_cas_de_panne_et_idempotence(self):
+    def test_bilan_en_cas_de_panne_et_relance_manuelle(self):
         out=self.root.parent/(self.root.name+".json")
         self.addCleanup(out.unlink,missing_ok=True)
         page=dict(slug="plehedel",url=BASE+"/parking/",title="Parking des Bruyères")
@@ -124,8 +122,9 @@ class Exploration(unittest.TestCase):
             self.assertEqual(result["pages"][0]["checked"],"2026-01-01")
             self.assertEqual(result["exploration"]["retained"],0)
             self.assertTrue(all(s["stop"] for s in result["exploration"]["sites"].values()))
-            with patch.object(ex,"visit",side_effect=AssertionError):
-                self.assertEqual(ex.run(self.root,out),result)
+            with patch.object(ex,"visit",wraps=ex.visit) as visit:
+                ex.run(self.root,out)
+                self.assertTrue(visit.called)
 
     def test_resultats_prives(self):
         point=dict(kind="spot",name="Aire de l’étang",slug="plehedel",id=54321,
@@ -171,7 +170,7 @@ class Exploration(unittest.TestCase):
         self.assertEqual((second["retained"],second["new"]),(2,1))
 
     def test_duree_invalide(self):
-        for minutes in (-1,0,1.5,True,1441):
+        for minutes in (-1,0,1.5,True):
             with self.assertRaises(ValueError):
                 ex.run(self.root,minutes=minutes)
 
@@ -194,11 +193,9 @@ class Exploration(unittest.TestCase):
         self.assertEqual(ex.Budget(self.root).data["requests"],1)
         self.assertEqual(ex.signal.getitimer(ex.signal.ITIMER_REAL),(0,0))
 
-    def test_quota_avant_echeance(self):
-        self.limits["requests"]=1
-        with self.budget.reserve(HOST,50) as r:
-            r["size"]=10
+    def test_stockage_avant_echeance(self):
+        self.limits["storage"]=self.budget.used
         with patch("builtins.print"),patch.object(ex.time,"sleep",side_effect=AssertionError):
             session,*_=ex.monitor(self.budget,60)
-        self.assertEqual(session["reason"],"Requêtes quotidiennes")
+        self.assertEqual(session["reason"],"Stockage")
         self.assertEqual(session["requests"],0)

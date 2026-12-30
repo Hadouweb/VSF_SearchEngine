@@ -13,6 +13,31 @@ const gauge=(title,value,max,format=fmt)=>`<div class="ex-gauge"><div class="ex-
     <span>${format(value)} / ${format(max)}</span></div>
     <progress aria-label="${title}" max="${max}" value="${value}"></progress></div>`;
 
+function municipal(report,esc){
+    if(!report)return "";
+    const names={"plehedel.fr":"Pléhédel","www.lanloup.bzh":"Lanloup","www.ville-paimpol.fr":"Paimpol"};
+    return `<section id="mairies">
+        <h2>Exploration des mairies</h2>
+        <p>Dernier passage le ${date(report.date)} · Paris</p>
+        <p>La progression porte sur les pages et PDF découverts. Elle peut baisser quand de nouveaux liens apparaissent.</p>
+        ${Object.entries(report.sites).map(([domain,s])=>{
+            const percent=s.found?Math.min(s.read===s.found?100:99,Math.round(100*s.read/s.found)):null;
+            return `<div class="ex-town">
+                <div class="ex-line"><b>${esc(names[domain]||domain)}</b><strong>${percent===null?"Inventaire en attente":percent+" %"}</strong></div>
+                <progress aria-label="Progression de ${esc(names[domain]||domain)}" max="${Math.max(1,s.found)}" value="${s.read}"></progress>
+                <div class="ex-line"><span>${s.read} / ${s.found} lus</span><span>${s.pending} en attente</span></div>
+                <p>${esc(s.stop)} · ${count(s.sessionRequests,"requête")}${s.failed?" · "+count(s.failed,"échec"):""}</p>
+                <details><summary>Détail du passage</summary>
+                    <p>${s.html} pages HTML et ${s.pdf} PDF analysés · ${s.maps} plans lus · ${s.unchanged} fichiers inchangés</p>
+                    <p>${s.mapPending} plans en attente · ${s.mapErrors} plans indisponibles · ${s.failed} documents en échec · ${s.ocr} scans lus par reconnaissance de caractères · ${s.scanned} PDF sans texte exploitable</p>
+                    <p>Cycle ${s.cycle} · ${s.stop==="Fin de file"?"La prochaine collecte vérifiera les changements et réessaiera les échecs.":"La prochaine collecte manuelle reprend la file enregistrée."}</p>
+                </details>
+                ${s.relevant?`<button data-town-host="${esc(domain)}">Voir les pistes du cycle (${s.relevant}) →</button>`:"<small>Aucune piste retenue pour ce cycle.</small>"}
+            </div>`;
+        }).join("")}
+    </section>`;
+}
+
 function impact(a){
     if(!a)return "";
     return `<div class="ex-impact"><b>${count(a.files,"dossier")} · ${count(a.spots,"spot")} et ${count(a.services,"service")}</b>
@@ -68,7 +93,7 @@ function renderDirectory(data,sites,communes,esc,selectHost){
     box.innerHTML=`<div class="ex-line"><h2>Annuaire des sources</h2><b>${rows.length} domaines</b></div>
         <div class="ex-tally">${Object.entries(labels).map(([k,label])=>
             `<button data-state="${k}"><b>${tally(k)}</b>${label}</button>`).join("")}</div>
-        <p>Qualification sur trois pages maximum. Dès 75/100, seules les pages pertinentes et accessibles peuvent entrer dans la prochaine collecte. Sous 40, il faut assez de contenu pour écarter un domaine.</p>
+        <p>Qualification sur l’accueil et les liens thématiques du site. Dès 75/100, seules les pages pertinentes et accessibles peuvent entrer dans la prochaine collecte. Sous 40, il faut assez de contenu pour écarter un domaine.</p>
         <details id="ex-index" ${open?"open":""}><summary>Consulter les domaines</summary>
             <div class="ex-find">
                 <input type="search" id="ex-find" placeholder="Nom ou domaine" aria-label="Rechercher une source">
@@ -143,27 +168,29 @@ export async function mount({esc,link}){
     const partial=sites.some(([,s])=>s.stop||s.errors||s.dropped)||!current.length;
     const session=x.session;
     const manual=session?.minutes>0;
-    const endedEarly=manual&&session.reason!=="Durée atteinte";
+    const towns=session?.mode==="mairies";
+    const endedEarly=manual&&!towns&&session.reason!=="Durée atteinte";
     el("stamp").textContent="VSF · "+date(snapshot);
     const slug=new URLSearchParams(location.search).get("commune");
-    let city=Object.hasOwn(communes,slug)?slug:"",source="";
-    main.innerHTML=`<div class="ex-line ex-nav"><a href="?">‹ Découvertes</a><a id="ex-jump" href="#annuaire">Annuaire</a><a href="?section=couverture">Couverture</a>
+    let city=Object.hasOwn(communes,slug)?slug:"",source="",cycle=null;
+    main.innerHTML=`<div class="ex-line ex-nav"><a href="?">‹ Découvertes</a><a id="ex-jump" href="#annuaire">Annuaire</a>${x.municipal?'<a href="#mairies">Mairies</a>':""}<a href="?section=couverture">Couverture</a>
         <button id="ex-refresh">Actualiser ↻</button></div>
         <section class="ex-head">
-        <div class="ex-line"><strong>${endedEarly?"Collecte interrompue":partial?"Collecte partielle":"Collecte terminée"}</strong>
+        <div class="ex-line"><strong>${towns?"Mairies · Passage terminé":endedEarly?"Collecte interrompue":partial?"Collecte partielle":"Collecte terminée"}</strong>
             <span>${date(stamp)} · Paris</span></div>
         <div class="ex-numbers">${[[x.retained,x.retained===1?"page retenue":"pages retenues"],[x.new,x.new===1?"nouvelle URL":"nouvelles URL"],[spots(current),spots(current)===1?"spot avec piste":"spots avec piste"]]
             .map(([n,label])=>`<div><b>${n}</b>${label}</div>`).join("")}</div>
         ${manual?`<p>Session manuelle · ${elapsed(session.seconds)} sur ${fmt(session.minutes)} min · ${count(session.passes,"passage")}</p>
         <p>${count(session.requests,"requête")} · ${size(session.traffic)} téléchargés · ${esc(session.reason)}</p>`:""}
-        <p>${total("visited")} réponses analysées · ${sites.length} sites autorisés · ${x.external} domaines externes non suivis</p>
+        <p>${total("visited")} réponses analysées · ${sites.length} sites autorisés · ${towns?"Liens externes ignorés":x.external+" domaines externes non suivis"}</p>
         ${current.filter(p=>p.new).slice(0,2).map(p=>`<p class="ex-new">Nouvelle piste · ${esc(communes[p.slug])} · ${link(p.url,p.title)}</p>`).join("")}
         </section>
         ${!zone?'<p class="ex-alert">Rapprochement partiel, relevé de zone en attente.</p>':""}
         ${x.warning?'<p class="ex-alert" role="alert">Alerte de stockage · seuil de '+limits.warning+' % atteint</p>':""}
-        ${sites.filter(([,s])=>s.stop||s.errors||s.dropped).map(([domain,s])=>
+        ${sites.filter(([,s])=>!towns&&(s.stop||s.errors||s.dropped)).map(([domain,s])=>
             `<p class="ex-alert">${esc(domain)} · ${esc(s.stop)||"Bilan incomplet"} · ${s.errors} erreur(s) · ${s.dropped} hors file</p>`).join("")}
         <div class="ex-grid"><div>
+        ${municipal(x.municipal,esc)}
         <section><h2>Par commune</h2><div id="ex-towns"></div>
         <p>Les rapprochements par nom ou distance sont à vérifier. Ils ne modifient ni les scores ni les fiches VSF.</p></section>
         <section id="dossiers">${breakdown(stats,communes,esc)}</section>
@@ -172,28 +199,26 @@ export async function mount({esc,link}){
         <p>${pages.filter(p=>p.observations).length} pages avec des informations extraites sur ${pages.length}. Un champ est compté une seule fois par dossier. Les fiches VSF restent en lecture seule.</p>
         <p>Les données incomplètes ou ambiguës restent à vérifier. Les résultats par domaine peuvent se recouper.</p></section>
         <section id="annuaire"></section>
-        <section><h2>Budget du pilote</h2><p>Cumul du ${x.day.split("-").reverse().join("/")} · heure de Paris</p>
+        <section><h2>Consommation du pilote</h2><p>Cumul du ${x.day.split("-").reverse().join("/")} · heure de Paris</p>
         ${x.qualification?`<p>Qualification du ${date(x.qualification.date)} · ${count(x.qualification.requests,"requête")} · ${size(x.qualification.traffic)}</p>`:""}
-        ${gauge("Requêtes",x.requests,limits.requests)}
-        ${gauge("Téléchargements",x.traffic,limits.traffic,size)}
+        <p>${count(x.requests,"requête")} · ${size(x.traffic)} téléchargés sur l’ensemble des sources</p>
         ${gauge("Stockage",x.storage,limits.storage,size)}
         <p>Sur le mois · ${size(x.month)} téléchargés</p>
         <p>Archives du collecteur hors VPS · HTML ${size(x.archives.html)} · PDF ${size(x.archives.pdf)}. Le stockage inclut le journal.</p>
-        <details><summary>Limites du collecteur</summary>
-        <p>${limits.host} requêtes par site et par jour, robots et redirections compris. Profondeur maximale de ${limits.depth} niveaux. HTML limité à ${size(limits.html)}, PDF à ${size(limits.pdf)}.</p>
-        <p>${fmt(x.pending)} en attente sur ${fmt(limits.queue)} places. Alerte à ${limits.warning} % du stockage, arrêt avant dépassement.</p>
-        </details></section>
+        <p>Seul le stockage est plafonné. Alerte à ${limits.warning} %, arrêt avant dépassement.</p>
+        <p>${fmt(x.pending)} URL en attente. Chaque mairie est parcourue sur son propre domaine, dans le respect de ses règles d’accès.</p></section>
         <section><h2>Collecte manuelle</h2>
         <p>Aucune relance quotidienne. Pour le prochain passage, copiez la demande dans la conversation Discovery de ChatGPT. Le bilan s’affichera ici après publication.</p>
         <form id="ex-request">
-            <label>Durée en minutes <input id="ex-duration" type="number" inputmode="numeric" min="1" max="1440" step="1" required value="60"></label>
+            <label>Parcours <select id="ex-mode"><option value="mairies" ${towns?"selected":""}>Mairies · Reprendre</option><option value="sites" ${towns?"":"selected"}>Sources ciblées</option></select></label>
+            <label>Durée maximale en minutes <input id="ex-duration" type="number" inputmode="numeric" min="1" step="1" required value="${towns?10:60}"></label>
             <button type="submit">Copier la demande</button>
         </form>
         <p id="ex-copy" role="status"></p></section>
         <section><h2>Sources du dernier parcours</h2>
         ${sites.map(([domain,s])=>`<details><summary>${esc(domain.replace(/^www\./,""))} · ${s.retained} URL</summary>
-            <p>${s.requests}/${limits.host} requêtes · ${s.visited} réponses analysées · ${s.ignored} URL écartées · ${s.duplicates} doublons évités</p>
-            <p>${count(spots(current.filter(p=>host(p)===domain)),"spot")} avec piste · profondeur ${s.depth}/${limits.depth}</p></details>`).join("")}
+            <p>${s.requests} requêtes sur la journée · ${s.visited} réponses analysées · ${s.ignored} URL écartées · ${s.duplicates} doublons évités</p>
+            <p>${count(spots(current.filter(p=>host(p)===domain)),"spot")} avec piste${towns?"":" · profondeur "+s.depth}</p></details>`).join("")}
         <p>${total("ignored")} URL écartées · ${total("duplicates")} doublons évités · ${count(x.changed,"fichier")} dont le contenu brut a changé</p></section>
         </div><section id="ex-pages"></section></div>`;
     if(el("ex-copy-stats"))el("ex-copy-stats").onclick=async()=>{
@@ -206,27 +231,31 @@ export async function mount({esc,link}){
             el("ex-stats-note").textContent="Sélectionnez le bilan ci-dessous pour le copier.";
         }
     };
+    if(location.hash==="#mairies"&&el("mairies"))requestAnimationFrame(()=>el("mairies").scrollIntoView());
     if(location.hash==="#dossiers")requestAnimationFrame(()=>el("dossiers").scrollIntoView());
     el("ex-refresh").onclick=()=>location.reload();
     el("ex-request").onsubmit=async event=>{
         event.preventDefault();
         const minutes=el("ex-duration").valueAsNumber;
-        const request=`Lance maintenant une collecte manuelle Discovery de ${minutes} minutes sur Pléhédel, Lanloup et Paimpol avec les plafonds existants, sans planification. Vérifie et publie le bilan sur Discovery.`;
+        const request=el("ex-mode").value==="mairies"
+            ?`Reprends maintenant la collecte municipale de Pléhédel, Lanloup et Paimpol pendant ${minutes} minutes maximum avec le seul plafond de stockage, sans planification. Vérifie et publie le bilan sur Discovery.`
+            :`Lance maintenant une collecte manuelle Discovery de ${minutes} minutes sur Pléhédel, Lanloup et Paimpol avec le seul plafond de stockage, sans planification. Vérifie et publie le bilan sur Discovery.`;
         const status=el("ex-copy");
         try{
             await navigator.clipboard.writeText(request);
             status.textContent="Demande copiée. Collez-la dans ChatGPT pour lancer la collecte.";
         }catch{status.textContent=request;}
     };
-    el("ex-duration").oninput=()=>{el("ex-copy").textContent="";};
+    el("ex-mode").onchange=el("ex-duration").oninput=()=>{el("ex-copy").textContent="";};
     function draw(){
         const tabs={"":"Toutes",...communes};
         el("ex-towns").innerHTML=Object.entries(tabs).map(([id,name])=>{
-            const rows=current.filter(p=>!id||p.slug===id);
+            const rows=pages.filter(p=>!id||p.slug===id);
             return `<button data-city="${esc(id)}" aria-pressed="${city===id}"><b>${esc(name)}</b>
                 <span>${rows.length} URL · ${count(spots(rows),"spot")} <span aria-hidden="true">›</span></span></button>`;
         }).join("");
-        const rows=pages.filter(p=>(!city||p.slug===city)&&(!source||host(p)===source)).sort((a,b)=>Number(!!b.new)-Number(!!a.new)||b.spots.length-a.spots.length);
+        const rows=pages.filter(p=>(!city||p.slug===city)&&(!source||host(p)===source)&&(!cycle||p.municipalCycle===cycle))
+            .sort((a,b)=>Number(!!a.temporary)-Number(!!b.temporary)||Number(!!b.new)-Number(!!a.new)||b.spots.length-a.spots.length);
         el("ex-pages").innerHTML=`<div class="ex-line"><h2>Pistes · ${esc(tabs[city])}</h2>
             <a href="#ex-towns">Communes ↑</a></div>
             ${source?`<div class="ex-line ex-selected"><b>${esc(source)}</b><button id="ex-all">Retirer le filtre ×</button></div>`:""}
@@ -234,6 +263,10 @@ export async function mount({esc,link}){
             ${rows.map(p=>`<div class="ex-page"><small>${esc(communes[p.slug])} · ${esc(host(p).replace(/^www\./,""))}
                 ${p.new?" · Nouvelle URL":""}${p.kind==="pdf"?" · PDF":""}${p.known?" · Déjà connue":""}</small>
                 <div>${link(p.url,p.title)}</div>
+                ${p.temporary?"<small>Mesure temporaire · Vérifier les dates d’application</small>":""}
+                ${p.topics?.length?`<p class="ex-topics">${p.topics.map(esc).join(" · ")}</p>`:""}
+                ${p.refs?.length?`<details class="ex-refs"><summary>Pages à vérifier${p.ocr?" · Texte reconnu sur scan":""}</summary>
+                    ${p.refs.map(ref=>`<p>${link(p.url+"#page="+Number(ref.page),"Page "+Number(ref.page))} · ${ref.topics.map(esc).join(" · ")}</p>`).join("")}</details>`:""}
                 ${p.checked!==stamp?`<p>Ancienne piste · ${date(p.checked)}</p>`:""}
                 <small>${p.observations?count(p.observations,"observation"):"Aucun fait extrait"} · ${size(p.packed||0)}</small>
                 ${(p.targets||[]).map(t=>`<a class="ex-target" href="?section=couverture&commune=${p.slug}&fiche=${t.kind}-${Number(t.id)}">
@@ -241,20 +274,26 @@ export async function mount({esc,link}){
                 ${p.spots.filter(s=>!p.targets?.some(t=>t.kind==="spot"&&s.id===t.id)).map(s=>`<a class="ex-match" href="?section=couverture&commune=${p.slug}&fiche=spot-${Number(s.id)}">
                     ${esc(s.name)} #${Number(s.id)} · ${esc(s.reason)} →</a>`).join("")}</div>`).join("")||"<p>Aucune piste.</p>"}`;
     }
-    renderDirectory(x.directory,x.sites,communes,esc,h=>{
+    function filterHost(h,municipalCycle=null){
+        cycle=municipalCycle;
         source=h;
         city="";
         history.replaceState(null,"","?section=exploration#ex-pages");
         draw();
         el("ex-pages").scrollIntoView();
-    });
+    }
+    renderDirectory(x.directory,x.sites,communes,esc,filterHost);
+    if(el("mairies"))el("mairies").onclick=e=>{
+        const b=e.target.closest("[data-town-host]");
+        if(b)filterHost(b.dataset.townHost,x.municipal.sites[b.dataset.townHost].cycle);
+    };
     el("ex-pages").onclick=e=>{
-        if(e.target.id==="ex-all"){source="";draw();}
+        if(e.target.id==="ex-all"){source="";cycle=null;draw();}
     };
     el("ex-towns").onclick=e=>{
         const target=e.target.closest("button");
         if(!target)return;
-        source="";city=target.dataset.city;
+        source="";cycle=null;city=target.dataset.city;
         history.replaceState(null,"","?section=exploration"+(city?"&commune="+city:""));
         draw();
         if(matchMedia("(max-width:760px)").matches)el("ex-pages").scrollIntoView();

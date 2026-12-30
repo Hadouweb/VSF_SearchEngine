@@ -141,7 +141,7 @@ class References(set):
         self.referrers = defaultdict(set)
 
     def record(self,host,source):
-        if host not in STARTS and DOMAIN.fullmatch(host) and (host in self or len(self)<500):
+        if host not in STARTS and DOMAIN.fullmatch(host):
             self.add(host)
             self.referrers[host].add(source)
 
@@ -167,7 +167,7 @@ def directory(external, previous=()):
         if row["host"] not in origins:
             origins[row["host"]].add("Lien externe")
     for h in sorted(external):
-        if h not in origins and len(origins)<500 and DOMAIN.fullmatch(h):
+        if h not in origins and DOMAIN.fullmatch(h):
             origins[h].add("Lien externe")
     records = []
     for h in sorted(origins):

@@ -27,8 +27,7 @@ from crawler.discovery import normalize_url, is_crawl_trap
 from matching.territoire import locate
 
 ROOT = OUTPUT.parents[1] / "data/exploration"
-LIMITS = dict(depth=2, host=50, requests=500, queue=10_000, traffic=250_000_000,
-              pdf=10_000_000, html=4_000_000, storage=2_000_000_000, warning=80)
+LIMITS = dict(storage=2_000_000_000, warning=80)
 HOSTS = list(STARTS)
 TOPIC = re.compile(r"camping|parking|stationnement|pique.nique|aire.de.service|vidange|eau.potable|sanitaires|toilettes", re.I)
 PARIS = ZoneInfo("Europe/Paris")
@@ -74,6 +73,10 @@ class Skip(Exception):
     """Réponse inexploitable ou lien refusé."""
 
 
+class NotModified(Exception):
+    """Le serveur a confirmé la version déjà analysée."""
+
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args):
         return None
@@ -83,6 +86,8 @@ class Budget:
     def __init__(self, root, limits=LIMITS):
         self.root, self.limits = root, limits
         self.deadline = None
+        self.session = Counter()
+        self.by_host = Counter()
         self.path = root/"budget.json"
         previous = json.loads(self.path.read_bytes()) if self.path.exists() else {}
         day = today()
@@ -135,36 +140,34 @@ class Budget:
         self.remaining()
         if (self.root/"PAUSE").exists():
             raise Stop("Pause demandée")
-        if today() != self.data["day"]:
-            raise Stop("Changement de journée")
         if self.used >= self.limits["storage"]:
             raise Stop("Stockage")
 
     @contextmanager
     def reserve(self, host, cap):
         self.check()
-        d, limits = self.data, self.limits
-        if d["requests"] >= limits["requests"]:
-            raise Stop("Requêtes quotidiennes")
-        if d["hosts"].get(host, 0) >= limits["host"]:
-            raise Stop("Quota du domaine")
-        cap = min(cap, limits["traffic"] - d["traffic"])
-        if cap <= 0:
-            raise Stop("Téléchargements quotidiens")
+        # Compteurs informatifs. La session se poursuit si la date change.
+        d,day = self.data,today()
+        if day < d["day"]:
+            raise Stop("Date incohérente")
+        if day != d["day"]:
+            month = d["month"] if day[:7]==d["day"][:7] else 0
+            d.update(day=day,requests=0,traffic=0,hosts={},month=month)
         d["hosts"][host] = d["hosts"].get(host, 0) + 1
         d["requests"] += 1
-        # En cas d'arrêt brutal, conserver la réservation entière.
-        d["traffic"] += cap
-        d["month"] += cap
+        self.session["requests"] += 1
+        self.by_host[host] += 1
         write(self.path, d)
         receipt = {"cap":cap, "size":0}
         try:
             yield receipt
         finally:
-            difference = cap - receipt["size"]
-            d["traffic"] -= difference
-            d["month"] -= difference
-            write(self.path, d)
+            self.session["traffic"] += receipt["size"]
+            if day==d["day"]:
+                d["traffic"] += receipt["size"]
+            if day[:7]==d["day"][:7]:
+                d["month"] += receipt["size"]
+            write(self.path,d)
 
     def store(self, body, kind):
         self.check()
@@ -207,22 +210,34 @@ class Client:
         self.rules.parse(body.decode("utf-8-sig","replace").splitlines())
         self.delay = max(self.delay, self.rules.crawl_delay(AGENT) or 0)
 
-    def get(self, url, robots=False):
+    def accepts(self, url):
+        return True
+
+    def get(self, url, robots=False, *, validators=None):
         limits = self.budget.limits
         for _ in range(4):
             if (url!=getattr(self,"exact",url) or not local(url,self.host) or (robots and url!=self.base+"/robots.txt")
-                    or (not robots and not self.rules.can_fetch(AGENT,url))):
+                    or (not robots and (not self.accepts(url) or not self.rules.can_fetch(AGENT,url)))):
                 raise Skip("Lien refusé")
             self.budget.wait(max(0, self.last+self.delay-time.monotonic()))
             pdf = url.lower().endswith(".pdf")
-            maximum = limits["pdf" if pdf else "html"]
+            maximum = limits["storage"]-self.budget.used
+            if maximum<=0:
+                raise Stop("Stockage")
             with self.budget.reserve(self.host,maximum) as receipt, self.budget.network_window():
                 self.last = time.monotonic()
-                request = Request(url, headers={"User-Agent":AGENT,"Accept-Encoding":"identity","Accept-Language":"fr"})
+                headers={"User-Agent":AGENT,"Accept-Encoding":"identity","Accept-Language":"fr"}
+                if validators and url==validators.get("final"):
+                    for key,name in (("etag","If-None-Match"),("modified","If-Modified-Since")):
+                        if validators.get(key):
+                            headers[name]=validators[key]
+                request = Request(url, headers=headers)
                 try:
                     response = self.open(request,timeout=min(15,self.budget.remaining()))
                 except HTTPError as exc:
                     exc.close()
+                    if exc.code==304 and ("If-None-Match" in headers or "If-Modified-Since" in headers):
+                        raise NotModified from exc
                     if exc.code in (301,302,303,307,308) and exc.headers.get("Location"):
                         url = urljoin(url,exc.headers["Location"])
                         continue
@@ -234,25 +249,29 @@ class Client:
                         raise Skip("Réponse inattendue")
                     length = int(response.headers.get("Content-Length","-1"))
                     if length > maximum:
-                        raise Skip("Document trop volumineux")
-                    if length > receipt["cap"]:
-                        raise Stop("Téléchargements quotidiens")
+                        raise Stop("Stockage")
                     body = bytearray()
                     while len(body) < receipt["cap"]:
                         self.budget.check()
                         if time.monotonic()-self.last > 45:
                             raise Skip("Délai dépassé")
                         n = min(65536, receipt["cap"]-len(body))
-                        receipt["size"] += n
-                        chunk = response.read(n)
-                        receipt["size"] -= n-len(chunk)
+                        chunk = getattr(response,"read1",response.read)(n)
+                        receipt["size"] += len(chunk)
                         if not chunk:
                             break
                         body.extend(chunk)
-                    if length != len(body) and (length >= 0 or len(body) == receipt["cap"]):
+                    if length<0 and len(body)==receipt["cap"]:
+                        raise Stop("Stockage")
+                    if length>=0 and length!=len(body):
                         raise Skip("Document incomplet")
                     if not body or (pdf != body.startswith(b"%PDF-")):
                         raise Skip("Format inattendu")
+                    self.validators={"final":url}
+                    for key,name in (("etag","ETag"),("modified","Last-Modified")):
+                        value=response.headers.get(name,"")
+                        if value and len(value)<=256 and value.isprintable():
+                            self.validators[key]=value
                     return url,bytes(body)
         raise Skip("Redirections excessives")
 
@@ -324,7 +343,6 @@ def describe(url, slug, soup):
 
 def visit(host, budget, waiting, external, seen=None):
     client = Client(host,budget)
-    limits = budget.limits
     stats = dict(visited=0, ignored=0, errors=0, duplicates=0, dropped=0, depth=0, stop="")
     pages, ignored = {}, set()
     if seen is None:
@@ -335,10 +353,6 @@ def visit(host, budget, waiting, external, seen=None):
     def add(url,slug,depth):
         if url in seen:
             stats["duplicates"] += 1
-        elif depth > limits["depth"]:
-            ignored.add(url)
-        elif len(queue) + waiting >= limits["queue"]:
-            stats["dropped"] += 1
         else:
             seen.add(url)
             queue.append((url,slug,depth))
@@ -398,7 +412,7 @@ def monitor(budget, minutes, qualified=(), untested=()):
     manual = minutes is not None
     if manual:
         budget.deadline = start + minutes*60
-    initial = budget.data["requests"], budget.data["traffic"]
+    initial = budget.session.copy()
     info = dict(started=datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 minutes=minutes, passes=0, reason="Parcours terminé")
     sites, pages, external = {}, {}, References()
@@ -445,11 +459,7 @@ def monitor(budget, minutes, qualified=(), untested=()):
             if not manual:
                 break
             budget.check()
-            if budget.data["traffic"] >= budget.limits["traffic"]:
-                raise Stop("Téléchargements quotidiens")
-            if budget.data["requests"] >= budget.limits["requests"]:
-                raise Stop("Requêtes quotidiennes")
-            if all(s["stop"] or s["requests"] >= budget.limits["host"] for s in sites.values()):
+            if all(s["stop"] for s in sites.values()):
                 raise Stop("Aucune source disponible")
             # Les entrées sont relues à intervalles fixes. Les liens déjà vus restent exclus.
             now = time.monotonic()
@@ -458,13 +468,13 @@ def monitor(budget, minutes, qualified=(), untested=()):
     except Stop as exc:
         info["reason"] = str(exc)
     info.update(seconds=round(time.monotonic()-start,2),
-                requests=budget.data["requests"]-initial[0],traffic=budget.data["traffic"]-initial[1])
+                requests=budget.session["requests"]-initial["requests"],traffic=budget.session["traffic"]-initial["traffic"])
     return info,sites,pages,external,waiting
 
 
 def run(root=ROOT, output=OUTPUT, limits=LIMITS, *, minutes=None, qualify=False):
-    if minutes is not None and (type(minutes) is not int or minutes<=0 or minutes>1440):
-        raise ValueError("Durée en minutes de 1 à 1440 requise")
+    if minutes is not None and (type(minutes) is not int or minutes<=0):
+        raise ValueError("Durée en minutes positive requise")
     with locked(root):
         previous = json.loads(output.read_bytes())
         last = previous.get("exploration",{})
@@ -477,9 +487,6 @@ def run(root=ROOT, output=OUTPUT, limits=LIMITS, *, minutes=None, qualify=False)
             raise Stop("Stockage incomplet, vérifier les archives")
         if (root/"PAUSE").exists():
             raise Stop("Pause demandée")
-        if minutes is None and d.get("done") and last.get("day") == d["day"]:
-            print("Bilan du jour déjà disponible")
-            return previous
         prior=last.get("directory",{}).get("records",[])
         from crawler.qualification import apply
         sample_file=root/"samples.json"
@@ -500,6 +507,10 @@ def run(root=ROOT, output=OUTPUT, limits=LIMITS, *, minutes=None, qualify=False)
             row["checked"] = stamp
             if url not in old:
                 row["new"] = True
+            elif old[url].get("municipal") and row.get("sha256")==old[url].get("sha256"):
+                for key in ("municipal","municipalCycle","topics","places","refs","ocr","temporary"):
+                    if key in old[url]:
+                        row[key]=old[url][key]
         # Un échec ou une disparition ne doit pas effacer une ancienne piste.
         saved = [dict(r,checked=r.get("checked",previous["date"]),new=False)
                  for u,r in old.items() if u not in pages]
@@ -508,6 +519,8 @@ def run(root=ROOT, output=OUTPUT, limits=LIMITS, *, minutes=None, qualify=False)
                       archives=dict(budget.archives),new=len(pages.keys()-old.keys()),retained=len(pages),
                       changed=sum(bool(old[u].get("sha256")) and old[u]["sha256"]!=r["sha256"]
                                   for u,r in pages.items() if u in old))
+        if "municipal" in last:
+            report["municipal"]=last["municipal"]
         report["directory"] = directory(external,last.get("directory",{}).get("records",[]))
         payload = dict(date=stamp,pages=[*pages.values(),*saved],exploration=report)
         apply(report["directory"]["records"],samples)
@@ -515,14 +528,9 @@ def run(root=ROOT, output=OUTPUT, limits=LIMITS, *, minutes=None, qualify=False)
             report["qualification"]={k:samples[k] for k in ("date","requests","traffic")}
         from crawler.observations import enrich
         enrich(payload["pages"],root)
-        # Le journal final inclut le marqueur de fin, écrit après le bilan.
-        report["storage"] = sum(p.stat().st_size for p in root.iterdir() if p.is_file() and p!=budget.path)
-        report["storage"] += len(json.dumps(dict(d,done=True), indent=2).encode())+1
+        report["storage"] = sum(p.stat().st_size for p in root.iterdir() if p.is_file())
         report["warning"] = report["storage"]*100 >= limits["warning"]*limits["storage"]
-        if len(json.dumps(payload,ensure_ascii=False,indent=2).encode()) > 500_000:
-            raise Stop("Catalogue trop volumineux, conserver le précédent")
         write(output,payload)
-        d["done"] = True
         write(budget.path,d)
         print(info,len(pages),"pistes")
         return payload

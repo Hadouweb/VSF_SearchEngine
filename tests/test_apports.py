@@ -49,7 +49,7 @@ class QualificationTests(TestCase):
         with self.assertRaises(ex.Skip):
             q.public_opener("www.facebook.com")
 
-    def test_three_pages_and_scope(self):
+    def test_all_relevant_home_links_and_scope(self):
         calls=[]
         def get(c,url):
             calls.append(url)
@@ -57,7 +57,8 @@ class QualificationTests(TestCase):
                         '<a href="https://autre.fr/parking">Parking</a>').encode()
         with patch.object(ex.Client,"get",get),patch.object(ex.Client,"robots"),patch.object(q,"public_opener"):
             data=q.sample(directory(),None)
-        self.assertEqual(len(data["pages"]),3)
+        self.assertEqual(len(data["pages"]),11)
+        self.assertEqual(len(set(calls)),11)
         self.assertTrue(all(u.startswith("https://test-pilote.fr/") for u in calls))
 
     def test_collect_only_authorized_path(self):

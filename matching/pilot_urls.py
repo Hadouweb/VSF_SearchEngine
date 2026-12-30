@@ -53,16 +53,19 @@ def matches(point, pages):
         if source["slug"]!=point["slug"]:
             continue
         overlap = terms & tokens(source["title"])
+        mentioned = [name for name in source.get("places",[]) if tokens(name) and tokens(name)<=terms]
         distance = None
         if "lat" in source:
             distance = round(distance_m(point["lat"],point["lon"],source))
             if distance>500 or (distance>100 and not overlap):
                 continue
-        elif not overlap:
+        elif not overlap and not mentioned:
             continue
         reasons = []
         if overlap:
             reasons.append("Nom proche")
+        elif mentioned:
+            reasons.append("Lieu cité dans le document · "+mentioned[0])
         if distance is not None:
             reasons.append(f"à {distance} m")
         found.append(dict(url=source["url"],title=source["title"],distance=distance,

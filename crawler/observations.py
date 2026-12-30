@@ -90,8 +90,8 @@ def enrich(pages,root):
             raise ValueError("Référence d’archive invalide")
         path=Path(root)/f"{digest}.{p['kind']}.gz"
         with gzip.open(path) as archive:
-            body=archive.read(10_000_001)
-        if hashlib.sha256(body).hexdigest()!=digest or len(body)>10_000_000:
+            body=archive.read()
+        if hashlib.sha256(body).hexdigest()!=digest:
             raise ValueError("Empreinte invalide")
         p["packed"]=path.stat().st_size
         p["facts"]=extract(p,body) if p["kind"]=="html" else []
