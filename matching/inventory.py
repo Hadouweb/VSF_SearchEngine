@@ -1,4 +1,4 @@
-"""Un dossier par (nature, id) VSF. Aucun accès réseau ni écriture."""
+"""Un dossier par (nature, id) VSF. Lecture de la base privée et des preuves locales."""
 from collections import defaultdict
 from datetime import date
 import json

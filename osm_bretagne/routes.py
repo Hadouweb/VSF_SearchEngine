@@ -1,4 +1,4 @@
-"""GET only. No import, download or external connection from these routes."""
+"""GET only. Read only the private regional index."""
 import json
 
 from fastapi import APIRouter, HTTPException

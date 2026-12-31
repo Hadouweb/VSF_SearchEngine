@@ -79,6 +79,21 @@ class CommunalImpactTests(unittest.TestCase):
                 status.write_status({"meta":{}},Path(folder))
             self.assertIn("indisponible",target.read_text())
 
+    def test_failed_database_read_keeps_last_review(self):
+        from deploy.refresh import publish_review
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            for name in ("review.json", "production.json", "status.txt"):
+                (folder/name).write_text("previous")
+            with patch.object(status, "report", side_effect=RuntimeError("database unavailable")):
+                with self.assertRaises(RuntimeError):
+                    publish_review({}, {}, folder)
+            self.assertEqual([p.read_text() for p in folder.iterdir()], ["previous"]*3)
+            with patch.object(status, "report", return_value="updated"):
+                publish_review({"ok": True}, {"groups": []}, folder)
+            self.assertEqual(json.loads((folder/"review.json").read_text()), {"groups": []})
+            self.assertEqual((folder/"status.txt").read_text(), "updated")
+
     def test_absence_is_not_zero(self):
         report=status.summary([],False,"2026-12-30T12:00:00Z")
         text=" ".join(status.lines(report))

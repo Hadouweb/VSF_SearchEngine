@@ -1,15 +1,29 @@
-"""Import d'une lecture VSF cohérente, sans accès réseau depuis le conteneur."""
+"""Import du flux VSF de l’hôte. Le conteneur lit seulement la base privée Discovery."""
 import os
 import gzip
 import json
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 
 from matching.discoveries import discover
 from matching.revue import build
 from matching.revue_tarifs import with_decisions
 
 CACHE = Path("/cache")
+
+
+def publish_review(capture, review, cache):
+    """Validate the PostgreSQL-dependent report before replacing any cached output."""
+    from matching.communal_status import write_status
+    with TemporaryDirectory(dir=cache) as folder:
+        stage = Path(folder)
+        write_status(review, stage)
+        for name, data in (("production.json", capture), ("review.json", review)):
+            (stage/name).write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        # Readers use the review's mtime as the cache invalidation signal.
+        for name in ("production.json", "status.txt", "review.json"):
+            (stage/name).replace(cache/name)
 
 
 def refresh(stream):
@@ -39,15 +53,7 @@ def refresh(stream):
     if "date_osm" not in enriched["meta"] or not enriched["meta"]["datatourisme"]["total"]:
         raise ValueError("Sources indisponibles")
     enriched["nouveautes_dt"] = candidates
-    for name, data in [("production", capture), ("review", enriched)]:
-        path = CACHE / (name + ".tmp")
-        path.write_text(json.dumps(data, ensure_ascii=False, separators=(",",":")), encoding="utf-8")
-        path.replace(path.with_suffix(".json"))
-    try:
-        from matching.communal_status import write_status
-        write_status(enriched,CACHE)
-    except Exception as err:
-        print("Bilan communal indisponible",type(err).__name__,file=sys.stderr)
+    publish_review(capture, enriched, CACHE)
     print(meta["date"], len(review["groups"]), "dossiers,", len(points), "références,",
           len(around), "voisins,", len(candidates["records"]), "lieux candidats")
 
