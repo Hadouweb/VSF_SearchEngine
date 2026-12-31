@@ -12,6 +12,7 @@ const value=x=>esc(({free:"Gratuit",paid:"Payant",included:"Inclus",unknown:"Inc
 const date=x=>new Date(x).toLocaleDateString("fr-FR");
 const sourceName=code=>({osm:"OSM",user:"utilisateur",other:"source externe"})[code]??"origine inconnue";
 function attribution(record,key){
+    if(record.vsf[key]===0)return "champ vide";
     const sources=record.origines?.[key];
     if(sources?.length)return sources.map(sourceName).join(" + ");
     if(record.defaut)return "origine supposée · "+sourceName(record.defaut);
@@ -95,7 +96,8 @@ export function decisionDetails(targets,key,types,link,meta){
     }).join("")}
     <details><summary>Comment lire le score ?</summary>
     <p>Le score d’existence reprend la valeur brute de VSF. Pour les autres champs, Discovery attribue 55/100 à OpenStreetMap et 70/100 aux contributions utilisateur. Si les deux sont citées, la meilleure note est retenue une seule fois. Une source externe seule reste sans note initiale.</p>
-    <p>« Origine supposée » indique que la source de création de la fiche a servi de référence faute d’attribution précise. Les champs absents, inconnus ou masqués restent sans note.</p>
+    <p>« Origine supposée » indique que la source de création de la fiche a servi de référence faute d’attribution précise. Un champ vérifié vide vaut 0/100. Les champs masqués ou non lus restent sans note.</p>
+    <p>Une source explicite peut préciser un tarif inconnu en indiquant la gratuité. Pour le GPS, une position dans un rayon de 100 m est retenue si son score dépasse celui de VSF et des autres positions proposées.</p>
     <p>Discovery retient la valeur la plus fiable lorsque les informations sont comparables. Une égalité entre valeurs différentes reste à vérifier. La fiche VSF d’origine reste intacte.</p>
     <p>Le score mesure les preuves d’une valeur. Le moteur retient la meilleure source selon son autorité (35), le lieu (20), l’actualité de l’information (15) et la précision (15).</p>
     <p>Deux origines concordantes ajoutent 8 points, trois en ajoutent 12 et quatre ou plus en ajoutent 15. Une fiche issue d’OSM ne compte pas comme confirmation indépendante d’OSM.</p>

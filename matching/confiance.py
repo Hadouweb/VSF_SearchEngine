@@ -54,8 +54,12 @@ def osm_field(point, field):
     return "osm" in sources if sources else default_origin(point) == "osm"
 
 
-def reference(point):
-    """Un champ absent ou masqué n'a pas de note. Un score nul reste une note."""
+def blank(value):
+    return value is None or (isinstance(value, str) and not value.strip())
+
+
+def reference(point, *, detailed=True):
+    """Les NULL vérifiés de la copie détaillée valent zéro, les champs non lus restent sans note."""
     fallback = default_origin(point)
     fields = {k: identite.current(point, k) for k in identite.FIELDS}
     if point.get("partial"):
@@ -67,8 +71,17 @@ def reference(point):
         fields.update((field, tags.get(tag)) for field, tag in EXTRA.items())
         fields["address"] = next((tags.get(k) for k in ("addr:street", "addr:postcode", "addr:city", "city")
                                   if present(tags.get(k))), None)
+    # L'export retire les NULL. Seules les colonnes exportées peuvent être
+    # déclarées vides, jamais une clé OSM absente ou une capacité non lue.
+    read = set()
+    if detailed and not point.get("partial"):
+        read.update(("name", "website", "description", "pricing", "charge"))
+        read.update(pratique.SPOT if point["kind"] == "spot" else pratique.SERVICE + SERVICE)
     scores, origins = {}, {}
     for field, value in fields.items():
+        if field in read and blank(value):
+            scores[field] = 0
+            continue
         if not present(value):
             continue
         sources = field_origins(point, field)
@@ -85,6 +98,11 @@ def reference(point):
     return dict(vsf=scores, origine=point.get("origin"), defaut=fallback, origines=origins, retenus={})
 
 
+def documented_free(field, current, value):
+    """La gratuité documentée précise un tarif inconnu sans remplacer un prix."""
+    return field == "pricing" and current == "unknown" and value == "free"
+
+
 def retain(record, decisions):
     """Conserver les preuves du meilleur résultat sans les transformer en nouveau vote."""
     for field, d in decisions.items():
@@ -94,7 +112,8 @@ def retain(record, decisions):
             continue
         best = d["valeurs"][0]
         original = record["vsf"].get(field)
-        if best.get("miroir") or (original is not None and best["score"] <= original):
+        free = d["action"] == "ajouter" and documented_free(field, d.get("actuel"), d["proposition"])
+        if best.get("miroir") or (original is not None and best["score"] <= original and not free):
             continue
         if d["action"] == "conserver" and all(
                 p["source"]["type"] == "osm" for p in best["preuves"]
@@ -111,14 +130,14 @@ def retain(record, decisions):
                                              action=d["action"], refs=refs)
 
 
-def index(groups):
+def index(groups, *, detailed=True):
     records = {}
     for group in groups:
         for p in [group["spot"], *group["neighbors"], *group["services"]]:
             if p:
                 key = f'{p["kind"]}-{p["id"]}'
                 if key not in records:
-                    records[key] = reference(p)
+                    records[key] = reference(p, detailed=detailed)
         for target in group.get("moteur", ()):
             if target["id"]:
                 retain(records[f'{target["nature"]}-{target["id"]}'], target["decisions"])

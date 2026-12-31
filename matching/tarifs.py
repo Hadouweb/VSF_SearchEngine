@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
-from matching import confiance, identite, pratique
+from matching import confiance, identite, pratique, proximite
 from matching.datatourisme import observations as dt_values
 
 CONFIG = json.loads((Path(__file__).parents[1] / "config/price_sources.json").read_bytes())
@@ -126,7 +126,9 @@ def web_values(fact):
     if label in ("Forfait borne", "Services gratuits", "Tarif de la borne"):
         issue = "Prestation collective à attribuer"
     if label in WEB_FEES or not numbers:
-        if re.search("gratuit|free", text, re.I):
+        if re.search(r"\b(?:gratuit\w*|free)\b", text, re.I):
+            if numbers or re.search(r"\b(?:payant\w*|sauf|uniquement|hors|réservé\w*|clients?|si|non|pas|not|only)\b", text, re.I):
+                issue = issue or "Conditions de gratuité à vérifier"
             return [("pricing", "free", issue)]
         if re.search("payant", text, re.I):
             return [("pricing", "paid", issue)]
@@ -189,7 +191,7 @@ def osm_values(obj, point, host):
                                    if k in tags}, ensure_ascii=False))
     issue = "Conditions OSM à vérifier" if conditional else ""
     if fee in ("yes", "no"):
-        yield "pricing", "paid" if fee == "yes" else "free", src, issue if prefix+"fee:conditional" in conditional else ""
+        yield "pricing", "paid" if fee == "yes" else "free", src, issue if fee == "no" or prefix+"fee:conditional" in conditional else ""
     if charge and amounts(charge) and all(amounts(charge)):
         yield "charge", charge, src, issue
         if fee != "yes":
@@ -209,13 +211,18 @@ def decide(field, current, choices, blocker, *, allow_implicit=True, scores=None
         if field not in FIELDS and len(choices) > 1:
             blocker += " · Plusieurs valeurs ou conditions différentes"
         return result("arbitrer", blocker)
-    if field=="gps":
-        if current and all(c.get("distance_m", 2)<=1 for c in choices):
-            return result("conserver", "Positions concordantes à un mètre près", current)
-        return result("arbitrer", "Emplacement à valider sur la carte")
+    if field == "gps":
+        if not current or best.get("distance_m") is None or best["distance_m"] > proximite.LIMIT_M:
+            return result("arbitrer", "Emplacement à valider sur la carte")
+        if len(choices) > 1 and best["score"] == choices[1]["score"]:
+            return result("arbitrer", "Plusieurs positions différentes à confiance égale")
+        if current == value:
+            return result("conserver", "La source confirme la position VSF", current)
+        if baseline is None:
+            return result("arbitrer", "Confiance initiale VSF non définie")
     # La réapparition de l'objet OSM d'origine ne constitue pas un second avis.
     # Le garder parmi les preuves consultables, après la proposition indépendante.
-    if len(choices) > 1 and not (len(choices) == 2 and choices[1].get("miroir")
+    if field != "gps" and len(choices) > 1 and not (len(choices) == 2 and choices[1].get("miroir")
                                  and not choices[0].get("miroir")):
         return result("arbitrer", "Plusieurs valeurs ou conditions différentes")
     if field in identite.FIELDS and current and value_key(field, current)==value_key(field, value):
@@ -223,6 +230,12 @@ def decide(field, current, choices, blocker, *, allow_implicit=True, scores=None
     issue = next((p["reserve"] for p in best["preuves"] if p["reserve"]), "")
     if issue:
         return result("arbitrer", issue)
+    if confiance.documented_free(field, current, value):
+        return result("ajouter", "La source indique explicitement la gratuité pour un tarif inconnu", value)
+    if field == "name" and identite.name_key(value) in identite.GENERIC:
+        return result("arbitrer", "Nom trop générique pour identifier le lieu")
+    if baseline == 0 and confiance.blank(current) and best["score"] > 0 and confiance.present(value):
+        return result("ajouter", "Champ VSF vide, valeur documentée par la source", value)
     if (allow_implicit and current in (None, "") and field in pratique.IMPLICIT
             and value == pratique.IMPLICIT[field]):
         return dict(result("conserver", "Aucune restriction à préciser. Le champ reste vide."),
@@ -236,14 +249,14 @@ def decide(field, current, choices, blocker, *, allow_implicit=True, scores=None
             return result("maintenir", "La valeur VSF a un score supérieur", current)
         if best["score"] == baseline:
             return result("arbitrer", "Valeurs différentes à confiance égale")
+        if field == "gps":
+            return result("modifier", "La position proposée a le meilleur score et dépasse celui de VSF", value)
         if field == "category" and current == "Parking" and value == "Parking CC":
             return result("modifier", "La catégorie Parking CC a un score supérieur à la catégorie Parking", value)
     if best["score"] < CONFIG["thresholds"]["add"]:
         return result("arbitrer", "Preuve trop faible pour changer la fiche")
     if not confiance.present(current) and current not in (None, "", "unknown"):
         return result("arbitrer", "Valeur actuelle masquée")
-    if field=="name" and identite.name_key(value) in identite.GENERIC:
-        return result("arbitrer", "Nom trop générique pour identifier le lieu")
     if current in (None, "", "unknown"):
         return result("ajouter", "Valeur documentée et champ non renseigné", value)
     if field=="category" or (field in identite.FIELDS and scores is None):
@@ -289,8 +302,11 @@ def evaluate(point, observations, blocker="", *, scores=None):
     pricing = point.get("pricing")
     fee = decide("pricing", pricing, options["pricing"], blocker, scores=scores)
     rate_blocker = blocker
-    if point.get("charge") and fee["proposition"] == "free":
-        fee = decide("pricing", pricing, options["pricing"], "Montant présent malgré la gratuité", scores=scores)
+    if fee["proposition"] == "free":
+        if point.get("charge") or options["charge"]:
+            fee = decide("pricing", pricing, options["pricing"], "Montant présent malgré la gratuité", scores=scores)
+        elif fee["action"] == "ajouter" and point.get("paidFlag"):
+            fee = decide("pricing", pricing, options["pricing"], "Mention de paiement à vérifier", scores=scores)
     if fee["action"] in ("arbitrer", "maintenir"):
         rate_blocker = rate_blocker or "Tarification à résoudre avant le montant"
     if pricing in ("free", "included") and options["charge"] and fee["proposition"] != "paid":
@@ -360,7 +376,7 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False, pil
             if src["validite"] and int(src["validite"]) != as_of.year:
                 issue = "Autre année tarifaire"
             source = src.copy()
-            if field in pratique.SPOT or field in pratique.SERVICE:
+            if field in pratique.SPOT or field in pratique.SERVICE or (field == "pricing" and value == "free"):
                 source["observation"] = index
             observations[k].append(evidence(field, value, source, as_of, issue))
     results = []
@@ -427,7 +443,7 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False, pil
         rate_blocker = scope(FIELDS)
         if not rate_blocker and len({o["valeur"] for o in obs if o["champ"]=="pricing"}) > 1:
             rate_blocker = "Contradiction sur le caractère payant"
-        scores = confiance.reference(p)["vsf"] if ident else None
+        scores = confiance.reference(p, detailed=detailed)["vsf"] if ident else None
         decisions = evaluate(p, obs, rate_blocker, scores=scores)
         if nature=="spot" and any(o["champ"]=="capacity" for o in obs):
             decisions["capacity"]=decide("capacity",p.get("capacity"),ranked(p,"capacity",obs),

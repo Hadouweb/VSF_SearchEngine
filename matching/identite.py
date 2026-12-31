@@ -9,6 +9,7 @@ import unicodedata
 from urllib.parse import urlsplit
 
 from matching.service_evidence import distance_m
+from matching import proximite
 
 FIELDS = ("name", "category", "gps", "website")
 ARCHIVES = Path(__file__).parents[1] / "data/raw"
@@ -172,9 +173,13 @@ def gps_blocker(point, choices):
         # Le texte affiché est arrondi à six décimales. Mesurer sur les positions originales.
         distances = []
         for proof in option["preuves"]:
-            lat, lon = proof["source"]["position"]
+            lat, lon = proof["source"].get("position") or (None, None)
+            if not proximite.located(dict(lat=lat, lon=lon)):
+                return "Coordonnées de la source à vérifier"
             distances.append(distance_m(lat, lon, point))
+        if not distances:
+            return "Coordonnées de la source à vérifier"
         option["distance_m"] = round(max(distances), 2)
-    if any(c["distance_m"]>1 for c in choices):
-        return "Position différente. Vérifier l’entrée, le centre du lieu et l’emplacement exact sur la carte."
+        if option is choices[0] and max(distances) > proximite.LIMIT_M:
+            return f"Position proposée à plus de {proximite.LIMIT_M} m de la fiche VSF"
     return ""

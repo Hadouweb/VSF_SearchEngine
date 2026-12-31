@@ -170,7 +170,7 @@ def dossier(p, parent, groups, osm, catalog, web, today, explorations, assigned=
                                        for v in d["valeurs"]])
         if d.get("implicite") and not p["partial"]:
             choices[field]["implicite"] = True
-    confidence = confiance.reference(p)
+    confidence = confiance.reference(p, detailed=detailed)
     confiance.retain(confidence, target["decisions"])
     contributions=list(apports.results(target["decisions"],p["partial"]))
     # Comparer la même fiche et les mêmes sources sans les pages du pilote.

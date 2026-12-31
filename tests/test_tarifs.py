@@ -61,3 +61,17 @@ class TestTarifs(unittest.TestCase):
         result = evaluate({}, obs)
         self.assertEqual(result["pricing"]["action"], "ajouter")
         self.assertEqual(result["charge"]["action"], "arbitrer")
+
+    def test_explicit_free_requires_unconditional_evidence_without_charge(self):
+        unknown = {"pricing":"unknown"}
+        free = proof("pricing", "free", "osm")
+        for obs in ([free, proof("pricing", "paid")], [free, proof("charge", "7 EUR / nuit")],
+                    [dict(free, reserve="Clients uniquement")], [proof("pricing", "paid", "osm")]):
+            self.assertEqual(evaluate(unknown, obs)["pricing"]["action"], "arbitrer")
+        for p in (dict(unknown, charge="5 EUR"), dict(unknown, paidFlag=True), dict(pricing="masked"),
+                  dict(kind="spot", id=1, pricing=None, paidFlag=True)):
+            self.assertEqual(evaluate(p, [free])["pricing"]["action"], "arbitrer")
+        self.assertEqual(evaluate(unknown, [free], "Lieu incertain")["pricing"]["action"], "arbitrer")
+        for text in ("Stationnement gratuit sauf en été", "Non gratuit", "Gratuit pour les clients"):
+            fact = dict(champ="Stationnement gratuit", documentaire=text, tag="review")
+            self.assertTrue(web_values(fact)[0][2])

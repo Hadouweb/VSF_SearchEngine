@@ -30,3 +30,26 @@ class TestIdentite(unittest.TestCase):
                          "sanitary_dump_station":"yes", "sanitary_dump_station:website":"https://borne.example"})
         values = identite.osm_values(obj, {"kind":"service","type":"dump"}, {"originId":"way:1"})
         self.assertEqual({k:v for k,v,_ in values}, {"category":"Vidange","website":"https://borne.example"})
+
+    def test_gps_strict_score_and_radius(self):
+        point = dict(lat=48.74756485, lon=-2.9851454)
+        def choice(lat, score):
+            pos = dict(lat=lat, lon=-2.985143)
+            return dict(valeur=identite.coords(pos), score=score,
+                        preuves=[dict(source=dict(position=(lat,pos["lon"])),reserve="")])
+
+        def decision(choices, baseline=55):
+            blocker = identite.gps_blocker(point, choices)
+            return decide("gps", identite.coords(point), choices, blocker, scores={"gps":baseline})
+
+        web = choice(48.7476946, 70)
+        osm = choice(point["lat"], 55)
+        d = decision([web, osm])
+        self.assertEqual((d["action"], d["proposition"]), ("modifier", "48.747695, -2.985143"))
+        self.assertEqual(web["distance_m"], 14.43)
+        self.assertEqual(decision([web,choice(48.7478,65),osm])["action"], "modifier")
+        self.assertEqual(decision([web,choice(48.7478,70),osm])["action"], "arbitrer")
+        self.assertEqual(decision([web], 70)["action"], "arbitrer")
+        self.assertEqual(decision([web], 75)["action"], "maintenir")
+        self.assertEqual(decision([choice(48.75,99)])["action"], "arbitrer")
+        self.assertEqual(decision([web], None)["action"], "arbitrer")

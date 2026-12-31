@@ -28,7 +28,8 @@ class ConfidenceTests(unittest.TestCase):
                 self.assertEqual(scores["existence"], 550)
                 for field in ("name", "category", "gps", "capacity", "wheelchair"):
                     self.assertEqual(scores[field], score)
-                self.assertTrue(set(scores).isdisjoint({"adminScore","creator","pricing","website","description","charge"}))
+                self.assertTrue(set(scores).isdisjoint({"adminScore","creator","pricing","website"}))
+                self.assertEqual((scores["description"], scores["charge"]), (0, 0))
 
     def test_missing_data_and_separate_ids(self):
         self.assertEqual(tarifs.ranked({}, "category", []), [])
@@ -50,7 +51,8 @@ class ConfidenceTests(unittest.TestCase):
                       "spot_type":["user"], "name":["user","other"], "geom":["osm"]})
         record = confiance.reference(p)
         self.assertEqual(record["vsf"],dict(name=70,gps=55,hours=70,website=55,pricing=70,
-                                           category=70,description=None,existence=550,capacity=55))
+                                           category=70,description=None,existence=550,capacity=55,
+                                           seasonal=0,maxstay=0,height=0,charge=0))
         self.assertEqual(record["origines"]["pricing"],["osm","user"])
         self.assertNotIn("capacity",record["origines"])
         self.assertEqual(record["defaut"],"osm")
@@ -199,17 +201,40 @@ class ConfidenceTests(unittest.TestCase):
             self.assertNotIn("gps",history)
             self.assertNotIn("existence",history)
 
-    def test_higher_confirmation_cannot_overwrite_implicit_or_disputed_fields(self):
+    def test_explicit_opening_only_fills_a_verified_blank(self):
         p = point(origin="osm",hours="08:00-20:00")
         for field, current, expected in (("hours",p["hours"],"arbitrer"),
-                                        ("hours",None,"conserver")):
+                                        ("hours",None,"ajouter")):
             obs = proof(field,"24/7",ref="D1",extrait="24/7")
             d = tarifs.decide(field,current,tarifs.ranked(p,field,[obs]),"",
                               scores=confiance.reference(dict(p,hours=current))["vsf"])
             self.assertEqual(d["action"],expected)
-            self.assertIsNone(d["proposition"])
+            self.assertEqual(d["proposition"], "24 h/24" if current is None else None)
         p["pricing"]="paid"
         result = confiance.reference(p)
         confiance.retain(result,tarifs.evaluate(p,[proof("pricing","paid",ref="D1")]))
         self.assertEqual(result["retenus"]["pricing"]["score"],70)
         self.assertEqual(result["vsf"]["pricing"],55)
+
+    def test_blank_is_zero_except_unread_masked_and_partial(self):
+        p = point(origin="user", website="masked", maxstay="", pricing="unknown")
+        scores = confiance.reference(p)["vsf"]
+        self.assertEqual(scores["maxstay"], 0)
+        self.assertTrue(set(scores).isdisjoint({"capacity", "website", "pricing"}))
+        self.assertNotIn("maxstay", confiance.reference(p, detailed=False)["vsf"])
+        self.assertNotIn("maxstay", confiance.reference(dict(p, partial=True))["vsf"])
+        offer = proof("maxstay", "24 hours", "osm", ref="node:42")
+        d = tarifs.decide("maxstay", "", tarifs.ranked(p, "maxstay", [offer]), "", scores=scores)
+        self.assertEqual((d["score_vsf"], d["action"], d["proposition"]), (0, "ajouter", "24 h"))
+
+    def test_free_retains_real_source_score_even_against_higher_reference(self):
+        for score in (None, 55, 70):
+            point_data = point(origin="user", pricing="unknown")
+            record = confiance.reference(point_data)
+            if score is not None:
+                record["vsf"]["pricing"] = score
+            obs = proof("pricing", "free", "osm", ref="node:7")
+            decisions = tarifs.evaluate(point_data, [obs], scores=record["vsf"])
+            confiance.retain(record, decisions)
+            self.assertEqual(record["retenus"]["pricing"],
+                             dict(valeur="free", score=55, refs=["node:7"], action="ajouter"))

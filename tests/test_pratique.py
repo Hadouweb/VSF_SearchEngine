@@ -68,9 +68,9 @@ class TestPratique(unittest.TestCase):
     def test_review_and_counts_follow_final_decision(self):
         for status in ("À contrôler", "Confirmation", "Apport"):
             decision, group = self.reading(status=status)
-            self.assertTrue(decision["implicite"])
-            self.assertEqual(group["tags"], {"confirm":1})
-            self.assertEqual(group["facts"][0]["tag"], "confirm")
+            self.assertEqual((decision["score_vsf"], decision["action"]), (0, "ajouter"))
+            self.assertEqual(group["tags"], {"enrich":1})
+            self.assertEqual(group["facts"][0]["tag"], "enrich")
             self.assertEqual(group["facts"][0]["statut"], status)
             self.assertIsNone(group["spot"]["hours"])
         for case in (dict(strong=False), dict(detail=0), dict(partial=True), dict(restrictedFlag=True),
@@ -82,12 +82,29 @@ class TestPratique(unittest.TestCase):
             self.assertNotIn("confirm", group["tags"])
 
     def test_score_only_for_explicit_matches(self):
-        for current, score, expected in ((None, 45, "confirm"), ("24/7", 64, "review"), ("24/7", 65, "confirm")):
+        for current, score, expected in ((None, 45, "enrich"), ("24/7", 64, "review"), ("24/7", 65, "confirm")):
             decision, _ = self.reading(current=current)
             decision["valeurs"][0]["score"] = score
             group = dict(facts=[dict(tag="review")], tags={"review":1})
             result = confirmed_facts(group, [dict(decisions={"hours":decision})])
             self.assertEqual(result["facts"][0]["tag"], expected)
+
+    def test_explicit_duration_on_verified_empty_spot(self):
+        url = "https://www.guingamp-paimpol.com/parking/"
+        info = dict(groupe=970, spot=142899, nom="Aire du 19 mars", commune="Plouézec",
+                    latitude=48.747695, longitude=-2.985143, categorie="Correspondance forte")
+        point = dict(group=970, id=142899, kind="spot", lat=48.747565, lon=-2.985145, origin="osm")
+        for text, expected in (("Durée de Stationnement 24 h", "ajouter"), ("24 h le week-end", "arbitrer")):
+            fact = dict(document=970, champ="Durée de stationnement", documentaire=text, url=url,
+                        date="2026-12-19", extrait=text, vsf="", statut="À contrôler")
+            card = dict(info=info, docs=[dict(id=970, url=url)], faits=[fact])
+            group = revue.build(dict(meta=dict(detail_version=1), cards=[card], points=[point], events=[]))["groups"][0]
+            targets = analyse_group(group, {}, date(2026,12,31), practical=True)["cibles"]
+            d = targets[0]["decisions"]["maxstay"]
+            self.assertEqual((d["action"],d["score_vsf"]), (expected,0))
+            if expected == "ajouter":
+                self.assertEqual(d["proposition"], "24 h")
+                self.assertEqual(confirmed_facts(group,targets)["tags"], {"enrich":1})
 
     def test_shared_osm(self):
         obj = dict(mode="objet", key="way:1", version=1, ts="2025-01-01",

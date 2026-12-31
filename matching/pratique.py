@@ -30,7 +30,7 @@ SEASON_ONLY = re.compile(rf"{MONTH}\s*-\s*{MONTH}(?: off)?", re.I)
 
 def simple_confirmation(fact, key, value):
     """Seule une lecture certaine permet de lever une ancienne demande générique."""
-    if fact["tag"] != "review" or fact["metier"]["cible"].get("statut") not in ("fort", "rattache"):
+    if fact["tag"] not in ("review", "restrict") or fact["metier"]["cible"].get("statut") not in ("fort", "rattache"):
         return False
     reading = next((r for r in fact["metier"].get("lectures", []) if r["champ_copie"] == key), {})
     normalized, _, caution = normalize(key, value)
@@ -38,7 +38,10 @@ def simple_confirmation(fact, key, value):
         return False
     generic = fact.get("statut") == "À contrôler" and not fact.get("reason")
     if reading.get("etat_lecture") == "vide_verifie_copie":
-        return normalized == IMPLICIT.get(key) and (generic or fact.get("statut") == "Confirmation")
+        # L'ancien signalement d'une limite n'est pas une contradiction si
+        # le champ est vide et la durée est explicite et sans condition.
+        return (generic or (normalized == IMPLICIT.get(key) and fact.get("statut") == "Confirmation")
+                or (key == "maxstay" and fact["tag"] == "restrict" and not fact.get("reason")))
     return (reading.get("etat_lecture") == "renseigne" and (generic or fact.get("statut") == "Apport")
             and normalize(key, reading["valeur_actuelle"])[0] == normalized)
 
