@@ -47,6 +47,22 @@ class TestProximite(unittest.TestCase):
         targets = tarifs.analyse_group(g, {}, date(2026, 12, 31), identity=True)["cibles"]
         self.assertFalse(any(d["valeurs"] for t in targets for d in t["decisions"].values()))
 
+    def test_original_osm_is_independent_of_web_identity(self):
+        point = dict(self.spot, origin="osm", originId="way:1", pricing="free")
+        g = self.group(point, self.other)
+        self.assertFalse(g["strong"])
+        obj = dict(point, mode="objet", key="way:1", version=1, ts="2026-12-19",
+                   category="parking", tags={"fee":"no"})
+
+        def decisions(o):
+            objects = {("spot", point["id"]): [o]}
+            result = tarifs.analyse_group(g, objects, date(2026, 12, 31), identity=True)
+            return result["cibles"][0]["decisions"]
+
+        self.assertEqual(decisions(obj)["pricing"]["action"], "conserver")
+        self.assertEqual(decisions(dict(obj, key="way:2"))["pricing"]["action"], "arbitrer")
+        self.assertEqual(decisions(dict(obj, lat=48.75))["gps"]["action"], "arbitrer")
+
     def test_nearby_and_competing_parking(self):
         near = dict(self.spot, **self.source)
         g = self.group(near, self.other)

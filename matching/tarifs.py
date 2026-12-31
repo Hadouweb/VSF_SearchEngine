@@ -402,8 +402,16 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False, pil
                 if signature not in existing:
                     obs.append(o)
                     existing.add(signature)
+        # Le rejet du document web ne rompt pas le lien direct de VSF avec
+        # son objet OSM. Ne jamais étendre cette exception à un voisin.
+        original_osm = (info.get("gps_alert") and nature == "spot" and not pilot
+                        and p.get("origin") == "osm" and p.get("originId")
+                        and all(obj["mode"] == "objet" and obj["key"] == p["originId"]
+                                for obj in objects.get((nature, ident), []))
+                        and bool(obs))
+        identified = group["strong"] or bool(original_osm)
         blocker = ""
-        if status == "à qualifier" or (nature == "spot" and ident and not group["strong"]):
+        if status == "à qualifier" or (nature == "spot" and ident and not identified):
             blocker = "Identité du lieu à confirmer" if nature == "spot" else "Prestation à attribuer"
         elif nature == "service" and status == "candidat" and info["categorie"] not in ("Correspondance forte", "Lieu candidat"):
             blocker = "Lieu du service à confirmer"
@@ -421,7 +429,7 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False, pil
             decisions["capacity"]=decide("capacity",p.get("capacity"),ranked(p,"capacity",obs),
                                           blocker or ("Capacité non lue" if "capacity" not in p else ""), scores=scores)
         if practical:
-            known = (detailed and bool(ident) and group["strong"] and not p.get("partial")
+            known = (detailed and bool(ident) and identified and not p.get("partial")
                      and (nature == "spot" or p.get("linked")))
             for field in pratique.SERVICE if nature == "service" else pratique.SPOT:
                 restriction = scope((field,))
