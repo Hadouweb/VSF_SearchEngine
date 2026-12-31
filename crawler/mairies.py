@@ -83,22 +83,34 @@ def priority(url):
     return 4 if path.lower().endswith(".pdf") else 3
 
 
-def sitemap(body):
+def sitemap_entries(body):
     tree=etree.fromstring(body,etree.XMLParser(resolve_entities=False,no_network=True,load_dtd=False))
     if etree.QName(tree).localname not in ("sitemapindex","urlset"):
         raise ex.Skip("Plan illisible")
     for e in tree.findall("./{*}url/{*}loc")+tree.findall("./{*}sitemap/{*}loc"):
         if e.text:
-            yield e.text
+            yield e.text.strip(), e.getparent()
 
 
-def parse_html(body):
+def sitemap(body):
+    for href, _ in sitemap_entries(body):
+        yield href
+
+
+def html_soup(body):
     # Les pages municipales courtes peuvent être dépourvues de déclaration de codage.
     try:
         markup = body.decode("utf-8-sig")
     except UnicodeDecodeError:
         markup = body
-    soup=BeautifulSoup(markup,"lxml")
+    return BeautifulSoup(markup,"lxml")
+
+
+def parse_html(body):
+    return html_content(html_soup(body))
+
+
+def html_content(soup):
     links=[a.get("href") or a.get("data") or a.get("src") for a in soup.select(
         "a[href],area[href],object[data],embed[src],iframe[src]")]
     title=soup.select_one("main h1,article h1,.entry-title") or soup.find("h1") or soup.title

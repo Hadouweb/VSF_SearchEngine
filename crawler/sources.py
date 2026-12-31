@@ -1,5 +1,5 @@
 """Lecture des sources publiques des trois communes. Pas de catalogue ni de connexion à VSF."""
-from collections import Counter
+from collections import Counter, deque
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -12,13 +12,13 @@ from threading import Barrier
 from time import monotonic
 from urllib.parse import urljoin, urlsplit, unquote
 
-from bs4 import BeautifulSoup
 from lxml import etree
 
 from crawler import exploration as ex, mairies as m
 from crawler.annuaire import PORTALS, portal_position
 from crawler.communes import TOWNS, DIRECTORY, SITEMAP, local
 from crawler.observations import place_facts
+from crawler.versions import FrenchVersions, version
 from matching.territoire import locate
 
 # Aucun nom de spot, coordonnées ou lien de fiche. Les plans sont des entrées explicites.
@@ -70,8 +70,37 @@ def allowed(host,base,href):
 
 
 class Reader(ex.Client):
+    def __init__(self,*args,**kwargs):
+        super().__init__(*args,**kwargs)
+        self.versions=FrenchVersions()
+
     def accepts(self,url):
-        return allowed(self.host,self.base+"/",url)==url
+        return allowed(self.host,self.base+"/",url)==url and not self.versions.excluded(url)
+
+    def alternate(self,base,url,nodes):
+        links=[]
+        for node in nodes:
+            rel=node.get("rel",[])
+            if isinstance(rel,str):
+                rel=rel.split()
+            if node.get("hreflang") and "alternate" in (v.lower() for v in rel):
+                href=allowed(self.host,base,node.get("href"))
+                if href and not PLAN.search(href):
+                    links.append((node.get("hreflang"),href))
+        return self.versions.alternate(url,links)
+
+    def french_page(self,url,soup):
+        foreign=self.versions.register(url,soup.html.get("lang","") if soup.html else "")
+        target=self.alternate(url,url,soup.select("link[hreflang][href],a[rel][hreflang][href]"))
+        if target or not foreign:
+            return target
+        # Certains sélecteurs de langue ne déclarent pas rel=alternate.
+        key,_=version(url)
+        for link in soup.select("a[href]"):
+            href=allowed(self.host,url,link.get("href"))
+            if href and version(href)[0]==key:
+                self.versions.register(href,link.get("hreflang",""))
+        return self.versions.preferred(url)
 
 
 def position(soup):
@@ -90,7 +119,7 @@ def position(soup):
                 continue
 
 
-def inspect_document(host,url,body,budget):
+def inspect_document(host,url,body,budget,*,soup=None):
     pdf=url.lower().endswith(".pdf")
     links=[]
     loc=None
@@ -105,13 +134,16 @@ def inspect_document(host,url,body,budget):
             text=m.scan_text(body,budget)
             ocr=bool(text.strip())
     else:
-        title,text,links=m.parse_html(body)
+        if soup is None:
+            soup=m.html_soup(body)
+        heading=None
         if host not in TOWNS:
-            soup=BeautifulSoup(body,"lxml")
             heading=soup.find("h1") or soup.title
             if heading:
-                title=" ".join(heading.stripped_strings).split("|")[0].strip()[:130]
+                heading=" ".join(heading.stripped_strings).split("|")[0].strip()[:130]
             loc=position(soup)
+        title,text,links=m.html_content(soup)
+        title=heading or title
     pages=[" ".join(page.split()) for page in text.split("\f")]
     slug=locate(loc) if loc else TOWNS.get(host)
     mentions={v.lower().replace("é","e") for v in AREA.findall(title+" "+unquote(urlsplit(url).path)+" "+text)}
@@ -160,6 +192,8 @@ def visit(seed,budget,gate):
     client=Reader(host,budget,sample=host not in ex.HOSTS)
     paths={seed:None}
     pending={seed:0}
+    deferred=deque()
+    versions=client.versions
     seen=set()
     stats=Counter()
     errors=Counter()
@@ -167,22 +201,33 @@ def visit(seed,budget,gate):
     stop="File terminée"
     gate.wait(timeout=30)
     start=monotonic()
-    def add(base,href):
+    def add(base,href,entry=None):
         dest=allowed(host,base,href)
         if not dest:
             return
+        if entry is not None and not PLAN.search(dest):
+            dest=client.alternate(base,dest,entry.findall("{*}link")) or dest
         if dest in paths:
             stats["repeatedLinks"]+=1
             return
         paths[dest]=base
-        pending[dest]=-1 if PLAN.search(dest) else m.priority(dest)
+        if PLAN.search(dest):
+            pending[dest]=-1
+        elif versions.register(dest):
+            deferred.append(dest)
+        else:
+            pending[dest]=m.priority(dest)
     try:
         client.robots()
         if host in TOWNS:
             for href in client.rules.site_maps() or []:
                 add(client.base+"/robots.txt",href)
-        while pending:
+        while pending or deferred:
             budget.check()
+            if not pending:
+                # Une autre page ou un autre sous-plan peut annoncer le français.
+                dest=deferred.popleft()
+                pending[dest]=m.priority(dest)
             url=min(pending,key=pending.get)
             if stats["attempts"]%6==4:
                 url=next((k for k,v in pending.items() if v==3),url)
@@ -190,18 +235,28 @@ def visit(seed,budget,gate):
                 pdfs=[k for k in pending if k.lower().endswith(".pdf")]
                 if pdfs:
                     url=min(pdfs,key=pending.get)
+            del pending[url]
+            if versions.excluded(url):
+                continue
             stats["attempts"]+=1
             try:
                 final,body=client.get(url)
                 if final in seen:
                     stats["redirectDuplicates"]+=1
                 elif PLAN.search(final):
-                    for link in m.sitemap(body):
-                        add(final,link)
+                    for link,entry in m.sitemap_entries(body):
+                        add(final,link,entry)
                     stats["maps"]+=1
                 else:
                     kind="pdf" if final.lower().endswith(".pdf") else "html"
-                    info,links,leads,ocr=inspect_document(host,final,body,budget)
+                    soup=None
+                    if kind=="html":
+                        soup=m.html_soup(body)
+                        target=client.french_page(final,soup)
+                        if target and target!=final:
+                            add(paths.get(url) or final,target)
+                            continue
+                    info,links,leads,ocr=inspect_document(host,final,body,budget,soup=soup)
                     rec=budget.journal.record(final,body,kind,info)
                     with budget.lock:
                         budget.journal.data["current"][final].update(
@@ -212,17 +267,29 @@ def visit(seed,budget,gate):
                     stats["ocr"]+=int(ocr)
                     for lead in leads:
                         rows.append(dict(lead,url=final,sha256=rec["sha256"],checked=now()))
-                    print(host,stats["html"]+stats["pdf"],len(pending)-1,len(rows),flush=True)
+                    print(host,stats["html"]+stats["pdf"],len(pending)+len(deferred),len(rows),flush=True)
                 seen.add(final)
             except (ex.Skip,OSError,HTTPException,ValueError,etree.XMLSyntaxError) as err:
                 errors[str(err) if isinstance(err,ex.Skip) else type(err).__name__]+=1
-            del pending[url]
     except (ex.Stop,ex.Skip,OSError,HTTPException,ValueError) as err:
         stop=str(err) if isinstance(err,(ex.Stop,ex.Skip)) else type(err).__name__
         if not isinstance(err,ex.Expired):
             errors[stop]+=1
+    # Une autre fiche de repli peut révéler une traduction après la première lecture.
+    # Conserver le coût HTTP réel, mais aucune preuve de la version écartée.
+    removed={u for u in seen if versions.excluded(u)}
+    if removed:
+        rows=[r for r in rows if r["url"] not in removed]
+        with budget.lock:
+            journal=budget.journal.data
+            for u in removed:
+                if journal["current"].pop(u,None):
+                    stats["pdf" if u.lower().endswith(".pdf") else "html"]-=1
+            journal["proofs"]={k:p for k,p in journal["proofs"].items() if p["url"] not in removed}
+    paths={u:p for u,p in paths.items() if u==seed or not versions.excluded(u)}
+    remaining=sum(u in paths for u in pending)+sum(u in paths for u in deferred)
     summary=dict(seed=seed,seconds=round(monotonic()-start,2),discovered=len(paths)-1,
-                 pending=len(pending),errors=dict(errors),requests=budget.by_host[host],
+                 pending=remaining,errors=dict(errors),requests=budget.by_host[host],
                  traffic=budget.download[host],documents=stats["html"]+stats["pdf"],
                  leads=len(rows),reason=stop,**stats)
     print(host,summary,flush=True)

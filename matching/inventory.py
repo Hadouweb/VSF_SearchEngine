@@ -3,6 +3,7 @@ from collections import defaultdict
 from datetime import date
 import json
 from storage.document_repository import iter_documents
+from crawler.versions import translated_documents
 
 from matching import communal_status, pilot_urls, apports
 from matching import datatourisme as dt, exploration, fiabilite, identite, tarifs
@@ -64,8 +65,12 @@ def web_index():
             if not here and not in_town:
                 continue
             result[slug].append((identite.name_key(title), here, len(coords),
-                dict(id=doc_id, url=doc["url"], date=(doc.get("extracted_at") or "")[:10],
+                dict(id=doc_id, url=doc["url"], lang=doc.get("language"), date=(doc.get("extracted_at") or "")[:10],
                      hash=doc.get("raw_hash"), extrait=title[:180])))
+    # Les pistes issues du corpus brut ne doivent pas réintroduire les traductions.
+    for slug, entries in result.items():
+        excluded = translated_documents(row[3] for row in entries)
+        result[slug] = [row for row in entries if row[3]["url"] not in excluded]
     return result
 
 

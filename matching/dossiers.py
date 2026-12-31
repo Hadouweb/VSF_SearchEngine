@@ -4,6 +4,7 @@ import hashlib
 import json
 from urllib.parse import urlsplit
 
+from crawler.versions import translations
 from matching import candidates, identite, pilot_urls
 from matching.communes import COMMUNES
 from matching.territoire import locate
@@ -13,6 +14,11 @@ from storage import discovery
 
 def token(value):
     return hashlib.sha256(value.encode()).hexdigest()[:20]
+
+
+def web_id(spot):
+    return "web-"+token(spot["slug"]+"|"+identite.name_key(spot["name"])+"|"+
+                        min(s["url"] for s in spot["sources"]))
 
 
 def add_source(row, source, field, value, excerpt="", issue="", page=None):
@@ -28,7 +34,7 @@ def add_source(row, source, field, value, excerpt="", issue="", page=None):
 def public_inputs():
     pages = pilot_urls.catalog(set())["pages"]
     # Reprendre aussi les fiches touristiques ajoutées depuis la campagne initiale.
-    from crawler.evidence import TARGET, dossier, clusters
+    from crawler.evidence import TARGET, dossier, clusters, preferred_record
     raw = json.loads(TARGET.read_bytes())
     from crawler.sources import CARD, PORTALS, DIRECTORY
     extra = []
@@ -39,6 +45,18 @@ def public_inputs():
             continue
         extra.append(dict(p, origin="fiche", services={f["service"]:f["excerpt"]
                      for f in p["facts"] if f.get("service") and not f.get("issue")}))
+    urls = {s["url"] for r in raw["records"] for s in r["sources"]}
+    excluded = translations(urls.union(p["url"] for p in extra))
+    pages = [p for p in pages if p["url"] not in excluded]
+    extra = [p for p in extra if p["url"] not in excluded]
+    records = []
+    for original in raw["records"]:
+        row = preferred_record(original, excluded)
+        if row:
+            if row is not original:
+                row["previousId"] = web_id(original)
+            records.append(row)
+    raw["records"] = records
     for group in clusters(extra):
         candidate = dossier(group)
         matches = [r for r in raw["records"] if r["slug"] == candidate["slug"] and "lat" in r
@@ -90,8 +108,8 @@ def build(coverage, proposals=None):
     def resolve(spot, obj, parent=None):
         comp = obj["comparison"]
         kind = "service" if parent else "spot"
-        ident = "web-"+token(spot["slug"]+"|"+identite.name_key(spot["name"])+"|"+
-                             min(s["url"] for s in spot["sources"]))+"-"+obj.get("type","spot")
+        suffix = "-"+obj.get("type","spot")
+        ident = web_id(spot)+suffix
         if comp["state"] == "known":
             row = rows[kind+"-"+str(comp["matches"][0]["id"])]
             row.setdefault("aliases", []).append(ident)
@@ -101,6 +119,8 @@ def build(coverage, proposals=None):
                        parent=parent,lat=spot.get("lat"),lon=spot.get("lon"), decisions={},groups=[],
                        state=state,statuses=[state],proofs=[])
             rows[ident] = row
+        if spot.get("previousId") and spot["previousId"]+suffix != ident:
+            row.setdefault("aliases", []).append(spot["previousId"]+suffix)
         row.update(reason=comp["reason"], matches=comp["matches"], spread=spot.get("spread",0))
         if row["spread"]>100 and "review" not in row["statuses"]:
             row["statuses"].append("review")

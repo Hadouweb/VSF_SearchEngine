@@ -7,6 +7,7 @@ import re
 from urllib.parse import urlsplit
 
 from crawler.sources import SEEDS, allowed
+from crawler.versions import translations
 from crawler.observations import SERVICES as PATTERNS
 from matching.identite import SERVICES, name_key, place_terms
 from matching.service_evidence import distance_m
@@ -34,8 +35,13 @@ def same(a, b):
 
 
 def clusters(leads):
+    # La fusion d'une campagne courte avec le lot précédent repasse ici.
+    leads = list(leads)
+    excluded = translations(r["url"] for r in leads)
     groups = []
     for lead in sorted(leads, key=lambda a: (a["slug"], a["title"], a["url"])):
+        if lead["url"] in excluded:
+            continue
         # Éviter la fusion par chaînage A-B-C si A et C sont trop éloignés.
         for group in groups:
             if all(same(lead, other) for other in group):
@@ -44,6 +50,22 @@ def clusters(leads):
         else:
             groups.append([lead])
     return groups
+
+
+def preferred_record(record, excluded):
+    """Relire les anciens lots sans réattribuer les preuves d'une traduction."""
+    sources = record["sources"]
+    if not any(s["url"] in excluded for s in sources):
+        return record
+    leads = []
+    for i, source in enumerate(sources):
+        if source["url"] in excluded:
+            continue
+        services = {s["type"]: p["label"] for s in record["services"]
+                    for p in s["proofs"] if p["source"] == i}
+        leads.append(dict(source, services=services, slug=record["slug"],
+                          origin="fiche" if "lat" in source else "liste"))
+    return dossier(leads) if leads else None
 
 
 def dossier(group):

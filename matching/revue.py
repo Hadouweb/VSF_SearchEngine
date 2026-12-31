@@ -6,7 +6,8 @@ import json
 from pathlib import Path
 import re
 from urllib.parse import urlsplit
-from matching.faits import DICTIONARY, interpret, service_type
+from crawler.versions import translated_documents, version
+from matching.faits import DICTIONARY, LABELS, interpret, service_type
 
 CACHE = Path(os.getenv("DISCOVERY_CAPTURE") or Path(__file__).resolve().parents[1] / "data/revue/docker.json")
 STATUS = {"Apport": "enrich", "Correction possible": "correct",
@@ -76,6 +77,54 @@ def compare(fact, spot, strong, services, retired):
                 indirect=indirect)
 
 
+def preferred_card(card):
+    """Rejouer les anciennes sélections sans importer les divergences des traductions."""
+    excluded = translated_documents(card["docs"])
+    if not excluded:
+        return card
+    docs = [d for d in card["docs"] if d["url"] not in excluded]
+    removed = {d["id"] for d in card["docs"] if d["url"] in excluded}
+    keys = {d["id"]: version(d["url"])[0] for d in card["docs"]}
+
+    def field(fact):
+        label = fact["champ"]
+        return tuple(LABELS.get(label, {}).get("candidats") or [label])
+
+    # L'ancien lot peut avoir marqué les deux côtés du désaccord comme conflictuels.
+    # Ne lever ce statut que si la seule contre-preuve vient de la même fiche traduite.
+    conflicts = [f for f in card["faits"] if f["statut"] == "Conflit documentaire"]
+    discarded = {(keys[f["document"]], field(f)) for f in conflicts if f["document"] in removed}
+    remaining = Counter(field(f) for f in conflicts if f["document"] not in removed)
+    facts = []
+    for f in card["faits"]:
+        if f["document"] in removed:
+            continue
+        if (f["statut"] == "Conflit documentaire" and remaining[field(f)] == 1
+                and (keys[f["document"]], field(f)) in discarded):
+            f = dict(f, statut="À contrôler")
+        # Le champ historique peut décrire une autre traduction au lieu de la valeur VSF.
+        references = re.findall(r"\bdocument\s+(\d+)\b", str(f["vsf"]), re.I)
+        if any(int(i) in removed for i in references) or "traduction" in str(f["vsf"]).lower():
+            f = dict(f, vsf="")
+        facts.append(f)
+
+    info = dict(card["info"], documents=", ".join(str(d["id"]) for d in docs))
+    if info.get("source") in excluded:
+        key = version(info["source"])[0]
+        source = next(d for d in docs if keys[d["id"]] == key)
+        info.update(source=source["url"], latitude=source.get("lat"), longitude=source.get("lon"))
+    counts = Counter(f["statut"] for f in facts)
+    info.update(conflits=counts["Conflit documentaire"], apports=counts["Apport"],
+                corrections=counts["Correction possible"], services=counts["Service candidat"],
+                restrictions=counts["Restriction à vérifier"], contacts=counts["Contact candidat"])
+    if info.get("decision"):
+        sentences = re.split(r"(?<=[.!?])\s+", info["decision"])
+        info["decision"] = " ".join(s for s in sentences
+            if not re.search(r"\b(?:traductions?|versions? anglaises?)\b", s, re.I)
+            and not (discarded and not info["conflits"] and re.search(r"\bdivergent\w*\b", s, re.I)))
+    return dict(card, info=info, docs=docs, faits=facts)
+
+
 def build(data):
     points, events = defaultdict(list), defaultdict(list)
     for p in data["points"]:
@@ -85,7 +134,8 @@ def build(data):
     for e in data["events"]:
         events[int(e["groupe"])].append(e)
     groups, counts = [], Counter()
-    for card in data["cards"]:
+    for original in data["cards"]:
+        card = preferred_card(original)
         info = card["info"]
         gid = info["groupe"]
         spots = [p for p in points[gid] if p["kind"] == "spot"]
