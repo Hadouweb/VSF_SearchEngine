@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import re
 import unicodedata
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlsplit
 
 from matching.service_evidence import distance_m
 from matching import proximite
@@ -70,6 +70,34 @@ def website_key(value):
         return host, parsed.port, path, parsed.query
     except ValueError:
         return None
+
+
+def municipal_homepage(value, commune):
+    """Écarter l'accueil communal, jamais une page dédiée au lieu."""
+    if not commune or not isinstance(value, str):
+        return False
+    key = website_key(value.strip())
+    if not key:
+        return False
+    host, _, path, query = key
+    if not re.fullmatch(r"(?:/fr)?(?:/(?:accueil|index|home)(?:\.html?|\.php)?)?", path, re.I):
+        return False
+    # Une URL telle que /?page=camping peut mener directement à la fiche.
+    if any(not k.lower().startswith("utm_") and k.lower() not in ("fbclid", "gclid")
+           for k, _ in parse_qsl(query, keep_blank_values=True)):
+        return False
+    domain, _, suffix = host.rstrip(".").rpartition(".")
+    if suffix not in ("fr", "bzh", "net", "org", "com"):
+        return False
+    # Conserver les articles des noms de communes et comparer le domaine entier.
+    def compact(text):
+        plain = unicodedata.normalize("NFD", text.casefold())
+        return "".join(c for c in plain if c.isalnum())
+
+    town = compact(commune)
+    return bool(town) and compact(domain) in {
+        prefix + town for prefix in ("", "ville", "villede", "mairie", "mairiede", "commune", "communede")
+    }
 
 
 def value_key(field, value):

@@ -8,7 +8,7 @@ import json
 import re
 
 from crawler.datatourisme import DIRECTORY
-from matching.identite import SERVICES, coords, name_key, website_key
+from matching.identite import SERVICES, coords, name_key, website_key, municipal_homepage
 from matching.service_evidence import distance_m
 from matching import proximite
 from matching.pratique import MONTHS
@@ -138,7 +138,7 @@ def match(group, data, source_for):
     if group.get("spot") and not alert:
         alert = proximite.check(pos, group["spot"], group.get("neighbors", ()))
     record = describe(stamp,item,title,pos,addr,source_for(group["info"]["source"]),
-                      round(distance, 1),exact and not alert,ambiguous)
+                      round(distance, 1),exact and not alert,ambiguous, commune=group["info"]["commune"])
     if alert:
         record["motif"] = alert
     elif exact and spot_source:
@@ -146,7 +146,7 @@ def match(group, data, source_for):
     return record
 
 
-def describe(stamp,item,title,pos,addr,origin=("inconnu",""),distance=0,exact=True,ambiguous=False):
+def describe(stamp,item,title,pos,addr,origin=("inconnu",""),distance=0,exact=True,ambiguous=False,*,commune=None):
     types = set(item["type"])
     area = "CamperVanArea" in types
     camp = "Camping" in types or ("CampingAndCaravanning" in types and "camping" in title.lower())
@@ -162,9 +162,10 @@ def describe(stamp,item,title,pos,addr,origin=("inconnu",""),distance=0,exact=Tr
                   address=" · ".join([*addr.get("streetAddress",[]),addr.get("postalCode",""),addr.get("addressLocality","")]))
     if camp or area:
         fields["category"] = "Camping" if camp else "Parking CC"
+    city = commune or addr.get("addressLocality") or fr(addr.get("hasAddressCity",{}).get("label"))
     for contact in item.get("hasContact",[]):
         for site in contact.get("homepage",[]):
-            if website_key(site):
+            if website_key(site) and not municipal_homepage(site, city):
                 fields.setdefault("website",site)
     fields.update(practical(txt,area and not camp))
     location = next(loc for loc in item["isLocatedAt"] if loc.get("geo",{}).get("latitude")==pos["lat"]

@@ -8,7 +8,7 @@ import re
 from urllib.parse import urlsplit
 from crawler.versions import translated_documents, version
 from matching.faits import DICTIONARY, LABELS, interpret, service_type
-from matching import proximite
+from matching import identite, proximite
 
 CACHE = Path(os.getenv("DISCOVERY_CAPTURE") or Path(__file__).resolve().parents[1] / "data/revue/docker.json")
 STATUS = {"Apport": "enrich", "Correction possible": "correct",
@@ -182,7 +182,9 @@ def build(data):
         info, spot, strong = match_spot(card, spots)
         changed = strong and info["spot"] != card["info"]["spot"]
         retired = {int(e["ancien_service"]) for e in events[gid]}
-        facts = [compare(retarget(f) if changed else f, spot, strong, services, retired) for f in card["faits"]]
+        facts = [compare(retarget(f) if changed else f, spot, strong, services, retired)
+                 for f in card["faits"] if f["champ"] != "Site web"
+                 or not identite.municipal_homepage(f["documentaire"], info.get("commune"))]
         for s in services.values():
             s["linked"] = bool(strong and s.get("owner") == spot["id"])
         for f in facts:

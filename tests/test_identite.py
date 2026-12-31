@@ -5,6 +5,19 @@ from matching.tarifs import decide
 
 
 class TestIdentite(unittest.TestCase):
+    def test_only_municipal_homepages_are_excluded(self):
+        for city, url in (("Plouézec", "http://www.plouezec.fr/"),
+                          ("Plouézec", "https://PLOUEZEC.fr/fr/?utm_source=ot"),
+                          ("Paimpol", "ville-paimpol.fr/accueil"),
+                          ("Lézardrieux", "https://mairie-lezardrieux.fr/index.php"),
+                          ("Belle-Isle-en-Terre", "https://belle-isle-en-terre.net/"),
+                          ("Ploubazlanec", "www.ploubazlanec.bzh")):
+            self.assertTrue(identite.municipal_homepage(url, city), url)
+        for site in ("plouezec.fr/tourisme/camping.html", "plouezec.fr/?page=parking",
+                     "camping-plouezec.fr", "parking.plouezec.fr", "plouezec.fr.example.org",
+                     "plouezec-tourisme.com", "paimpol.fr"):
+            self.assertFalse(identite.municipal_homepage(site, "Plouézec"), site)
+
     def test_nom_categorie_et_domaine(self):
         self.assertEqual(identite.name_key("Parking de la Corniche"), identite.name_key("Parking Corniche"))
         self.assertIsNone(identite.spot_category("Aire de stationnement", "Parking du port"))

@@ -422,6 +422,9 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False, pil
                 if signature not in existing:
                     obs.append(o)
                     existing.add(signature)
+        # Filtrer avant de comparer les valeurs, quelle que soit la source.
+        obs = [o for o in obs if o["champ"] != "website"
+               or not identite.municipal_homepage(o["valeur"], info.get("commune"))]
         # Le rejet du document web ne rompt pas le lien direct de VSF avec
         # son objet OSM. Ne jamais étendre cette exception à un voisin.
         original_osm = (info.get("gps_alert") and nature == "spot" and not pilot

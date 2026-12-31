@@ -207,6 +207,10 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
     const facts=service?item.facts.filter(f=>alias[f.champ]!=="maxstay"):item.facts;
     const rows=rowsFor(service,facts,p||{type:item.serviceType},draft);
     const target=decisionTarget(item);
+    // Les tags bruts restent consultables, sans réintroduire dans la
+    // comparaison un site écarté par le moteur.
+    const showWebsite=o=>!target?.decisions.website||target.decisions.website.valeurs.some(c=>
+        c.preuves.some(v=>v.source.ref===o.key&&v.valeur===o.tags.website));
     const dt=g.datatourisme,dtMatch=dt?.fields;
     const serviceType=item.serviceType||p?.type;
     const equipmentProof=dt?.services?.[serviceType];
@@ -395,7 +399,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
             const decision=(g.compact?item.record:target)?.decisions[row.key];
             return !onlyChanges||["arbitrer","ajouter","modifier"].includes(decision?.action)||
                 row.facts.some(n=>!["confirm","maintained"].includes(classification(facts[n])))||
-                (!decision?.implicite&&objects.some(o=>osmDelta(o,row,p)));
+                (!decision?.implicite&&objects.some(o=>(row.key!=="website"||showWebsite(o))&&osmDelta(o,row,p)));
         });
         panel.querySelector("[data-notes]").hidden=!filtered.some(r=>r.section==="notes");
         const docHeaders=groups.map((s,idx)=>`<th scope="col" class="web"><button data-doc="${idx}">
@@ -424,6 +428,9 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
             }).join("");
             const oCells=objects.map((o,idx)=>{
                 if(note&&o.mode!=="objet")return `<td>${absent}</td>`;
+                if(row.key==="website"&&!showWebsite(o)){
+                    return `<td class="osm-cell">${sourceScores(target,row.key,[o.key],true)||absent}</td>`;
+                }
                 const shared=service&&Object.hasOwn(titles,row.key)&&(o.mode!=="objet"||o.key===g.spot?.originId);
                 const derived=Object.hasOwn(titles,row.key)&&!o.tags[osmFields[row.key]];
                 const score=sourceScores(target,row.key,[o.key],shared||derived);

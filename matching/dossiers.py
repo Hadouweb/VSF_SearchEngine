@@ -24,6 +24,8 @@ def web_id(spot):
 def add_source(row, source, field, value, excerpt="", issue="", page=None):
     if not source.get("url") or value is None:
         return
+    if field == "website" and identite.municipal_homepage(value, row.get("slug")):
+        return
     fact = dict(field=field, value=value, excerpt=str(excerpt or "")[:320],
                 url=source["url"], sha256=source.get("sha256"), date=source.get("checked"),
                 issue=issue, page=page)

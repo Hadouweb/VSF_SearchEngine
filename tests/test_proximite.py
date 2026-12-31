@@ -1,5 +1,6 @@
 import unittest
 from datetime import date
+from unittest.mock import patch
 
 from matching import candidates, datatourisme, fiabilite, inventory, proximite, revue, tarifs
 
@@ -20,11 +21,12 @@ class TestProximite(unittest.TestCase):
     def group(self, *points):
         return revue.build(dict(meta={}, cards=[self.card], events=[], points=points))["groups"][0]
 
-    def tourism(self, group):
+    def tourism(self, group, sites=()):
         geo = dict(latitude=self.source["lat"], longitude=self.source["lon"])
         item = dict(uuid="12345678", type=["CamperVanArea"], identifier="1", uri="uri",
                     lastUpdate="2026-12-18", hasBeenCreatedBy=dict(legalName="OT"),
                     isLocatedAt=[dict(geo=geo)])
+        item["hasContact"] = [dict(homepage=list(sites))]
         towns = {"plouezec": [(item, self.info["nom"], self.source, {})]}
         return datatourisme.match(group, ("2026-12-18", towns, {}), tarifs.source_for)
 
@@ -45,6 +47,25 @@ class TestProximite(unittest.TestCase):
         self.assertEqual(list(inventory.references([g])), [("spot", 142899)])
         dt = g["datatourisme"] = self.tourism(g)
         self.assertEqual((dt["distance"], dt["etat"]), (0, "rapproche"))
+
+    def test_town_homepage_does_not_create_a_website_decision(self):
+        root = "http://www.plouezec.fr/"
+        page = root + "tourisme/parking-du-19-mars"
+        self.card["faits"] = [dict(champ="Site web", documentaire=root, document=970,
+                                  vsf="", statut="À contrôler")]
+        g = self.group(self.spot, self.other)
+        self.assertFalse(g["facts"])
+        self.assertEqual(self.tourism(g, [root, page])["fields"]["website"], page)
+        g["datatourisme"] = self.tourism(g, [root])
+        self.assertNotIn("website", g["datatourisme"]["fields"])
+        osm = dict(self.other, mode="objet", key="way:1", version=1, ts="2026-12-19",
+                   category="parking", tags={"website":root})
+        with patch("matching.identite.archived_fields", return_value=("Parking", "", [root.rstrip("/")])):
+            target, = tarifs.analyse_group(g, {("spot",142899):[osm]}, date(2026,12,31), identity=True)["cibles"]
+        self.assertEqual(target["decisions"]["website"]["action"], "sans_preuve")
+        self.assertFalse(target["decisions"]["website"]["valeurs"])
+        self.assertTrue(target["decisions"]["gps"]["valeurs"])
+        self.assertEqual(osm["tags"]["website"], root)
 
     def test_outside_radius(self):
         g = self.group(self.spot)
