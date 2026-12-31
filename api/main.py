@@ -34,7 +34,7 @@ def review_assets(asset: str):
             raise HTTPException(404)
         return FileResponse(path)
     if asset not in {"dossiers.js", "revue.js", "revue.css", "fiche.js", "fiche.css", "vsf-logo.png", "pictos.js",
-                     "propositions.js", "voisinage.js", "voisinage.css", "tarifs.js", "tarifs.css",
+                     "propositions.js", "observations.js", "voisinage.js", "voisinage.css", "tarifs.js", "tarifs.css",
                      "fiabilite.js", "fiabilite.css"}:
         raise HTTPException(404)
     return FileResponse(ROOT / "frontend" / asset)

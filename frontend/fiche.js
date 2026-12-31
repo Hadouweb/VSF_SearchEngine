@@ -1,3 +1,4 @@
+import {sections,contextTags} from "./observations.js";
 import {titles,titleFor,decisionTarget,decisionButton,decisionLabel,sourceScores,decisionDetails,confidenceLine} from "./tarifs.js";
 import {showArea} from "./voisinage.js";
 import {pictos} from "./pictos.js";
@@ -40,21 +41,6 @@ const address=t=>[t["addr:street"],t["addr:postcode"],t["addr:city"]||t.city].fi
 const missing='<span class="blank">Non renseigné</span>';
 const absent='<span class="no-data" title="Aucune information relevée dans cette source">—</span>';
 const unread='<span class="blank">Non lu</span>';
-const alias={
-    "Forfait camping-car":"charge","Forfait journalier":"charge","Tarif traduit":"charge","Prix anglais":"charge",
-    "Stationnement":"pricing","Stationnement saisonnier":"pricing","Accès":"barrier","Accès camping-car":"barrier",
-    "Ouverture":"hours","Fermeture":"hours","Fermeture de nuit du terrain":"hours","Hauteur maximale":"height",
-    "Tarif électricité":"charge","Tarif vidange":"charge","Période de la borne":"seasonal","Borne 24 h/24":"hours",
-    "Tables":"tables","Abri":"covered","Tarif de nuit":"charge","Nuitée":"charge","Stationnement gratuit":"pricing","Capacité totale":"capacity",
-    "Places camping-cars":"motorhomes","Séjour maximal":"maxstay","Durée de stationnement":"maxstay",
-    "Durée indiquée":"maxstay","Durée autorisée":"maxstay","Zone bleue":"maxstay",
-    "Ouverture 24 h/24":"hours","Dates d’ouverture":"seasonal","Ouverture annuelle":"seasonal",
-    "Site web":"website","Téléphone":"phone","Adresse":"address","Disponibilité · Eau":"water",
-    "Disponibilité · Électricité":"electricity","Eau":"water","Électricité":"electricity","Vidange":"dump",
-    "Douche":"shower","Toilettes":"toilets","Poubelle":"trash","Table de pique-nique":"picnic",
-    "Longueur maximale":"length","Réservation":"reservation","Potabilité":"potable",
-    "Électricité · prix":"charge","Électricité · prises":"sockets","Vidange · nature":"dumpType",
-};
 const osmFields={charge:"charge",pricing:"fee",hours:"opening_hours",maxstay:"maxstay",height:"maxheight",seasonal:"seasonal",
     name:"name",description:"description",capacity:"capacity",website:"website",phone:"phone",access:"access",
     water:"drinking_water",electricity:"power_supply",dump:"sanitary_dump_station",shower:"shower",toilets:"toilets",
@@ -62,68 +48,8 @@ const osmFields={charge:"charge",pricing:"fee",hours:"opening_hours",maxstay:"ma
     surface:"surface",overnight:"motorhome:overnight",shade:"shade",barrier:"barrier",wheelchair:"wheelchair",covered:"covered",
     hot:"hot_water",tables:"table_count",waste:"waste",grey:"sanitary_dump_station:grey_water",
     chemical:"sanitary_dump_station:chemical_toilet",surcharge:"power_supply:fee",conditional:"charge:conditional",output:"power_supply:output"};
-const serviceFields={water:[["potable","Potabilité"],["hot","Eau chaude"]],
-    shower:[["hot","Eau chaude"]],electricity:[["surcharge","Facturation séparée"],["output","Puissance"]],
-    dump:[["grey","Eaux grises"],["chemical","Cassettes chimiques"]],
-    picnic_table:[["tables","Nombre de tables"],["covered","Abri"],["shade","Ombrage"]],trash:[["waste","Déchets acceptés"]]};
-const equipment=new Set(["water","electricity","dump","toilets","shower","trash","picnic"]);
-const sections={
-    practical:"Informations pratiques",identity:"Fiche et localisation",notes:"Éléments pour la description",
-    mentions:"Mentions de services à vérifier",technical:"Rapprochement et données techniques"
-};
 const folded=["mentions","technical"];
 const richKeys=new Set(["created","locale","origin","originId","score","adminScore","creator","editor","paidFlag","restrictedFlag","proximity","subtype"]);
-function rowsFor(service,facts,p,draft){
-    const rows=[];
-    function add(section,fields){
-        for(const [key,label,picto] of fields)rows.push({key,label,picto,section,facts:[]});
-    }
-    const category=["category",service?"Type de service":"Catégorie","services"];
-    add("practical",[
-        ...(draft?[category]:[]),["charge","Tarif","price"],["pricing","Tarification","price"],
-        ["hours","Horaires et restrictions","time"],["seasonal","Saison d’ouverture","calendar"],
-        ...(service?[["access","Conditions d’accès"]]:[["maxstay","Durée maximale","time"],["height","Hauteur maximale"]])]);
-    add("identity",[["name","Nom","vsf"],...(draft?[]:[category]),["gps","Coordonnées GPS","map"],
-        ["website","Site web","link"],["description","Description","docs"]]);
-    add("notes",[["capacity","Capacité","parking"],["wheelchair","Accessibilité PMR"],["conditional","Tarif conditionnel","price"],
-        ...(service?serviceFields[p.type]||[]:[
-            ["motorhomes","Places camping-cars","parking"],["reservation","Réservation"],["surface","Revêtement"],["barrier","Accès au lieu"],
-            ["length","Longueur maximale"],["width","Largeur maximale"],["weight","Poids maximal"],["shade","Ombrage"]]),
-        ...(service&&p.type==="electricity"?[["sockets","Nombre de prises"]]:[]),
-        ...(service&&p.type==="dump"?[["dumpType","Type de vidange"]]:[])]);
-    add("technical",[["address","Adresse","vsf"],["phone","Téléphone","phone"]]);
-    if(p.id)add("technical",[
-        ...(service?[["owner","Spot de rattachement","vsf"],["subtype","Sous-type"]]:[]),
-        ["id","Identifiant"],["locale","Langue du contenu"],["origin","Origine"],["originId","Identifiant source"],
-        ["score","Score de confiance"],...(!service?[["adminScore","Score administrateur"]]:[["restrictedFlag","Accès restreint · historique"],["proximity","Clés de proximité"]]),
-        ["paidFlag","Payant · historique"],["created","Création","calendar"],["updated","Mise à jour","calendar"],
-        ["creator","Créé par"],["editor","Modifié par"],["raw","Données d’origine"]]);
-    // Les preuves hors cible restent consultables, sans alimenter la description du spot.
-    facts.forEach((f,n)=>{
-        const ref=f.metier?.cible;
-        const mention=service?f.indirect?.includes(p.id)||ref?.fonction&&ref.fonction!==p.type:
-            ref?.type==="service"||(!ref&&equipment.has(alias[f.champ]));
-        let key=f.field??alias[f.champ];
-        if(f.champ.startsWith("Capacité"))key="capacity";
-        if(key==="proposal"||key==="type"||service&&equipment.has(key))key="category";
-        if(key==="overnight"||f.champ==="Restriction nocturne"||f.champ.startsWith("Disponibilité · "))key="hours";
-        if(!service&&f.champ==="Nuitée"&&!/€|EUR/i.test(f.documentaire))key="hours";
-        if(f.champ==="Configuration")key=null;
-        const context=["Accueil véhicule","Sites distincts","Identité"].includes(f.champ);
-        let row=!mention&&!context&&rows.find(r=>r.key===key);
-        if(!row){
-            const section=mention?"mentions":context?"technical":"notes";
-            const extraKey=section+":"+f.champ;
-            row=rows.find(r=>r.key===extraKey);
-            if(!row){
-                add(section,[[extraKey,f.champ,"docs"]]);
-                row=rows.at(-1);
-            }
-        }
-        row.facts.push(n);
-    });
-    return Object.keys(sections).flatMap(section=>rows.filter(r=>r.section===section));
-}
 function noteValue(point,key){
     const tag=key==="potable"?"drinking_water":osmFields[key];
     return display(point?.[key]??point?.extra?.[tag]);
@@ -204,8 +130,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
     const panel=$("detail"),i=g.info,p=item.point,service=item.kind==="service";
     const showNotes=location.hash==="#description";
     const draft=service&&item.action==="new",selection=service?p?.id||0:0;
-    const facts=service?item.facts.filter(f=>alias[f.champ]!=="maxstay"):item.facts;
-    const rows=rowsFor(service,facts,p||{type:item.serviceType},draft);
+    const {facts,rows,tags}=item.sheet;
     const target=decisionTarget(item);
     // Les tags bruts restent consultables, sans réintroduire dans la
     // comparaison un site écarté par le moteur.
@@ -229,10 +154,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
     const origin=g.spot?(g.strong?"Spot #":"Spot possible #")+g.spot.id:g.tags.spot?"Spot candidat":"Lieu à qualifier";
     const state=item.uncertain?"Identité à vérifier":g.compact?(p?"Fiche VSF":"Création à vérifier"):draft?"Rattachement proposé · "+origin:service?(p.linked?"Service rattaché":"Service voisin"):
         i.gps_match?"Rapprochement GPS":g.strong?"Correspondance forte":item.action==="new"?"Nouveau spot possible":i.categorie;
-    const tags={};
-    const classification=f=>i.gps_alert?"review":service&&f.indirect?.includes(p?.id)?"indirect":f.tag;
-    facts.forEach(f=>{const key=classification(f);tags[key]=(tags[key]||0)+1;});
-    const label=k=>k==="indirect"?"Indice indirect":labels[k]||k;
+    const label=k=>labels[k]||k;
     const ordered=["correct","enrich","conflict","restrict","service","delete","history","review","confirm","maintained","near","indirect"];
     const kind=item.uncertain?(service?"Service à vérifier":"Spot à vérifier"):draft?"Nouveau service":
         p?.type==="Parking CC"?"Aire camping-car":types[p?.type]||p?.type||"Lieu candidat";
@@ -269,6 +191,9 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
         ${g.events.length?`<button data-panel="context" class="tag history">Registre · ${g.events.length}</button>`:""}
         ${!facts.length?'<span class="muted">Aucune observation directement associée</span>':""}
       </div>
+      ${contextTags.some(k=>tags[k])?`<div class="overview context-tags">
+        ${contextTags.filter(k=>tags[k]).map(k=>`<button class="tag ${k}" data-jump="${k}" title="${sections[k]}">${label(k)} · ${tags[k]}</button>`).join("")}
+      </div>`:""}
       ${item.children?.length?`<div class="new-services"><strong>Services du lieu</strong>
         ${item.children.map(c=>`<button data-target="${esc(c.record.id)}">${esc(types[c.serviceType]||c.record.name)}${c.point?" #"+esc(c.point.id):" · à vérifier"} →</button>`).join("")}</div>`:""}
       ${item.candidates?.length?`<div class="new-services"><strong>Services proposés</strong>
@@ -349,7 +274,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
             ${tagList(obj.tags,"Tous les tags")}<p>© Contributeurs OpenStreetMap · ODbL</p>`);
     }
     function factCell(f,n,note){
-        const tag=classification(f);
+        const tag=f.tag;
         const caption=note&&tag==="correct"?"Écart":note&&tag==="enrich"?"Extrait":label(tag);
         const d=allDocs.find(doc=>doc.id===f.document);
         const context=f.short&&f.extrait&&f.extrait!==f.documentaire&&["pricing","access","hours","seasonal","charge"].includes(f.field);
@@ -397,8 +322,9 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
             if(row.section==="notes"&&!item.record?.decisions[row.key]&&!dtValues[row.key]&&!row.facts.length&&!noteValue(p,row.key)&&
                 !objects.some(o=>o.mode==="objet"&&noteValue({extra:o.tags},row.key)))return false;
             const decision=(g.compact?item.record:target)?.decisions[row.key];
-            return !onlyChanges||["arbitrer","ajouter","modifier"].includes(decision?.action)||
-                row.facts.some(n=>!["confirm","maintained"].includes(classification(facts[n])))||
+            if(!onlyChanges||["arbitrer","ajouter","modifier"].includes(decision?.action))return true;
+            if(row.facts.length&&row.facts.every(n=>contextTags.includes(facts[n].tag)))return false;
+            return row.facts.some(n=>!["confirm","maintained"].includes(facts[n].tag))||
                 (!decision?.implicite&&objects.some(o=>(row.key!=="website"||showWebsite(o))&&osmDelta(o,row,p)));
         });
         panel.querySelector("[data-notes]").hidden=!filtered.some(r=>r.section==="notes");

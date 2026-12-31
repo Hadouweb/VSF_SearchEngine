@@ -1,6 +1,7 @@
 import {serviceTypes as types,proposals,serviceView} from "./propositions.js";
 import {integrate} from "./dossiers.js";
 import {mountSheet} from "./fiche.js";
+import {sheetObservations,contextTags} from "./observations.js";
 import {titles} from "./tarifs.js";
 "use strict";
 const $ = id => document.getElementById(id);
@@ -19,7 +20,8 @@ const labels = {
     all:"Tous", enrich:"Enrichissement", correct:"Correction", spot:"Nouveau spot",
     service:"Nouveau service", restrict:"Restriction", conflict:"Contradiction",
     delete:"Suppression proposée", history:"Retrait ou fusion", confirm:"Confirmation",
-    near:"Service proche", review:"À vérifier", maintained:"Valeur VSF maintenue"
+    near:"Service proche", review:"À vérifier", maintained:"Valeur VSF maintenue",
+    notes:"Description", mentions:"Mentions de services", technical:"Données techniques", indirect:"Indice indirect"
 };
 const servicePaths={water:"water",toilets:"toilets",shower:"shower",trash:"trash",
     dump:"dump",waste:"dump",electricity:"power",picnic_table:"picnic",mobile_antenna:"antenna"};
@@ -33,7 +35,7 @@ function pointTitle(p){
     return link(`https://vanspotfinder.com/fr/${path}/site-${p.id}`,name);
 }
 const prices={free:"Gratuit",paid:"Payant",included:"Inclus",unknown:"Tarif inconnu"};
-const order=["delete","correct","conflict","restrict","enrich","service","history","confirm","maintained","near","review"];
+const order=["delete","correct","conflict","restrict","enrich","service","history","review","confirm","maintained","near","indirect",...contextTags];
 const badge = (tag,n="") => `<span class="tag ${tag}">${labels[tag]}${n ? " · "+n : ""}</span>`;
 const price = p => [prices[p.pricing],p.charge].filter(Boolean).join(" · ");
 const readingStates={vide_verifie_copie:"Champ vide dans la copie",absent_du_releve:"Absent du relevé",
@@ -80,7 +82,7 @@ function proof(f,open,focusId){
 }
 const sections={edit:"Modifications",new:"Nouveaux"};
 const kinds={spot:"Spots",service:"Services"};
-const tags=["enrich","correct","conflict","review","restrict","confirm","delete"];
+const tags=["enrich","correct","conflict","review","restrict","confirm","delete",...contextTags];
 const groupId=item=>item.g.info.groupe;
 const parent=g=>entries.find(x=>x.g===g&&x.kind==="spot");
 const town=x=>x.record?.slug||fold(x.g.info.commune||"").replaceAll(" ","-");
@@ -224,7 +226,9 @@ function start({data,web}){
         }
         x.index=index;
         x.uncertain=x.action==="unassigned"||x.record?.state==="review";
-        if(x.uncertain){x.action="new";x.tags.review||=1;}
+        if(x.uncertain)x.action="new";
+        x.sheet=sheetObservations(x);
+        x.tags=x.sheet.filters;
         x.terms=fold([title(x),x.record?.city,x.g.info.nom,x.g.info.commune,x.point?.id,x.g.info.spot,x.record?.keywords,
             x.g.datatourisme?.fields?.name,x.g.datatourisme?.producteur,...x.facts.flatMap(f=>[f.champ,f.documentaire,f.document,f.url])].join(" "));
     }

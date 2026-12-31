@@ -68,6 +68,9 @@ article{display:flex;flex-direction:column;overflow:visible}
 .profile-actions button{gap:6px;padding:8px 10px;line-height:16px;white-space:nowrap}
 .overview{margin-top:13px;flex-wrap:wrap;gap:6px}
 .overview button{display:flex;align-items:center}
+.overview.context-tags{margin-top:7px}
+.tag.notes,.match.notes{background:#eaf5f1;color:#306757}
+.tag.mentions,.tag.technical,.match.mentions,.match.technical{background:#f0f3f5;color:#465c69}
 .matrix-tools{padding:0 22px 13px;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--edge)}
 .slide{margin-left:auto;display:flex;gap:4px}
 .slide[hidden]{display:none}

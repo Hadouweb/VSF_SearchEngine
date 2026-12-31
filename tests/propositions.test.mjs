@@ -1,10 +1,44 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {proposals} from "../frontend/propositions.js";
+import {sheetObservations} from "../frontend/observations.js";
 
 const fact=(tag,champ,services=[],indirect=[])=>({tag,champ,services,indirect});
 const group=(facts,services=[])=>({info:{spot:5},spot:{id:5},strong:true,tags:{},facts,services});
 const water={type:"water",id:12,linked:true};
+
+test("G393 sépare les 8 observations de contexte des deux enrichissements",()=>{
+    const info=["Accès","Capacité totale","Adresse","Téléphone"].map(k=>fact("review",k));
+    const mentions=["Eau","Vidange","Électricité","Électricité · bornes"].map(k=>({
+        ...fact("review",k),metier:{cible:{type:"service",statut:"a_identifier"}}
+    }));
+    const g=group([...info,...mentions,{...fact("enrich","Nuitée"),documentaire:"9,50 €"},
+        fact("enrich","Séjour maximal")]);
+    const [item]=proposals([g]);
+    const sheet=sheetObservations(item);
+    assert.deepEqual(sheet.tags,{enrich:2,notes:2,mentions:4,technical:2});
+    assert.deepEqual(sheet.filters,sheet.tags);
+    assert.equal(sheet.facts.some(f=>f.tag==="review"),false);
+    assert.equal(g.facts.filter(f=>f.tag==="review").length,8);
+});
+
+test("un champ à vérifier reste accessible à côté de la description",()=>{
+    const [item]=proposals([group([fact("review","Nuitée"),fact("review","Tables"),
+        fact("review","Téléphone"),fact("conflict","Capacité totale")])]);
+    const sheet=sheetObservations(item);
+    assert.deepEqual(sheet.tags,{review:1,notes:1,technical:1,conflict:1});
+    assert.equal(sheet.filters.review,1);
+    assert.deepEqual(sheet.facts.filter(f=>f.tag==="review").map(f=>f.champ),["Nuitée"]);
+});
+
+test("les notes d'un service ne masquent ni une décision ni une incertitude sur le lieu",()=>{
+    const [item]=proposals([group([fact("review","Potabilité",[12])],[water])]);
+    const sheet=sheetObservations(item);
+    assert.deepEqual(sheet.filters,{notes:1});
+    const record={decisions:{pricing:{action:"arbitrer"}}};
+    assert.deepEqual(sheetObservations({...item,record}).filters,{notes:1,review:1});
+    assert.deepEqual(sheetObservations({...item,uncertain:true}).filters,{notes:1,review:1});
+});
 
 test("une identité GPS douteuse suspend les propositions par champ et par service",()=>{
     const g=group([fact("review","Nom"),fact("service","Électricité"),fact("delete","Fermeture")]);
@@ -15,6 +49,11 @@ test("une identité GPS douteuse suspend les propositions par champ et par servi
     assert.equal(items[0].kind,"spot");
     assert.deepEqual(items[0].tags,{review:1});
     assert.equal(items[0].facts.length,3);
+    const sheet=sheetObservations(items[0]);
+    assert.equal(sheet.filters.review,1);
+    assert.equal(sheet.tags.notes,1);
+    assert.equal(sheet.tags.mentions,1);
+    assert.equal(sheet.tags.review,1);
 });
 
 test("une fiche par service proposé, preuves et tarif distincts du spot",()=>{
