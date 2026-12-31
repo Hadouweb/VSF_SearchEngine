@@ -83,17 +83,19 @@ def public_inputs():
 def existing(p):
     statuses = {f["status"] for f in p["contributions"] if not f.get("previous")}
     for d in p["decisions"].values():
-        statuses.add({"ajouter":"new","conserver":"confirmed","modifier":"correction"}.get(d["action"],"review"))
+        statuses.add({"ajouter":"new","conserver":"confirmed","modifier":"correction",
+                      "maintenir":"maintained"}.get(d["action"],"review"))
     if p["partial"] or not p["decisions"]:
         statuses.add("incomplete")
     name = p.get("name") or identite.SERVICES.get(p["type"],p["type"]) or "Sans nom"
     row = dict(id=f'{p["kind"]}-{p["id"]}', vsf=p["id"], name=name, kind=p["kind"],
                slug=p["slug"], type=p["type"], lat=p["lat"], lon=p["lon"],
                state="known", statuses=sorted(statuses), proofs=[], groups=p["groups"],
-               decisions=p["decisions"], score=p["score"], level=p["niveau"], partial=p["partial"],
+               decisions=p["decisions"], confiance=p.get("confiance"),
+               score=p["score"], level=p["niveau"], partial=p["partial"],
                parent=f'spot-{p["owner"]}' if p.get("owner") else None)
     for f in p["contributions"]:
-        issue = "" if f["status"] == "confirmed" else f["reason"]
+        issue = "" if f["status"] in ("confirmed","maintained","new","correction") else f["reason"]
         add_source(row,dict(f,checked=f["date"]), f["field"], f["value"], f["excerpt"], issue, f["page"])
     for s in p["sources"] + p["pistes"]:
         add_source(row,dict(s,checked=s.get("date")), "source", s.get("ref"), s.get("extrait"),s.get("motif"))

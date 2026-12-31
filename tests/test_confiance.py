@@ -1,0 +1,152 @@
+import copy
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from datetime import date
+from unittest.mock import patch
+
+from matching import confiance, dossiers, inventory, tarifs
+from matching.territoire import inventory as territory
+from deploy.refresh import publish_review
+from tests.test_inventory import point
+from tests.test_tarifs import proof
+
+
+class ConfidenceTests(unittest.TestCase):
+    def test_native_existence_and_whole_record_priority(self):
+        for kind in ("spot", "service"):
+            for origin, creator, editor, score in (
+                ("osm", False, False, 50), ("osm_picnic_table", False, False, 50),
+                ("osm", False, True, 70), ("osm", True, False, 70),
+                ("user", False, False, 70), ("legacy", False, False, None),
+            ):
+                p = point(kind=kind, origin=origin, creator=creator, editor=editor,
+                          score=550, adminScore=5, pricing="unknown", website="[masqué]",
+                          description=" ", charge=None, capacity=0, extra={"wheelchair":"no"})
+                scores = confiance.reference(p)["vsf"]
+                self.assertEqual(scores["existence"], 550)
+                for field in ("name", "category", "gps", "capacity", "wheelchair"):
+                    self.assertEqual(scores[field], score)
+                self.assertTrue(set(scores).isdisjoint({"adminScore","creator","pricing","website","description","charge"}))
+
+    def test_missing_data_and_separate_ids(self):
+        spot = point(origin="osm", score=0)
+        service = point(kind="service", origin="user", type="water", access="customers")
+        group = dict(spot=spot, neighbors=[spot], services=[service])
+        rows = confiance.index([group,group])
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows["spot-1"]["vsf"]["existence"], 0)
+        self.assertIsNone(rows["service-1"]["vsf"]["existence"])
+        self.assertEqual(rows["service-1"]["vsf"]["access"], 70)
+        self.assertEqual(rows["spot-1"]["vsf"]["name"], 50)
+
+    def test_zone_has_no_user_id_and_unread_fields_are_not_scored(self):
+        row, = territory([point(score=155, origin="osm", creator=False, editor=True,
+                                created_by_user_id=1234, website="example.org", charge="7 EUR")])
+        self.assertNotIn("created_by_user_id", row)
+        self.assertEqual(confiance.reference(dict(row,partial=True))["vsf"],
+                         dict(existence=155, name=70, gps=70, category=70))
+        old = confiance.reference(point(partial=True, osm="way:1"))["vsf"]
+        self.assertIsNone(old["existence"])
+        self.assertIsNone(old["name"])
+
+    def test_strictly_higher_with_comparable_amount_only(self):
+        p = point(origin="osm", score=550, pricing="paid", charge="7 EUR / nuit")
+        offer = proof("charge", "9 EUR / nuit", ref="D2")
+        def action(point, value=offer):
+            return tarifs.evaluate(point, [value])["charge"]["action"]
+        self.assertEqual(action(p), "modifier")
+        self.assertEqual(action(dict(p,editor=True)), "arbitrer")
+        self.assertEqual(action(dict(p,editor=True), proof("charge","9 EUR / nuit","organisme")), "maintenir")
+        self.assertEqual(action(dict(p,origin="other")), "arbitrer")
+        self.assertEqual(action(dict(p,charge="7 EUR / jour")), "arbitrer")
+        self.assertEqual(action(dict(p,pricing="free")), "arbitrer")
+        self.assertEqual(action(p,dict(offer,reserve="Tarif conditionnel")), "arbitrer")
+        self.assertEqual(action(dict(p,charge=None)), "ajouter")
+        self.assertEqual(action(dict(p,charge="masked")), "arbitrer")
+        self.assertEqual(action(dict(p,charge="9 €/nuit")), "conserver")
+
+    def test_osm_copy_is_not_an_independent_vote(self):
+        p = point(origin="osm", originId="way:1", charge="7 €/nuit", pricing="paid")
+        old = proof("charge",p["charge"],"osm",ref="way:1")
+        new = proof("charge","9 €/nuit",ref="D1")
+        record = confiance.reference(p)
+        confiance.retain(record, tarifs.evaluate(p,[old]))
+        self.assertFalse(record["retenus"])
+        for order in ([new,old], [old,new]):
+            decisions = tarifs.evaluate(p,order)
+            self.assertEqual(decisions["charge"]["action"],"modifier")
+            confiance.retain(record, decisions)
+        self.assertEqual(record["retenus"]["charge"],
+                         dict(valeur="9 €/nuit",score=70,action="modifier",refs=["D1"]))
+        self.assertEqual(record["vsf"]["charge"],50)
+        other = proof("charge","8 €/nuit","organisme",ref="D2")
+        self.assertEqual(tarifs.evaluate(p,[new,other])["charge"]["action"],"arbitrer")
+
+    def test_pilot_record_and_review_are_replayable(self):
+        p = point(origin="osm", score=155, partial=False, slug="plehedel", pricing="paid",
+                  charge="7 €/nuit", capacity="10")
+        before = copy.deepcopy(p)
+        offer = proof("charge","9 €/nuit",ref="D1",empreinte="hash")
+        with patch("matching.apports.evidence",return_value=[offer]):
+            row = inventory.dossier(p,None,[],[],(None,{},{}),{},date(2026,12,31),{},detailed=True)
+        compact = dossiers.existing(row)
+        self.assertEqual(compact["confiance"]["vsf"]["existence"],155)
+        self.assertEqual(compact["confiance"]["retenus"]["charge"]["score"],70)
+        self.assertEqual(compact["decisions"]["charge"]["score_vsf"],50)
+        self.assertEqual(compact["decisions"]["charge"]["proposition"],"9 €/nuit")
+        group = dict(spot=p,neighbors=[],services=[],moteur=[
+            dict(nature="spot",id=1,decisions=tarifs.evaluate(p,[offer]))])
+        snapshot = confiance.index([group])
+        self.assertEqual(snapshot["spot-1"],compact["confiance"])
+        self.assertEqual(json.loads(json.dumps(snapshot)), confiance.index([group,group]))
+        self.assertEqual(p,before)
+
+    def test_contradiction_between_groups_does_not_depend_on_order(self):
+        p = point(origin="osm", charge="7 €/nuit")
+        def group(amount):
+            decisions = tarifs.evaluate(p,[proof("charge",amount,ref="D1")])
+            return dict(spot=p,neighbors=[],services=[],moteur=[dict(nature="spot",id=1,decisions=decisions)])
+        a,b = group("8 €/nuit"),group("9 €/nuit")
+        for groups in ([a,b,a],[b,a,b]):
+            row = confiance.index(groups)["spot-1"]
+            self.assertNotIn("charge",row["retenus"])
+            self.assertEqual(row["conflits"],["charge"])
+
+    @patch("matching.communal_status.report", return_value="OK")
+    def test_published_history_replays_and_new_editor_changes_the_base(self, _):
+        with tempfile.TemporaryDirectory() as work:
+            cache = Path(work)
+            def update(day, edited):
+                p = point(origin="osm", score=155, editor=edited)
+                zone = [dict(p,editor=False), point(kind="service",type="water",score=100,origin="osm")]
+                review = dict(meta=dict(date=day), confiance={"spot-1":confiance.reference(p)},
+                              nouveautes_dt=dict(territoire=zone))
+                confiance.add_zone(review)
+                publish_review({}, review, cache)
+                return json.loads((cache/"review.json").read_bytes())["confiance"]
+            original = update("2026-12-29", False)
+            self.assertEqual(original["service-1"]["vsf"]["existence"],100)
+            self.assertNotIn("historique", original["spot-1"])
+            changed = update("2026-12-30", True)
+            self.assertEqual(changed,update("2026-12-31", True))
+            self.assertEqual(changed["spot-1"]["vsf"]["name"],70)
+            history = changed["spot-1"]["historique"]
+            self.assertEqual([x["score"] for x in history["name"]],[50,70])
+            self.assertNotIn("existence",history)
+
+    def test_higher_confirmation_cannot_overwrite_implicit_or_disputed_fields(self):
+        p = point(origin="osm",hours="08:00-20:00")
+        for field, current, expected in (("hours",p["hours"],"arbitrer"),
+                                        ("hours",None,"conserver")):
+            obs = proof(field,"24/7",ref="D1",extrait="24/7")
+            d = tarifs.decide(field,current,tarifs.ranked(p,field,[obs]),"",
+                              scores=confiance.reference(dict(p,hours=current))["vsf"])
+            self.assertEqual(d["action"],expected)
+            self.assertIsNone(d["proposition"])
+        p["pricing"]="paid"
+        result = confiance.reference(p)
+        confiance.retain(result,tarifs.evaluate(p,[proof("pricing","paid",ref="D1")]))
+        self.assertEqual(result["retenus"]["pricing"]["score"],70)
+        self.assertEqual(result["vsf"]["pricing"],50)

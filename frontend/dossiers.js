@@ -5,7 +5,7 @@ import {titles} from "./tarifs.js";
 
 const fields={...titles,source:"Source",address:"Adresse",phone:"Téléphone",potable:"Potabilité",
     overnight:"Stationnement de nuit",restriction:"Restriction",rate:"Forfait",project:"Projet"};
-const actions={ajouter:"enrich",modifier:"correct",conserver:"confirm",arbitrer:"review"};
+const actions={ajouter:"enrich",modifier:"correct",conserver:"confirm",maintenir:"maintained",arbitrer:"review"};
 const pretty=v=>({free:"Gratuit",paid:"Payant",included:"Inclus",unknown:"Inconnu",yes:"Oui",no:"Non"})[v]??
     (Array.isArray(v)?v.join(" · "):v&&typeof v==="object"?JSON.stringify(v):String(v??""));
 

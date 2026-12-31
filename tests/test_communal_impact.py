@@ -27,7 +27,7 @@ class CommunalImpactTests(unittest.TestCase):
         data=status.breakdown(rows)
         spot=data["lanloup"]["spot"]
         self.assertEqual((spot["files"],spot["new"],spot["confirmed"]),(1,2,2))
-        self.assertEqual(spot["dossiers"],dict(new=1,confirmed=1,conflict=0,review=1,correction=0,previous=0))
+        self.assertEqual(spot["dossiers"],dict(new=1,confirmed=1,conflict=0,review=1,correction=0,previous=0,maintained=0))
         service=data["lanloup"]["service"]["dossiers"]
         self.assertEqual((service["new"],service["conflict"],service["confirmed"]),(0,1,0))
         self.assertEqual(data["plehedel"]["spot"]["files"],0)

@@ -1,0 +1,122 @@
+"""Référence VSF et valeurs retenues par Discovery, sans écriture dans VSF."""
+from matching import identite, pratique
+
+
+USER_SCORE = 70
+OSM_SCORE = 50
+COMMON = ("description", "pricing", "charge", "capacity", "water", "electricity")
+SERVICE = ("owner", "subtype")
+EXTRA = {
+    "wheelchair": "wheelchair", "conditional": "charge:conditional",
+    "motorhomes": "capacity:caravans", "reservation": "reservation", "surface": "surface",
+    "barrier": "barrier", "length": "maxlength", "width": "maxwidth", "weight": "maxweight",
+    "shade": "shade", "potable": "drinking_water", "hot": "hot_water",
+    "surcharge": "power_supply:fee", "output": "power_supply:output",
+    "grey": "sanitary_dump_station:grey_water", "chemical": "sanitary_dump_station:chemical_toilet",
+    "tables": "table_count", "covered": "covered", "waste": "waste",
+}
+
+
+def present(value):
+    return value is not None and (not isinstance(value, str) or
+        value.strip().casefold() not in ("", "unknown", "masked", "[masqué]"))
+
+
+def reference(point):
+    """Un champ absent ou masqué n'a pas de note. Un score nul reste une note."""
+    origin = point.get("origin")
+    user = point.get("creator") is True or point.get("editor") is True or origin == "user"
+    osm = origin == "osm" or (origin or "").startswith("osm_")
+    initial = USER_SCORE if user else OSM_SCORE if osm else None
+    fields = {k: identite.current(point, k) for k in identite.FIELDS}
+    if point.get("partial"):
+        fields.pop("website")
+    else:
+        specific = pratique.SERVICE + SERVICE if point["kind"] == "service" else pratique.SPOT
+        fields.update((k, point.get(k)) for k in COMMON + specific)
+        tags = point.get("extra") or {}
+        fields.update((field, tags.get(tag)) for field, tag in EXTRA.items())
+        fields["address"] = next((tags.get(k) for k in ("addr:street", "addr:postcode", "addr:city", "city")
+                                  if present(tags.get(k))), None)
+    scores = {k: initial for k, v in fields.items() if present(v)}
+    # L'échelle native de score_confiance peut dépasser 100.
+    scores["existence"] = point.get("score")
+    return dict(vsf=scores, origine=origin, utilisateur=user, retenus={})
+
+
+def retain(record, decisions):
+    """Conserver les preuves du meilleur résultat sans les transformer en nouveau vote."""
+    for field, d in decisions.items():
+        if d["action"] not in ("ajouter", "modifier", "conserver") or d.get("implicite"):
+            continue
+        if not d["valeurs"] or any(p["reserve"] for v in d["valeurs"] for p in v["preuves"]):
+            continue
+        best = d["valeurs"][0]
+        original = record["vsf"].get(field)
+        if best.get("miroir") or (original is not None and best["score"] <= original):
+            continue
+        if d["action"] == "conserver" and all(
+                p["source"]["type"] == "osm" for p in best["preuves"]
+        ) and (record["origine"] or "").startswith("osm"):
+            continue
+        refs = sorted({p["source"]["ref"] for p in best["preuves"] if p["source"].get("ref")})
+        previous = record["retenus"].get(field)
+        if previous and previous["valeur"] != d["proposition"]:
+            # Deux groupes ne peuvent pas décider différemment pour la même fiche.
+            record["retenus"].pop(field)
+            record.setdefault("conflits", []).append(field)
+        elif field not in record.get("conflits", ()) and (not previous or best["score"] > previous["score"]):
+            record["retenus"][field] = dict(valeur=d["proposition"], score=best["score"],
+                                             action=d["action"], refs=refs)
+
+
+def index(groups):
+    records = {}
+    for group in groups:
+        for p in [group["spot"], *group["neighbors"], *group["services"]]:
+            if p:
+                key = f'{p["kind"]}-{p["id"]}'
+                if key not in records:
+                    records[key] = reference(p)
+        for target in group.get("moteur", ()):
+            if target["id"]:
+                retain(records[f'{target["nature"]}-{target["id"]}'], target["decisions"])
+    return records
+
+
+def add_zone(review):
+    """Les points détaillés priment sur les lignes de voisinage, parfois incomplètes."""
+    records = review["confiance"]
+    for p in (review.get("nouveautes_dt") or {}).get("territoire", []):
+        key = f'{p["kind"]}-{p["id"]}'
+        if key not in records:
+            records[key] = reference(dict(p, partial=True))
+
+
+def track_changes(review, previous, previous_date=None):
+    """Historique des notes dans le même instantané privé, jamais une source de votes."""
+    for key, record in review["confiance"].items():
+        old = previous.get(key, {})
+        if old.get("origine") != record["origine"]:
+            old = {}
+        history = {}
+        for field in sorted(record["vsf"].keys() | record["retenus"].keys()):
+            score = record["vsf"].get(field)
+            selected = record["retenus"].get(field, {})
+            event = dict(initial=score, score=selected.get("score", score), refs=selected.get("refs", []))
+            if event["score"] is None:
+                continue
+            events = old.get("historique", {}).get(field, [])
+            if not events:
+                # La référence initiale fait déjà partie du relevé. Ne dupliquer
+                # son score qu'à partir du premier changement.
+                prior = old.get("vsf", {}).get(field)
+                if not selected and (prior is None or prior == score):
+                    continue
+                if prior is not None and previous_date:
+                    events = [dict(initial=prior, score=prior, refs=[], date=previous_date)]
+            if not events or any(events[-1].get(k) != v for k,v in event.items()):
+                events = [*events[-9:], dict(event, date=review["meta"]["date"])]
+            history[field] = events
+        if history:
+            record["historique"] = history

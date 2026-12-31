@@ -5,7 +5,7 @@ import json
 from storage.document_repository import iter_documents
 from crawler.versions import translated_documents
 
-from matching import communal_status, pilot_urls, apports
+from matching import communal_status, pilot_urls, apports, confiance
 from matching import datatourisme as dt, exploration, fiabilite, identite, tarifs
 from matching.service_evidence import distance_m
 from matching.territoire import COMMUNES, locate
@@ -161,11 +161,14 @@ def dossier(p, parent, groups, osm, catalog, web, today, explorations, assigned=
         if p["partial"] and field not in ("name","gps","category"):
             d.update(action="arbitrer", motif="Champ VSF non lu dans le relevé de zone", proposition=None)
         choices[field] = dict(action=d["action"], motif=d["motif"], actuel=d["actuel"],
+                              proposition=d["proposition"], score_vsf=d["score_vsf"],
                               valeurs=[dict(valeur=v["valeur"],score=v["score"],
                                             refs=sorted({x["source"]["ref"] for x in v["preuves"]}))
                                        for v in d["valeurs"]])
         if d.get("implicite") and not p["partial"]:
             choices[field]["implicite"] = True
+    confidence = confiance.reference(p)
+    confiance.retain(confidence, target["decisions"])
     contributions=list(apports.results(target["decisions"],p["partial"]))
     # Comparer la même fiche et les mêmes sources sans les pages du pilote.
     if any(item["status"]=="new" for item in contributions):
@@ -191,7 +194,7 @@ def dossier(p, parent, groups, osm, catalog, web, today, explorations, assigned=
                     tarifs.value_key(f["field"],old["proposition"])==tarifs.value_key(f["field"],f["value"]))
     return dict(kind=p["kind"], id=p["id"], type=p["type"], name=p.get("name"), slug=p["slug"],
                 lat=p["lat"], lon=p["lon"], owner=p.get("owner"), partial=p["partial"],
-                contributions=contributions,
+                contributions=contributions, confiance=confidence,
                 groups=[g["info"]["groupe"] for g in groups], decisions=choices,
                 score=result["score"], niveau=result["niveau"], motif=result["motif"],
                 alerte=result["alerte"], detail=result["detail"], penalite=result["penalite"],

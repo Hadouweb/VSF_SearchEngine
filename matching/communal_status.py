@@ -56,7 +56,7 @@ def lines(data):
                    f"corrections proposées={d['correction']} déjà proposés={d['previous']}")
             yield (f"Champs {label} · {noun} · ajouts proposés={n['new']} "
                    f"confirmations={n['confirmed']} contradictions={n['conflict']} "
-                   f"corrections={n['correction']} à vérifier={n['review']}")
+                   f"corrections={n['correction']} à vérifier={n['review']} maintenus={n.get('maintained',0)}")
 
     if "municipal" in data:
         for slug,(label,_,_) in COMMUNES.items():

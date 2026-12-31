@@ -1,7 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {integrate} from "../frontend/dossiers.js";
-import {decisionButton,decisionDetails} from "../frontend/tarifs.js";
+import {confidenceLine,decisionButton,decisionDetails} from "../frontend/tarifs.js";
+
+test("scores distincts pour VSF et Discovery, sans note inventée",()=>{
+    const record={vsf:{name:70,website:null,existence:550},utilisateur:true,
+        retenus:{name:{valeur:"<nouveau>",score:85,action:"modifier"}}};
+    const output=confidenceLine(record,"name");
+    assert.match(output,/VSF · 70\/100 · utilisateur/);
+    assert.match(output,/Discovery · 85\/100 · &lt;nouveau&gt;/);
+    assert.equal(confidenceLine(record,"charge"),"");
+    assert.match(confidenceLine(record,"website"),/non noté/);
+    assert.match(confidenceLine(record,"existence"),/550<\/small>/);
+    assert.equal(confidenceLine(undefined,"category"),"");
+});
 
 const proof={url:"https://example.org/aire",field:"name",value:"Parking",date:"2026-01-01"};
 const record={id:"spot-7",kind:"spot",vsf:7,name:"Parking",state:"known",groups:[168],city:"Lanloup",

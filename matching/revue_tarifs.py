@@ -4,7 +4,7 @@ from datetime import date
 import json
 
 from fastapi import HTTPException
-from matching import fiabilite, exploration, datatourisme
+from matching import confiance, fiabilite, exploration, datatourisme
 from matching.tarifs import CONFIG, analyse_group, source_for
 from osm_bretagne.routes import connect, meta
 
@@ -30,21 +30,23 @@ def confirmed_facts(group, targets):
     tags = Counter(group["tags"])
     for target in targets:
         for decision in target["decisions"].values():
-            if decision["action"] != "conserver" or len(decision["valeurs"]) != 1:
+            action = decision["action"]
+            if action not in ("conserver", "maintenir", "modifier") or len(decision["valeurs"]) != 1:
                 continue
             choice = decision["valeurs"][0]
-            if not decision.get("implicite") and choice["score"] < CONFIG["thresholds"]["confirm"]:
+            if action == "conserver" and not decision.get("implicite") and choice["score"] < CONFIG["thresholds"]["confirm"]:
                 continue
             for proof in choice["preuves"]:
                 index = proof["source"].get("observation")
                 if index is None or proof["reserve"]:
                     continue
                 fact = facts[index]
-                if fact["tag"] not in ("enrich", "review") or fact.get("indirect"):
+                if fact["tag"] not in ("enrich", "review", "correct") or fact.get("indirect"):
                     continue
+                tag = {"conserver":"confirm","maintenir":"maintained","modifier":"correct"}[action]
                 tags[fact["tag"]] -= 1
-                tags["confirm"] += 1
-                facts[index] = dict(fact, tag="confirm", reason=decision["motif"])
+                tags[tag] += 1
+                facts[index] = dict(fact, tag=tag, reason=decision["motif"])
     return dict(group, facts=facts, tags=+tags)
 
 
@@ -56,7 +58,8 @@ def with_decisions(review, as_of=None):
     except HTTPException as exc:
         if exc.status_code != 503:
             raise
-        return {**review, "meta": {**review["meta"], "moteur_indisponible": exc.detail}}
+        return {**review, "confiance": confiance.index(groups),
+                "meta": {**review["meta"], "moteur_indisponible": exc.detail}}
     as_of = as_of or date.today()
     index = exploration.read_index()
     data = datatourisme.latest()
@@ -72,7 +75,8 @@ def with_decisions(review, as_of=None):
         enriched.append({**group, "moteur": supported, "fiabilite": fiabilite.evaluate(group, objects, as_of, index)})
     counts = {k:sum((g["datatourisme"] or {}).get("etat")==k for g in enriched)
               for k in ("rapproche","piste","absent")}
-    return {**review, "groups": enriched, "counts": Counter(k for g in enriched for k in g["tags"]),
+    return {**review, "groups": enriched, "confiance": confiance.index(enriched),
+            "counts": Counter(k for g in enriched for k in g["tags"]),
             "meta": {**review["meta"],
             "datatourisme":dict(date=data[0],total=len(data[2]),**counts),
             "date_moteur": as_of.isoformat(), "date_osm": stamp, "fiabilite": fiabilite.compare(enriched)}}

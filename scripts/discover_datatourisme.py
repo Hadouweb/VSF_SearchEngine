@@ -27,18 +27,23 @@ SELECT json_build_object('date',transaction_timestamp(),'database',current_datab
  'read_only',current_setting('transaction_read_only'));
 WITH zone AS (SELECT ST_MakeEnvelope({west-.09},{south-.06},{east+.09},{north+.06},4326)::geography AS box),
 local_spots AS MATERIALIZED (
- SELECT s.id,s.name,s.spot_type::text AS type,s.geom,s.website,s.source,s.source_id
+ SELECT s.id,s.name,s.spot_type::text AS type,s.geom,s.website,s.source,s.source_id,
+        s.score_confiance,s.created_by_user_id IS NOT NULL AS creator,
+        s.updated_by_user_id IS NOT NULL AS editor
  FROM public.spots s,zone WHERE s.geom && zone.box
 ), pts AS (
- SELECT 'spot' AS kind,id,type,name,geom,website,NULL::bigint AS owner,source,source_id FROM local_spots
+ SELECT 'spot' AS kind,id,type,name,geom,website,NULL::bigint AS owner,source,source_id,
+        score_confiance,creator,editor FROM local_spots
  UNION ALL
- SELECT 'service',s.id,s.service_type::text,s.name,s.geom,NULL,s.owner_spot_id,s.source,s.source_id
+ SELECT 'service',s.id,s.service_type::text,s.name,s.geom,NULL,s.owner_spot_id,s.source,s.source_id,
+        s.score_confiance,s.created_by_user_id IS NOT NULL,s.updated_by_user_id IS NOT NULL
  FROM public.services s,zone
  WHERE s.service_type IN ('water','dump','electricity','shower','picnic_table','toilets')
  AND (s.geom && zone.box OR s.owner_spot_id IN (SELECT id FROM local_spots))
 )
 SELECT json_build_object('kind',kind,'id',id,'type',type,'name',name,
  'lat',ST_Y(geom::geometry),'lon',ST_X(geom::geometry),'owner',owner,
+ 'score',score_confiance,'origin',source,'creator',creator,'editor',editor,
  'website',CASE WHEN source='osm' THEN website END,
  'osm',CASE WHEN source='osm' THEN source_id END) FROM pts;
 ROLLBACK;

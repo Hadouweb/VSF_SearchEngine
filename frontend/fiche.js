@@ -1,4 +1,4 @@
-import {titles,titleFor,decisionTarget,decisionButton,decisionLabel,sourceScores,decisionDetails} from "./tarifs.js";
+import {titles,titleFor,decisionTarget,decisionButton,decisionLabel,sourceScores,decisionDetails,confidenceLine} from "./tarifs.js";
 import {showArea} from "./voisinage.js";
 import {pictos} from "./pictos.js";
 import {scoreCard,scoreBadge,scoreProofs} from "./fiabilite.js";
@@ -229,7 +229,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
     const classification=f=>service&&f.indirect?.includes(p?.id)?"indirect":f.tag;
     facts.forEach(f=>{const key=classification(f);tags[key]=(tags[key]||0)+1;});
     const label=k=>k==="indirect"?"Indice indirect":labels[k]||k;
-    const ordered=["correct","enrich","conflict","restrict","service","delete","history","review","confirm","near","indirect"];
+    const ordered=["correct","enrich","conflict","restrict","service","delete","history","review","confirm","maintained","near","indirect"];
     const kind=item.uncertain?(service?"Service à vérifier":"Spot à vérifier"):draft?"Nouveau service":
         p?.type==="Parking CC"?"Aire camping-car":types[p?.type]||p?.type||"Lieu candidat";
     const sourceTitle=p?pointTitle(p):esc((draft&&types[item.serviceType]!==i.nom?(types[item.serviceType]||item.serviceType)+" · ":"")+i.nom);
@@ -243,6 +243,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
           <div class="facts-line">
             ${p&&!g.compact?`<span class="terms">${esc(price(p)||"Tarif non renseigné")}</span>`:""}
             <button data-panel="context" class="quality">${esc(state)} ${icon("info")}</button>
+            ${!item.reliability?confidenceLine(item.confidence,"existence"):""}
             ${reliability&&!item.reliability?`<button data-panel="fiabilite" aria-haspopup="dialog" title="Fiabilité et preuves">${scoreBadge(reliability)}</button>`:""}
             ${p?.distance!=null?`<span>${p.distance} m de la source</span>`:""}
           </div>
@@ -392,7 +393,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
                 !objects.some(o=>o.mode==="objet"&&noteValue({extra:o.tags},row.key)))return false;
             const decision=(g.compact?item.record:target)?.decisions[row.key];
             return !onlyChanges||["arbitrer","ajouter","modifier"].includes(decision?.action)||
-                row.facts.some(n=>classification(facts[n])!=="confirm")||
+                row.facts.some(n=>!["confirm","maintained"].includes(classification(facts[n])))||
                 (!decision?.implicite&&objects.some(o=>osmDelta(o,row,p)));
         });
         panel.querySelector("[data-notes]").hidden=!filtered.some(r=>r.section==="notes");
@@ -441,7 +442,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
             const dtCell=dtMatch?`<td class="dt-cell">${dtText}${dtScore}</td>`:"";
             const value=baseline(row);
             return heading+`<tr class="${row.key===selectedField?"selected-field":""}" data-group="${section}" data-field="${esc(row.key)}"${hidden?" hidden":""}><th scope="row"><div class="field-name">${icon(row.picto)} ${esc(row.label)}</div>
-                ${value?`<div class="field-value">${value}</div>`:""}${reviewDecision(row)}</th>${sourceCells}${dtCell}${g.compact?"":oCells}</tr>`;
+                ${value?`<div class="field-value">${value}</div>`:""}${confidenceLine(item.confidence,row.key)}${reviewDecision(row)}</th>${sourceCells}${dtCell}${g.compact?"":oCells}</tr>`;
         }).join("");
         const heading=p?"Fiche VSF":item.action==="new"?"Fiche proposée":"Sans fiche VSF";
         const subtitle=item.uncertain?"Identité à vérifier":p?(meta.source==="production"?"Production · "+new Date(meta.date).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}):"Copie Docker · "+date(meta.date)):item.action==="new"?"Création à vérifier":"Rattachement à vérifier";
@@ -531,7 +532,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
 
         if(b.dataset.reading){
             const key=b.dataset.reading,d=item.record.decisions[key];
-            dialog(titleFor(key,item.kind)||key,`<p>${esc(d.motif)}</p>
+            dialog(titleFor(key,item.kind)||key,`${confidenceLine(item.confidence,key)}<p>${esc(d.motif)}</p>
                 ${d.valeurs.map(c=>`<p><b>${esc(display(c.valeur))}</b> · ${esc(c.score)}/100<br>${esc(c.refs.join(" · "))}</p>`).join("")}`);
         }
         if(b.dataset.price){

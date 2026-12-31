@@ -19,7 +19,7 @@ const labels = {
     all:"Tous", enrich:"Enrichissement", correct:"Correction", spot:"Nouveau spot",
     service:"Nouveau service", restrict:"Restriction", conflict:"Contradiction",
     delete:"Suppression proposée", history:"Retrait ou fusion", confirm:"Confirmation",
-    near:"Service proche", review:"À vérifier"
+    near:"Service proche", review:"À vérifier", maintained:"Valeur VSF maintenue"
 };
 const servicePaths={water:"water",toilets:"toilets",shower:"shower",trash:"trash",
     dump:"dump",waste:"dump",electricity:"power",picnic_table:"picnic",mobile_antenna:"antenna"};
@@ -33,7 +33,7 @@ function pointTitle(p){
     return link(`https://vanspotfinder.com/fr/${path}/site-${p.id}`,name);
 }
 const prices={free:"Gratuit",paid:"Payant",included:"Inclus",unknown:"Tarif inconnu"};
-const order=["delete","correct","conflict","restrict","enrich","service","history","confirm","near","review"];
+const order=["delete","correct","conflict","restrict","enrich","service","history","confirm","maintained","near","review"];
 const badge = (tag,n="") => `<span class="tag ${tag}">${labels[tag]}${n ? " · "+n : ""}</span>`;
 const price = p => [prices[p.pricing],p.charge].filter(Boolean).join(" · ");
 const readingStates={vide_verifie_copie:"Champ vide dans la copie",absent_du_releve:"Absent du relevé",
@@ -218,6 +218,10 @@ function start({data,web}){
     }
     byId=integrate(entries,web?.records||[],data.nouveautes_dt);
     for(const [index,x] of entries.entries()){
+        if(x.point){
+            const base=data.confiance?.[x.kind+"-"+x.point.id];
+            x.confidence=x.g.compact&&x.record?.confiance?x.record.confiance:base??x.record?.confiance;
+        }
         x.index=index;
         x.uncertain=x.action==="unassigned"||x.record?.state==="review";
         if(x.uncertain){x.action="new";x.tags.review||=1;}

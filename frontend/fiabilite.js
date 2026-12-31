@@ -23,7 +23,7 @@ export function scoreCard(r,summary){
     return `<section class="trust-card" aria-label="Comparaison des scores">
         <div class="trust-stats">
             <div><small>Fiabilité</small>${scoreBadge(r)}<small>${rank("score")}</small></div>
-            <div><small>Historique brut</small><b>${r.historique??"—"}</b><small>${rank("historique")}</small></div>
+            <div><small>Existence VSF</small><b>${r.historique??"—"}</b><small>${rank("historique")}</small></div>
             <div class="trust-explain"><b>${esc(r.motif)}</b>${r.alerte?`<small>${esc(r.alerte)}</small>`:""}
             <button data-panel="fiabilite" aria-haspopup="dialog">Calcul et preuves · ${sourceCount} →</button></div>
         </div>
@@ -36,7 +36,7 @@ export function scoreCard(r,summary){
 }
 export function scoreProofs(r,meta,link,group){
     const usage=r.kind==="spot"?"l’accueil ou la tolérance des vans et camping-cars":"la présence et l’accessibilité du service";
-    return `<div class="trust-detail">${scoreBadge(r)} <b>Historique brut · ${r.historique??"—"}</b>
+    return `<div class="trust-detail">${scoreBadge(r)} <b>Existence VSF · ${r.historique??"—"}</b>
     <p>${esc(r.motif)}. ${r.alerte?esc(r.alerte)+" (−"+r.penalite+" points).":""}</p>
     ${r.kind==="spot"&&!group.strong&&group.info.decision?`<p class="price-note"><b>Rapprochement à vérifier</b><br>${esc(group.info.decision)}</p>`:""}
     <p>${Object.entries(criteria).map(([k,[name,max]])=>name+" "+r.detail[k]+"/"+max).join(" · ")}</p>
@@ -44,7 +44,7 @@ export function scoreProofs(r,meta,link,group){
     <p>La Score évalue ${usage}. Le meilleur apport de chaque critère est retenu. Une deuxième origine apporte 10 points, une troisième 5. Les traductions d’un même site et les copies identiques ne se cumulent pas. La fiche VSF n’est pas une source supplémentaire.</p>
     <p>La fraîcheur mesure l’âge de la collecte web ou de la révision OSM. Elle ne garantit pas la validité actuelle de l’information. Une restriction de nuit n’exclut pas un usage en journée.</p>
     <p>Fiable à partir de 75 avec deux origines et un usage étayé. Probable à partir de 50 avec un indice d’usage. Seule une incompatibilité explicite peut motiver une étude de suppression. Aucune suppression automatique.</p>
-    <p>Les rangs sont calculés séparément pour les spots et les services avant filtrage. L’ancien score n’est pas sur 100. Calcul local du ${new Date(meta.date_moteur).toLocaleDateString("fr-FR")}.</p></details>
+    <p>Les rangs sont calculés séparément pour les spots et les services avant filtrage. Le score d’existence reprend la valeur brute de VSF et peut dépasser 100. Calcul local du ${new Date(meta.date_moteur).toLocaleDateString("fr-FR")}.</p></details>
     ${exploration(r)}
     ${r.exploration?.etat==="sans_preuve"?link(r.exploration.url,"Consulter le site exploré →"):""}
     <h3>Sources examinées · ${r.sources.length}</h3>

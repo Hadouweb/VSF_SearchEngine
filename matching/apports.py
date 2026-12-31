@@ -7,9 +7,9 @@ from crawler.communes import DIRECTORY,TOWNS
 from matching import tarifs,identite
 from matching.service_evidence import distance_m
 
-OUTCOMES=("new","confirmed","conflict","correction","review")
+OUTCOMES=("new","confirmed","conflict","correction","review","maintained")
 LABELS=dict(new="Enrichissement",confirmed="Confirmation",conflict="Contradiction",
-            correction="Correction proposée",review="À vérifier")
+            correction="Correction proposée",review="À vérifier",maintained="Valeur VSF maintenue")
 
 
 def municipal_candidates(page,fact,spots):
@@ -133,6 +133,8 @@ def results(decisions,partial):
         current=d["actuel"]
         action=d["action"]
         for option in d["valeurs"]:
+            if option.get("miroir"):
+                continue
             for proof in option["preuves"]:
                 src=proof["source"]
                 if not src.get("pilot"):
@@ -141,6 +143,8 @@ def results(decisions,partial):
                 if not (partial and field not in ("name","gps","category")) and not proof["reserve"]:
                     if action=="conserver":
                         outcome="confirmed"
+                    elif action=="maintenir":
+                        outcome="maintained"
                     elif action=="ajouter":
                         outcome="new"
                     elif action=="modifier":
@@ -177,7 +181,7 @@ def counts(records,host=None,*,detail=False,municipal=False):
     dossiers=defaultdict(set)
     for (target,_),proofs in fields.items():
         values={f["status"] for f in proofs}
-        key=next(k for k in ("conflict","review","correction","new","confirmed") if k in values)
+        key=next(k for k in ("conflict","review","correction","new","confirmed","maintained") if k in values)
         totals[key]+=1
         if key=="new" and all(f.get("previous",False) or (municipal and f.get("previousMunicipal")) for f in proofs):
             key="previous"

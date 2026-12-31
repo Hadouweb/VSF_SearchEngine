@@ -4,12 +4,28 @@ export const titles={capacity:"Capacité",charge:"Tarif",pricing:"Tarification",
     name:"Nom",category:"Catégorie",gps:"Coordonnées GPS",website:"Site web"};
 export const titleFor=(key,nature)=>key==="category"&&nature==="service"?"Type de service":titles[key];
 const distance=c=>c.distance_m==null?"":c.distance_m.toLocaleString("fr-FR",{maximumFractionDigits:1})+" m de la position VSF";
-const actions={ajouter:"Ajouter",modifier:"Modifier",conserver:"Conserver",arbitrer:"À arbitrer"};
+const actions={ajouter:"Ajouter",modifier:"Modifier",conserver:"Conserver",maintenir:"Garder VSF",arbitrer:"À arbitrer"};
 export const decisionLabel=d=>d.implicite?"Confirmation implicite":actions[d.action];
 const criteria={autorite:"Autorité",lieu:"Lieu",actualite:"Actualité",precision:"Précision",confirmation:"Confirmation"};
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const value=x=>esc(({free:"Gratuit",paid:"Payant",included:"Inclus",unknown:"Inconnu","24/7":"24 h/24 · 7 j/7",public:"Public",customers:"Réservé aux clients"})[x]??x??"Non renseigné");
 const date=x=>new Date(x).toLocaleDateString("fr-FR");
+export function confidenceLine(record,key){
+    if(!record?.vsf)return "";
+    if(key==="existence")return `<small class="field-confidence">Existence VSF · ${esc(record.vsf.existence??"non lue")}</small>`;
+    const original=record.vsf[key],selected=record.retenus?.[key];
+    const parts=[];
+    if(Object.hasOwn(record.vsf,key)){
+        const origin=original==null?"origine sans règle":record.utilisateur?"utilisateur":"OSM";
+        parts.push(`VSF · ${original==null?"non noté":esc(original)+"/100"} · ${origin}`);
+    }
+    if(record.conflits?.includes(key))parts.push("Désaccord entre dossiers");
+    else if(selected)parts.push(`Discovery · ${esc(selected.score)}/100${selected.action==="conserver"?" · confirmé":" · "+value(selected.valeur)}`);
+    const history=record.historique?.[key]||[];
+    const log=history.length>1?`<details class="field-confidence"><summary>Historique des scores</summary>
+        ${history.slice().reverse().map(e=>`<div>${date(e.date)} · ${esc(e.score)}/100 ${esc(e.refs.join(" · "))}</div>`).join("")}</details>`:"";
+    return parts.length?`<small class="field-confidence">${parts.join("<br>")}</small>${log}`:"";
+}
 export function decisionTarget(item){
     if(item.action==="remove")return;
     return item.g.moteur?.find(t=>t.nature===item.kind&&t.id===(item.point?.id??null)
@@ -54,7 +70,7 @@ function decisionDetail(target,key,link){
     const format=x=>key==="website"&&x?link(x,x):value(x);
     return `<section class="price-detail">
         <div class="price-head"><b>${titleFor(key,target.nature)}</b><span>${decisionLabel(d)}</span></div>
-        <p>VSF · ${target.id?format(d.actuel):"Fiche à créer ou à identifier"}${change?" → <b>"+format(d.proposition)+"</b>":""}</p>
+        <p>VSF · ${target.id?format(d.actuel):"Fiche à créer ou à identifier"}${d.score_vsf!=null?" · "+esc(d.score_vsf)+"/100":""}${change?" → <b>"+format(d.proposition)+"</b>":""}</p>
         <p>${esc(d.motif)}${d.action==="arbitrer"?" · Aucun changement proposé.":""}</p>
         ${d.valeurs.map(c=>`<article class="price-candidate">
             <div class="price-head"><strong>${format(c.valeur)}</strong><b>${c.score}/100</b></div>
@@ -71,6 +87,8 @@ export function decisionDetails(targets,key,types,link,meta){
             ${(key?[key]:Object.keys(titles)).map(k=>decisionDetail(t,k,link)).join("")}`;
     }).join("")}
     <details><summary>Comment lire le score ?</summary>
+    <p>Le score d’existence reprend la valeur brute de VSF. Chaque champ renseigné reçoit 70/100 si la fiche a été créée ou modifiée par un utilisateur et 50/100 pour les autres fiches OSM. Les champs absents, inconnus ou masqués restent sans note.</p>
+    <p>Discovery retient la valeur la plus fiable lorsque les informations sont comparables. Une égalité entre valeurs différentes reste à vérifier. La fiche VSF d’origine reste intacte.</p>
     <p>Le score mesure les preuves d’une valeur. Le moteur retient la meilleure source selon son autorité (35), le lieu (20), l’actualité de l’information (15) et la précision (15).</p>
     <p>Deux origines concordantes ajoutent 8 points, trois en ajoutent 12 et quatre ou plus en ajoutent 15. Une fiche issue d’OSM ne compte pas comme confirmation indépendante d’OSM.</p>
     <p>Une date de collecte ne suffit pas à dater une information. Une contradiction, une unité incertaine ou un doute sur le lieu peuvent imposer un arbitrage même avec un score élevé.</p>

@@ -98,6 +98,8 @@ def local_review(section: str = ""):
             candidates = json.loads(path.read_text(encoding="utf-8"))
             if candidates["meta"]["collecte"]==data["meta"].get("datatourisme",{}).get("date"):
                 data["nouveautes_dt"] = candidates
+                from matching.confiance import add_zone
+                add_zone(data)
         if section == "dossiers":
             from matching import inventory, dossiers
             data = dossiers.build(inventory.build(data), data.get("nouveautes_dt"))

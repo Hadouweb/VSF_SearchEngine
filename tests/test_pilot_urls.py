@@ -25,7 +25,9 @@ class StatusTests(unittest.TestCase):
         self.assertNotIn("name",json.dumps(report))
         self.assertNotIn("Camping",str(list(status.lines(report))))
 
-    def test_command(self):
+    @patch("matching.inventory.osm_sources", side_effect=lambda items: {k: [] for k in items})
+    @patch("matching.inventory.web_index", return_value={})
+    def test_command(self, *_):
         with tempfile.TemporaryDirectory() as folder:
             target = Path(folder)/"review.json"
             target.write_text(json.dumps(self.data))

@@ -6,6 +6,8 @@
 }
 .matrix .price-choice.arbitrer{background:#fff3df;color:#8e460c;border-color:#f0d7b4}
 .matrix .price-choice.conserver{color:#315d7c;background:#ecf4fa;border-color:#d6e5f1}
+.matrix .price-choice.maintenir{color:#455668;background:#f1f4f7;border-color:#d7e0e9}
+.field-confidence{display:block;margin-top:4px;color:#425d72;font-size:12px;line-height:1.45;font-weight:500;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .price-choice b{font-variant-numeric:tabular-nums}
 .price-choice strong{flex-basis:100%;color:var(--ink);font-weight:550;overflow-wrap:anywhere}
 .matrix .price-source{display:block;margin-top:4px;font-size:12px;font-weight:600;text-align:left;color:#32604c;padding:4px 0}

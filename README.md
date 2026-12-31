@@ -4,6 +4,14 @@
 
 Le VPS relit VSF toutes les quinze minutes. Les preuves web, le catalogue DATAtourisme et les données OpenStreetMap gardent leur propre date. Le chargement de la revue ne lance aucune collecte.
 
+## Confiance par champ
+
+Chaque relevé contient un index `confiance` par nature et identifiant VSF, par exemple `spot-42` et `service-42`. La clé `vsf.existence` reprend le score de confiance brut, y compris zéro et les valeurs au-delà de 100. Le score de fiabilité documentaire reste indépendant. Les champs métier renseignés reçoivent 70/100 sur toute fiche créée ou modifiée par un utilisateur, y compris les imports OSM modifiés. Les autres fiches OSM, tables de pique-nique comprises, reçoivent 50/100. Une provenance non classée reste sans note. Les valeurs vides, inconnues, masquées ou non lues ne reçoivent aucun point.
+
+Les preuves sont recalculées à chaque lecture. Pour une valeur comparable, la proposition doit atteindre 65 et dépasser strictement la note initiale. En cas d’égalité entre valeurs différentes, d’identité incertaine, de déplacement GPS, de changement de catégorie, de réserve ou de conflit entre sources indépendantes, une vérification reste nécessaire. Une copie de la même valeur sur l’objet OSM d’origine ne constitue pas un vote supplémentaire. Les confirmations implicites laissent le champ vide.
+
+Les valeurs retenues, leurs scores et leurs références figurent dans `retenus`. Les autres champs gardent la valeur du relevé. En production, la revue garde les dix derniers changements de note et de références par champ dans son cache. Cet historique de contrôle ne contribue pas au calcul suivant. Les dossiers communaux ont leur propre comparaison avec les preuves du pilote. Les anciens exports de zone sans métadonnées restent lisibles. Régénérer le fichier privé `read.sql` avec le paquet de déploiement pour inclure ces métadonnées dans la prochaine version de l’export en lecture seule.
+
 ## Utilisation locale
 
 Avec Python 3.12, depuis la racine du dépôt sous Windows, sur un poste disposant des données privées, exécuter les commandes suivantes.
