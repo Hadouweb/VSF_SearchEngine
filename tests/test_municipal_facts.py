@@ -1,14 +1,13 @@
 from datetime import date
-import json
 from pathlib import Path
 import tempfile
 from unittest import TestCase
 from unittest.mock import patch
 
-from crawler import mairies as m, observations
+from crawler import mairies as m
 from crawler.municipal_facts import observations as extract
-from matching import apports, couverture, pilot_urls, tarifs, communal_status
-from tests.test_couverture import point,review,catalog,osm_db
+from matching import apports, inventory, tarifs, communal_status
+from tests.test_inventory import point,review,catalog,osm_db
 
 HOST="www.ville-paimpol.fr"
 BASE="https://"+HOST+"/"
@@ -68,8 +67,8 @@ class MunicipalFacts(TestCase):
               point("plehedel",2,kind="service",type="water",name=None,owner=1,lat=48.69178,lon=-3.00712),
               point("lanloup",3,name="Parking du Bourg",type="Parking")]
         sample=review(rows)
-        with patch.object(couverture,"connect",side_effect=osm_db),patch.object(couverture.dt,"latest",side_effect=catalog),patch.object(couverture,"web_index",return_value={}):
-            stats=couverture.build(sample)["stats"]["municipal"]
+        with patch.object(inventory,"connect",side_effect=osm_db),patch.object(inventory.dt,"latest",side_effect=catalog),patch.object(inventory,"web_index",return_value={}):
+            stats=inventory.build(sample)["stats"]["municipal"]
         self.assertEqual(stats["plehedel"]["service"]["dossiers"]["confirmed"],1)
         self.assertEqual(stats["lanloup"]["spot"]["files"],0)
 

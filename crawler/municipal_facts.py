@@ -1,4 +1,4 @@
-"""Lecture locale des passages municipaux avec les règles métier du pilote."""
+"""Lecture locale des passages municipaux avec les règles métier de Discovery."""
 from functools import lru_cache
 import re
 from urllib.parse import unquote, urlsplit
@@ -11,9 +11,9 @@ VERSION=1
 
 @lru_cache(maxsize=1)
 def extractor():
-    # La revue VPS lit le catalogue déjà calculé. V4 ne tourne que sur le poste documentaire.
-    from extraction.semantic.passage_extractor_v4 import PassageExtractorV4
-    return PassageExtractorV4()
+    # La revue VPS lit le catalogue déjà calculé. L’extraction ne tourne que sur le poste documentaire.
+    from extraction.semantic.passage_extractor import PassageExtractor
+    return PassageExtractor()
 
 
 def observations(url,pages,ocr,locations=None):
@@ -73,7 +73,7 @@ def observations(url,pages,ocr,locations=None):
                     else:
                         add(names[0],**item)
 
-            # Les valeurs V4 doivent être reliées au bon lieu, pas simplement à la page.
+            # Les valeurs extraites doivent être reliées au bon lieu, pas simplement à la page.
             for v in values:
                 start,end=v["start"],v["end"]
                 left=text[max(0,start-205):start]

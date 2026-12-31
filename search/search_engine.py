@@ -4,7 +4,7 @@ from storage.discovery import enabled, find
 def search_documents(query="", language=None, document_type=None, domain=None, category=None,
                      limit=20, offset=0):
     if not enabled():
-        # Compatibilité pendant le remplacement des conteneurs. Métadonnées uniquement.
+        # Consultation locale hors ligne, limitée aux métadonnées.
         from search.indexer import to_index_document
         from storage.document_repository import iter_documents
         docs = [to_index_document(d) for d in iter_documents()

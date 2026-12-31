@@ -8,7 +8,6 @@ import hashlib
 from http.client import HTTPException
 import json
 import os
-from pathlib import Path
 import re
 import signal
 import time

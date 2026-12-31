@@ -32,3 +32,30 @@ class MapTests(unittest.TestCase):
             with self.assertRaises(HTTPException) as exc:
                 review_assets(name)
             self.assertEqual(exc.exception.status_code, 404)
+
+
+    def test_asset_graph(self):
+        import re
+        from pathlib import Path
+        from api.main import ROOT, app
+        allowed = {"/", "/vsf", "/vsf/revue", "/api/vsf/revue", "/api/vsf/fond",
+                   "/api/vsf/datatourisme/{uuid}", "/api/documents/{document_id}",
+                   "/api/documents/{document_id}/raw", "/api/search", "/static/{asset:path}",
+                   "/api/osm/bretagne/dossier/{gid}"}
+        from fastapi.routing import APIRoute
+        from api.main import vsf_router, osm_router
+        routes = [*app.routes, *vsf_router.routes, *osm_router.routes]
+        self.assertEqual({r.path for r in routes if isinstance(r, APIRoute)}, allowed)
+        self.assertIn("/api/vsf/revue", app.openapi()["paths"])
+        for asset in (ROOT / "frontend").iterdir():
+            if asset.suffix not in (".html", ".js", ".css"):
+                continue
+            for name in re.findall(r'(?:/static/|from "\./)([\w.-]+)', asset.read_text(encoding="utf-8")):
+                if name not in ("maptiler.css", "maptiler.js"):
+                    self.assertTrue(Path(review_assets(name).path).is_file(), name)
+
+    def test_unknown_section_is_not_an_export(self):
+        from api.vsf_routes import local_review
+        with self.assertRaises(HTTPException) as exc:
+            local_review("unknown")
+        self.assertEqual(exc.exception.status_code, 404)

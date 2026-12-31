@@ -7,12 +7,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from fastapi import HTTPException
-
-from api import vsf_routes as api
-from crawler import depart_zero as crawl, bilan_zero as report
-from matching import depart_zero as compare
-from tests.test_couverture import point, review
+from crawler import sources as crawl, evidence as report
+from matching import candidates as compare
+from tests.test_inventory import point, review
 
 
 def responses(self, url, robots=False):
@@ -42,19 +39,19 @@ def sample():
     return result
 
 
-class ZeroTests(unittest.TestCase):
+class CandidateTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         with tempfile.TemporaryDirectory() as tmp, patch.object(crawl.ex, "ROOT", Path(tmp)/"pilot"), \
                 patch.object(crawl.ex, "OUTPUT", Path(tmp)/"absent"), patch.object(crawl.m, "PLACES", None), \
                 patch("crawler.qualification.public_opener"), patch.object(crawl.Reader, "get", responses), \
-                redirect_stdout(io.StringIO()), patch("matching.couverture.points", side_effect=AssertionError):
+                redirect_stdout(io.StringIO()), patch("matching.inventory.points", side_effect=AssertionError):
             f = crawl.ex.ROOT/"isolated.json"
             crawl.collect(1, f)
             cls.raw = json.loads(f.read_bytes())
             cls.web = report.freeze(cls.raw, f.stat().st_size)
 
-    def test_from_scratch(self):
+    def test_source_validation(self):
         t = self.web["total"]
         self.assertEqual(len(self.web["sites"]), 10)
         self.assertEqual((t["requests"],t["discovered"],t["maps"],t["documents"]), (23,3,3,10))
@@ -109,31 +106,3 @@ class ZeroTests(unittest.TestCase):
         web = deepcopy(self.web)
         web["records"].append(deepcopy(next(r for r in web["records"] if "lat" in r)))
         self.assertEqual(self.compare([point()],web=web)["stats"]["spot"]["review"],2)
-
-    def test_production_and_reload(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.dict("os.environ", DISCOVERY_READONLY="1"):
-            web,cache = Path(tmp)/"web.json", Path(tmp)/"review.json"
-            web.write_text(json.dumps(self.web))
-            prod = sample()
-            cache.write_text(json.dumps(prod))
-            with patch.object(compare, "WEB", web), patch.object(api,"Path",return_value=cache):
-                api._depart.cache_clear()
-                api.prepare_depart()
-                self.assertEqual(api._depart.cache_info().currsize,1)
-                result = api.local_review("depart")
-                self.assertEqual(json.loads(result.body)["stats"]["service"]["known"],1)
-                self.assertEqual(result.headers["cache-control"],"no-store")
-                text = api.local_review("depart.txt").body.decode()
-                self.assertIn("retrouvés=1",text)
-                self.assertNotIn("Bruyères",text)
-                self.assertNotIn("https:",text)
-                prod["meta"]["source"] = "local"
-                tmpfile = cache.with_suffix(".tmp")
-                tmpfile.write_text(json.dumps(prod))
-                tmpfile.replace(cache)
-                with self.assertRaises(HTTPException) as e:
-                    api.local_review("depart")
-                self.assertEqual(e.exception.status_code,503)
-        with patch.dict("os.environ", DISCOVERY_READONLY="0"):
-            with self.assertRaises(HTTPException):
-                api.local_review("depart.txt")

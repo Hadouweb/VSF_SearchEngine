@@ -49,16 +49,14 @@ def osm_sources(items):
     return result
 
 
-def web_index(known=None):
-    """Lire le corpus de l'index en flux, y compris les pages hors des 205 dossiers."""
+def web_index():
+    """Lire les documents en flux, y compris les pages sans dossier associé."""
     result = defaultdict(list)
     if not DOCUMENTS.is_file():
         return None
     with closing(sqlite3.connect(DOCUMENTS.as_uri()+"?mode=ro", uri=True)) as db:
         for doc_id, raw in db.execute("SELECT id,document_json FROM documents WHERE document_json IS NOT NULL"):
             doc = json.loads(raw)
-            if known is not None and (identity:=pilot_urls.identity(doc.get("url"))):
-                known.add(identity)
             title = doc.get("title") or ""
             if not title:
                 continue
@@ -205,8 +203,7 @@ def build(review):
     refs = references(review["groups"])
     osm = osm_sources(items)
     catalog = dt.latest()
-    known = set()
-    web = web_index(known)
+    web = web_index()
     explorations = exploration.read_index()
     today = date.fromisoformat(review["meta"]["date"][:10])
     directory = pilot_urls.catalog(set())
@@ -215,28 +212,16 @@ def build(review):
     for k,p in items.items():
         parent = items.get(("spot",p.get("owner")))
         records.append(dossier(p,parent,refs[k],osm[k],catalog,web or {},today,explorations,assigned[k]))
-    for row in records:
-        known.update(v for link in row["sources"]+row["pistes"] if (v:=pilot_urls.identity(link["url"])))
     has_municipal=any(page.get("municipal") for page in directory["pages"])
     analysed=bool(directory["pages"]) and all("facts" in page for page in directory["pages"])
-    for page in directory["pages"]:
-        page.pop("facts",None)
-    directory.pop("exploration",None)  # Annuaire détaillé réservé à la rubrique Exploration.
-    for row in records:
-        matches = pilot_urls.matches(row,directory["pages"])
-        # Un titre public déjà indexé peut guider une recherche, mais sa
-        # propre URL ne doit pas revenir dans la liste des nouveautés.
-        row["public_titles"] = [m["title"] for m in matches if m["name_match"]]
-        row["urls"] = [m for m in matches if pilot_urls.identity(m["url"]) not in known]
-    directory["pages"] = [p for p in directory["pages"] if pilot_urls.identity(p["url"]) not in known]
     zone = "territoire" in (review.get("nouveautes_dt") or {})
     stats = communal_status.summary(records,zone,review["meta"]["date"])
     if analysed and web is not None and catalog[0]:
         stats["exploration"]=communal_status.breakdown(records)
         if has_municipal:
             stats["municipal"]=communal_status.breakdown(records,municipal=True)
-    return dict(stats=stats, internet=dict(**directory,known=sorted(known)),
+    return dict(stats=stats,
                 date=review["meta"]["date"], osm=review["meta"].get("date_osm"), dt=catalog[0],
                 zone=zone, web=web is not None,
                 communes={slug:label for slug,(label,_,_) in COMMUNES.items()},
-                contours={slug:polys for slug,(_,_,polys) in COMMUNES.items()}, records=records)
+                records=records)

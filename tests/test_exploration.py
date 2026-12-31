@@ -130,9 +130,8 @@ class Exploration(unittest.TestCase):
         point=dict(kind="spot",name="Aire de l’étang",slug="plehedel",id=54321,
                    type="parking",lat=48.691784,lon=-3.007119)
         public=ex.OUTPUT.read_bytes()
-        result=pilot_urls.exploration(dict(records=[point],internet=dict(known=[]),
-                                           communes={},zone=True,date="2026-01-02"))
-        self.assertTrue(any(p["spots"] for p in result["pages"]))
+        pages=pilot_urls.catalog(set())["pages"]
+        self.assertTrue(pilot_urls.matches(point,pages))
         self.assertEqual(ex.OUTPUT.read_bytes(),public)
         self.assertTrue(all("spots" not in p for p in json.loads(public)["pages"]))
 

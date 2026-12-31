@@ -1,8 +1,23 @@
-﻿import re
+from extraction.semantic.technical_blocks import (
+    analyze_technical_block
+)
+
+from extraction.semantic.context_rules import (
+    contextualize
+)
+
+from extraction.semantic.entity_roles import (
+    classify_entities
+)
+
+from extraction.semantic.truncated_passages import (
+    find_truncated_descriptions
+)
+
+import re
 
 from extraction.semantic.concept_matcher import (
-    ConceptMatcher,
-    normalize
+    ConceptMatcher
 )
 
 from extraction.semantic.segmenter import (
@@ -77,6 +92,39 @@ URL_PATTERN = re.compile(
 )
 
 
+PROTECTED_CATEGORIES = {
+    "regulation",
+    "safety",
+    "identity",
+    "location"
+}
+
+
+def compact_values(values):
+
+    result = []
+
+    current_spans = {
+        (v["start"], v["end"])
+        for v in values
+        if v["type"] == "electric_current_candidate"
+    }
+
+    for value in values:
+
+        span = (value["start"], value["end"])
+
+        if (
+            value["type"] == "electric_power"
+            and span in current_spans
+        ):
+            continue
+
+        result.append(value)
+
+    return result
+
+
 class PassageExtractor:
 
     def __init__(self):
@@ -100,7 +148,7 @@ class PassageExtractor:
             passage.get("section", "")
         )
 
-        values = detect_values(text)
+        values = compact_values(detect_values(text))
 
         concepts = sorted({
             match["concept"]
@@ -173,7 +221,7 @@ class PassageExtractor:
             )
         }
 
-    def extract(self, document, prepared_html=None):
+    def _passages(self, document, prepared_html=None):
 
         passages = []
 
@@ -337,3 +385,142 @@ class PassageExtractor:
             }),
             "passages": result
         }
+
+    def extract(self, document, prepared_html=None):
+        result = self._passages(document, prepared_html)
+        passages = result["passages"]
+
+        for passage in passages:
+
+            passage["original_score"] = (
+                passage["score"]
+            )
+
+            technical = analyze_technical_block(
+                passage["text"]
+            )
+
+            passage["technical"] = technical
+
+            if technical["technical"]:
+
+                passage["score"] = min(
+                    passage["score"],
+                    3
+                )
+
+            passage["protected"] = bool(
+                set(passage["categories"])
+                & PROTECTED_CATEGORIES
+            )
+
+        result["technical_passages"] = sum(p["technical"]["technical"] for p in passages)
+        return self.enrich(result, document)
+
+    def enrich(self, result, document):
+
+        passages = result["passages"]
+
+        entities = classify_entities(document)
+
+        truncated = find_truncated_descriptions(
+            passages
+        )
+
+        for index, passage in enumerate(passages):
+
+            passage["passage_id"] = index
+
+            passage["context_flags"] = contextualize(
+                passage
+            )
+
+            passage["visibility"] = "normal"
+
+            passage["visibility_reasons"] = []
+
+            if passage["values"] and not passage.get("noise"):
+                passage["has_matches"] = True
+
+            if index in truncated:
+
+                passage["visibility"] = "secondary"
+
+                passage["visibility_reasons"].append(
+                    "truncated_description"
+                )
+
+                passage["complete_passage_id"] = (
+                    truncated[index]
+                )
+
+            if passage.get("noise"):
+
+                passage["visibility"] = "secondary"
+
+                passage["visibility_reasons"].append(
+                    "interface_noise"
+                )
+
+            if passage.get("technical", {}).get(
+                "technical"
+            ):
+
+                passage["visibility"] = "secondary"
+
+                passage["visibility_reasons"].append(
+                    "technical_block"
+                )
+
+            if passage.get("context_flags"):
+
+                passage["requires_review"] = True
+
+            else:
+
+                passage["requires_review"] = False
+
+        for short_id, complete_id in truncated.items():
+
+            short = passages[short_id]
+
+            complete = passages[complete_id]
+
+            complete["score"] = max(
+                complete["score"],
+                short["score"] + 1
+            )
+
+            complete["has_matches"] = (
+                complete["has_matches"]
+                or short["has_matches"]
+            )
+
+
+        result["structured_entities"] = entities
+
+        result["truncated_count"] = len(truncated)
+
+        result["contextualized_passages"] = sum(
+            bool(p["context_flags"])
+            for p in passages
+        )
+
+        result["secondary_passages"] = sum(
+            p["visibility"] == "secondary"
+            for p in passages
+        )
+
+        result["passages_with_matches"] = sum(
+            p["has_matches"]
+            for p in passages
+        )
+
+        result["concepts"] = sorted({
+            concept
+            for passage in passages
+            if passage["has_matches"]
+            for concept in passage["concepts"]
+        })
+
+        return result

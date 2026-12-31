@@ -7,15 +7,12 @@ beautifulsoup4
 lxml
 pydantic
 pyyaml
-python-dotenv
 psycopg[binary]==3.3.11
 fastapi
 uvicorn
-psutil
 pymupdf
 lingua-language-detector
 osmium==4.4.0
-shapely==2.1.2
 pywin32; sys_platform == "win32"
 tzdata; sys_platform == "win32"
 pyahocorasick

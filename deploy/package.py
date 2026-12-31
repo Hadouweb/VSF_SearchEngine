@@ -20,8 +20,6 @@ def package():
     for c in cards:
         for d in c["docs"]:
             d.pop("path", None)
-    if len(cards) != 205:
-        raise ValueError("Corpus de revue incomplet")
     ids = {d["id"] for c in cards for d in c["docs"]}
     bounds, zone = zone_query()
     # Même instant de référence pour la revue et le contrôle des doublons.

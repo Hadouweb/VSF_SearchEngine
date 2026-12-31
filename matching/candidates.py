@@ -2,16 +2,12 @@
 from collections import Counter
 from copy import deepcopy
 from datetime import datetime
-import json
-from pathlib import Path
 
-from matching.communal_status import validate
 from matching.communes import COMMUNES
 from matching.discoveries import SERVICES, similar
 from matching.identite import place_terms
 from matching.service_evidence import distance_m
 
-WEB = Path(__file__).resolve().parents[1] / "crawler/depart_zero.json"
 LABELS = dict(known="Retrouvé", unmatched="Sans correspondance", review="À vérifier")
 
 
@@ -87,7 +83,7 @@ def compare_service(spot, service, equipment, complete):
     if service["type"] not in SERVICES:
         return result("review", "Ce type de service n’est pas couvert par le relevé de zone.")
     if not complete or parent["state"] == "review" or spot["spread"] > 100:
-        return result("review", "Lieu ou couverture du relevé à vérifier.")
+        return result("review", "Lieu ou périmètre du relevé à vérifier.")
     return result("unmatched", "Aucun service de ce type rattaché ou présent à 500 m dans le relevé.")
 
 
@@ -128,26 +124,3 @@ def compare(web, items, date, zone):
     data.update(snapshot=datetime.fromisoformat(date).isoformat(), towns=towns, stats=stats,
                 zone=bool(all(ready.values()) and equipment))
     return data
-
-
-def production(review):
-    from matching.couverture import points
-    validate(review)
-    zone = (review.get("nouveautes_dt") or {}).get("territoire")
-    web = json.loads(WEB.read_bytes())
-    return compare(web, points(review).values(), review["meta"]["date"], bool(zone))
-
-
-def render(data):
-    t = data["total"]
-    lines = ["Discovery · Départ de zéro", f"Web du {data['started']} au {data['date']}",
-             f"{len(data['sites'])} URL initiales · {t['discovered']} URL supplémentaires · {t['documents']} documents",
-             f"VSF en lecture seule · {data['snapshot']}"+("" if data["zone"] else " · relevé partiel")]
-    for town in [dict(data["stats"], name="Total", unlocated=t["unlocated"]), *data["towns"].values()]:
-        lines.append(town["name"])
-        for kind in ("spot", "service"):
-            n = town[kind]
-            lines.append(f"{kind}s={n['total']} · retrouvés={n['known']} · sans correspondance={n['unmatched']} · à vérifier={n['review']}")
-        lines.append(f"Mentions sans GPS hors total={town['unlocated']}")
-    lines.append("Une absence du relevé ne prouve pas une nouveauté. Aucune écriture dans VSF.")
-    return "\n".join(lines)+"\n"

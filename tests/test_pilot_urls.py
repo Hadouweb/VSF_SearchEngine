@@ -8,7 +8,7 @@ from contextlib import redirect_stdout
 
 from crawler.communes import local, sitemap
 from matching import communal_status as status, pilot_urls
-from tests.test_couverture import point, review
+from tests.test_inventory import point, review
 
 
 class StatusTests(unittest.TestCase):

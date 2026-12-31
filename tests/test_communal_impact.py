@@ -7,8 +7,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from matching import communal_status as status, couverture
-from tests.test_couverture import point, review, osm_db, catalog
+from matching import communal_status as status, inventory
+from tests.test_inventory import point, review, osm_db, catalog
 
 
 def item(kind, slug, ident, *contributions):
@@ -41,18 +41,18 @@ class CommunalImpactTests(unittest.TestCase):
               point("paimpol",3,name="Parking Pierre Loti",lat=48.784328,lon=-3.046314)]
         sample=review(rows)
         sample["meta"].update(read_only="on",source="production")
-        with tempfile.TemporaryDirectory() as folder,patch.object(couverture,"connect",side_effect=osm_db), \
-                patch.object(couverture.dt,"latest",side_effect=catalog),patch.object(couverture,"web_index",return_value={}):
+        with tempfile.TemporaryDirectory() as folder,patch.object(inventory,"connect",side_effect=osm_db), \
+                patch.object(inventory.dt,"latest",side_effect=catalog),patch.object(inventory,"web_index",return_value={}):
             path=Path(folder)/"review.json"
             path.write_text(json.dumps(sample))
-            result=couverture.build(sample)["stats"]
+            result=inventory.build(sample)["stats"]
             for town in result["exploration"].values():
                 self.assertEqual(town["spot"]["files"],1)
                 self.assertEqual(town["spot"]["dossiers"]["new"],0)
             output=io.StringIO()
-            with patch.object(status,"Path",return_value=path),patch.object(couverture,"DOCUMENTS",path),redirect_stdout(output):
+            with patch.object(status,"Path",return_value=path),patch.object(inventory,"DOCUMENTS",path),redirect_stdout(output):
                 status.main()
-            with patch.object(couverture,"DOCUMENTS",path):
+            with patch.object(inventory,"DOCUMENTS",path):
                 status.write_status(sample,Path(folder))
             self.assertEqual((Path(folder)/"status.txt").read_text(),output.getvalue())
             self.assertFalse((Path(folder)/"status.tmp").exists())

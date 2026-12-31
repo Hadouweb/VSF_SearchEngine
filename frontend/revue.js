@@ -1,6 +1,6 @@
 import {serviceTypes as types,proposals,serviceView} from "./propositions.js";
-import {integrate} from "./dossiers.js?v=tableau2";
-import {mountSheet} from "./fiche.js?v=tableau2";
+import {integrate} from "./dossiers.js";
+import {mountSheet} from "./fiche.js";
 import {titles} from "./tarifs.js";
 "use strict";
 const $ = id => document.getElementById(id);
@@ -64,18 +64,18 @@ function proof(f,open,focusId){
         const label=readings.length>1?l.libelle+" — ":"";
         return label+(readingStates[l.etat_lecture]??value(l.valeur_actuelle));
     }).join(" · "):f.metier?"Non classé":value(f.current);
-    const benchmark=f.vsf || "Non renseigné";
+    const reference=f.vsf || "Non renseigné";
     return `<section class="fact"><div class="facttitle"><b>${esc(f.champ)}</b>${indirect?'<span class="tag">Indice indirect</span>':badge(f.tag)}</div>
         ${indirect?'<p class="reason">La fiche mentionne un autre équipement. Vérifier le lien avec le service sélectionné.</p>':""}
         ${businessReading(f.metier)}
-        <div class="compare"><div><small>${f.metier?"Copie VSF":val!=null?"Champ VSF":"Repère du benchmark"}</small>
-        <span>${esc(val??benchmark)}</span></div>
+        <div class="compare"><div><small>${f.metier?"Copie VSF":val!=null?"Champ VSF":"Valeur de référence"}</small>
+        <span>${esc(val??reference)}</span></div>
         <div><small>Découverte documentaire</small><strong>${esc(f.documentaire)}</strong></div></div>
         ${f.reason?`<p class="reason">${esc(f.reason)}</p>`:""}
         <details ${open?"open":""}><summary>Voir la preuve · document ${f.document} · ${date(f.date)}</summary>
         <blockquote>${esc(f.extrait)}</blockquote>
         <div class="sources">${link(f.url)} <button data-page="${f.document}">Texte intégral</button> <a href="/api/documents/${f.document}/raw" download>Archive ↓</a></div>
-        <p>Lecture initiale · ${esc(f.statut)} · ${esc(benchmark)}</p>
+        <p>Lecture initiale · ${esc(f.statut)} · ${esc(reference)}</p>
         <small class="hash">SHA-256 · ${esc(f.sha256)}</small></details></section>`;
 }
 const sections={edit:"Modifications",new:"Nouveaux"};
@@ -186,7 +186,7 @@ function restore(){
     if(!current&&id)current=byId.get("service-"+id);
     if(!current&&spot)current=byId.get("spot-"+spot);
     if(!current&&p.has("document"))current=entries.find(x=>x.g.docs.some(d=>d.id===Number(p.get("document"))));
-    if(!current&&!p.size)current=parent(groups.find(g=>g.info.groupe===168));
+    if(!current&&!p.size)current=entries.find(x=>x.action===action&&x.kind===kind)??entries[0];
     missing=!!(requested||id||spot)&&!current;
     if(current){kind=current.kind;action=current.action;}
     city=entries.some(x=>town(x)===p.get("commune"))?p.get("commune"):"";
@@ -195,7 +195,7 @@ function restore(){
     $("query").value=p.get("q")||"";
     const panel=location.hash==="#tarifs"?"moteur":location.hash.slice(1);
     refresh();
-    if(current&&["ia","moteur","fiabilite","datatourisme"].includes(panel))$("detail").querySelector(`[data-panel="${panel}"]`)?.click();
+    if(current&&["moteur","fiabilite","datatourisme"].includes(panel))$("detail").querySelector(`[data-panel="${panel}"]`)?.click();
     else if(current&&Object.hasOwn(titles,panel))$("detail").querySelector(`.price-choice[data-price="${panel}"]`)?.click();
 }
 function start({data,web}){

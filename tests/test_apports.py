@@ -7,8 +7,8 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from crawler import exploration as ex, qualification as q, observations
-from matching import apports, pilot_urls, tarifs, couverture
-from tests.test_couverture import point,review,catalog,osm_db
+from matching import apports, pilot_urls, tarifs, inventory
+from tests.test_inventory import point,review,catalog,osm_db
 
 
 def directory():
@@ -81,32 +81,33 @@ class ImpactTests(TestCase):
 
     def test_real_archives_fixture(self):
         records=[self.bourg,self.etang,self.loti,self.service]
-        items=couverture.points(review(records))
+        items=inventory.points(review(records))
         matched=apports.assign(items,self.pages)
         self.assertEqual(set(items),set(matched))
         self.assertEqual({f["service"] for _,f in matched["service",7]},{"water"})
         self.assertTrue(all(not f.get("service") for _,f in matched["spot",8]))
-        with patch.object(couverture,"connect",side_effect=osm_db),patch.object(couverture.dt,"latest",side_effect=catalog), \
-                patch.object(couverture,"web_index",return_value={}):
+        with patch.object(inventory,"connect",side_effect=osm_db),patch.object(inventory.dt,"latest",side_effect=catalog), \
+                patch.object(inventory,"web_index",return_value={}):
             sample=review(records)
             before=copy.deepcopy(sample)
-            report=couverture.build(sample)
+            report=inventory.build(sample)
             self.assertEqual(sample,before)
             public=pilot_urls.PAGES.read_bytes()
-            tested=pilot_urls.exploration(report)
-            self.assertEqual(tested["impact"]["files"],4)
-            self.assertEqual(tested["impact"]["services"],1)
-            self.assertEqual(tested["impact"]["new"],0)
+            tested=apports.counts(report["records"])
+            self.assertEqual(tested["files"],4)
+            self.assertEqual(tested["services"],1)
+            self.assertEqual(tested["new"],0)
             self.assertEqual(public,pilot_urls.PAGES.read_bytes())
-            self.assertTrue(any(r["impact"]["storage"] for r in tested["exploration"]["directory"]["records"]))
+            sizes = {p["sha256"]: p.get("packed", 0) for p in self.pages if p.get("sha256")}
+            self.assertGreater(sum(sizes.values()), 0)
             self.assertNotIn("contributions",json.loads(public))
 
     def test_identity_required(self):
         for other in (dict(self.bourg,id=10),dict(self.bourg,name="Parking du Port"),
                       dict(self.bourg,lat=48.7141)):
             points=[self.bourg,other] if other["id"]==10 else [other]
-            self.assertFalse(apports.assign(couverture.points(review(points)),self.pages))
-        items=couverture.points(review([self.etang,self.service,dict(self.service,id=10)]))
+            self.assertFalse(apports.assign(inventory.points(review(points)),self.pages))
+        items=inventory.points(review([self.etang,self.service,dict(self.service,id=10)]))
         self.assertNotIn(("service",7),apports.assign(items,self.pages))
 
     def test_year_and_rate(self):

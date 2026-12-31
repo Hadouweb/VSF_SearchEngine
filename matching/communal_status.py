@@ -1,4 +1,4 @@
-"""Compteurs de Couverture pour le contrôle privé de Discovery (lecture seule)."""
+"""Compteurs communaux pour le contrôle privé de Discovery (lecture seule)."""
 from datetime import datetime
 import json
 from pathlib import Path
@@ -23,7 +23,7 @@ def validate(review):
 
 
 def current(review):
-    from matching.couverture import points
+    from matching.inventory import points
     validate(review)
     zone = "territoire" in (review.get("nouveautes_dt") or {})
     return summary(points(review).values(),zone,review["meta"]["date"])
@@ -37,7 +37,7 @@ def breakdown(records,*,municipal=False):
 
 def lines(data):
     stamp = datetime.fromisoformat(data["date"]).isoformat()
-    yield f"Couverture VSF {stamp} · "+("zone et détails" if data["zone"] else "PARTIEL · zone en attente")
+    yield f"Inventaire VSF {stamp} · "+("zone et détails" if data["zone"] else "PARTIEL · zone en attente")
     for slug,(label,_,_) in COMMUNES.items():
         counts = data["communes"][slug]
         yield f"{label} · spots={counts['spot']} · services={counts['service']}"
@@ -71,9 +71,9 @@ def render(stats):
 
 
 def report(review):
-    from matching import couverture
+    from matching import inventory
     validate(review)
-    stats=couverture.build(review)["stats"] if couverture.DOCUMENTS.is_file() else current(review)
+    stats=inventory.build(review)["stats"] if inventory.DOCUMENTS.is_file() else current(review)
     return render(stats)
 
 

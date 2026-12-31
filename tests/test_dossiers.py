@@ -11,7 +11,7 @@ from crawler.import_urls import traces
 from matching import dossiers
 from search.indexer import to_index_document
 from storage import discovery
-from tests.test_couverture import PLACES, point
+from tests.test_inventory import PLACES, point
 
 
 def inventory():

@@ -28,7 +28,7 @@ https://discovery.vanspotfinder.com {
     encode zstd gzip
     @review {
         method GET HEAD
-        path / /vsf/revue /static/* /api/vsf/revue /api/vsf/revue/*/ia /api/vsf/datatourisme/* /api/vsf/fond /api/search /api/documents/* /api/osm/bretagne/dossier/*
+        path / /vsf/revue /static/* /api/vsf/revue /api/vsf/datatourisme/* /api/vsf/fond /api/search /api/documents/* /api/osm/bretagne/dossier/*
     }
     handle @review {
         reverse_proxy engine:8017 {

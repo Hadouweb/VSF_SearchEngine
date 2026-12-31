@@ -1,8 +1,8 @@
 project:
-  name: "Search Engine Test"
-  version: "0.1.0"
+  name: "Discovery"
 
 crawler:
+  max_sitemaps_per_domain: 20
   user_agent: "DocumentResearchBot/1.0"
   concurrent_domains: 100
   concurrent_requests_per_domain: 1
@@ -95,13 +95,6 @@ search:
 api:
   host: "127.0.0.1"
   port: 8000
-
-benchmark:
-  concurrent_domains: 20
-  max_pages_per_domain: 100
-  max_sitemaps_per_domain: 20
-  max_duration_seconds: 1800
-  report_directory: "benchmarks/results"
 
 logging:
   level: "INFO"

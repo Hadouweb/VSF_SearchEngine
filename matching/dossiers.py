@@ -4,7 +4,7 @@ import hashlib
 import json
 from urllib.parse import urlsplit
 
-from matching import depart_zero, identite, pilot_urls
+from matching import candidates, identite, pilot_urls
 from matching.communes import COMMUNES
 from matching.territoire import locate
 from matching.service_evidence import distance_m
@@ -26,11 +26,11 @@ def add_source(row, source, field, value, excerpt="", issue="", page=None):
 
 
 def public_inputs():
-    raw = json.loads(depart_zero.WEB.read_bytes())
     pages = pilot_urls.catalog(set())["pages"]
     # Reprendre aussi les fiches touristiques ajoutées depuis la campagne initiale.
-    from crawler.bilan_zero import dossier, clusters
-    from crawler.depart_zero import CARD, PORTALS, DIRECTORY
+    from crawler.evidence import TARGET, dossier, clusters
+    raw = json.loads(TARGET.read_bytes())
+    from crawler.sources import CARD, PORTALS, DIRECTORY
     extra = []
     for p in pages:
         if (not p.get("facts") or "lat" not in p or locate(p) != p["slug"]
@@ -84,7 +84,7 @@ def existing(p):
 def build(coverage, proposals=None):
     web, pages = public_inputs()
     by_url = {p["url"]:p for p in pages}
-    matched = depart_zero.compare(web,coverage["records"],coverage["date"],coverage["zone"])
+    matched = candidates.compare(web,coverage["records"],coverage["date"],coverage["zone"])
     rows = {r["id"]:r for r in map(existing,coverage["records"])}
 
     def resolve(spot, obj, parent=None):
@@ -127,13 +127,13 @@ def build(coverage, proposals=None):
                     add_source(target,page,f["field"],f["value"],f.get("excerpt"),f.get("issue"),f.get("page"))
     # Les passages municipaux peuvent compléter un candidat avant même son entrée dans VSF.
     from matching.apports import municipal_candidates
-    candidates = [dict(r, type="Camping" if "camping" in r["name"].lower() else "Parking")
+    proposals_web = [dict(r, type="Camping" if "camping" in r["name"].lower() else "Parking")
                   for r in rows.values() if r["kind"]=="spot" and not r.get("vsf")]
     for page in pages:
         if not page.get("municipal"):
             continue
         for fact in page.get("facts",[]):
-            matches = municipal_candidates(page,fact,candidates)
+            matches = municipal_candidates(page,fact,proposals_web)
             if len(matches) != 1:
                 continue
             target = rows[matches[0]["id"]]
@@ -199,5 +199,5 @@ def build(coverage, proposals=None):
         records = discovery.snapshot(records,coverage["date"],version,urls)
         backend = "PostgreSQL / PostGIS"
     return dict(records=records,backend=backend,date=coverage["date"],zone=coverage["zone"],
-                communes=coverage["communes"],collection=dict(date=web["date"],total=web["total"],
-                sites=web["sites"],seconds=web["seconds"]),counts=dict(Counter(r["state"] for r in records)))
+                communes=coverage["communes"],collection=dict(date=web["date"]),
+                counts=dict(Counter(r["state"] for r in records)))

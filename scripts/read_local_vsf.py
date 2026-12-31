@@ -1,17 +1,13 @@
 """Manual bridge. No Docker access in the HTTP application."""
-import csv
 import hashlib
 import json
 import math
 import os
-import shutil
 from pathlib import Path
 import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-RUN = ROOT / "benchmarks/runs/vsf_spots_20261221T113352Z/metier_205/20261221T114129_669332Z"
-PROOFS = RUN / "acces_086/preuves.json"
 OUTPUT = ROOT / "data/revue/docker.json"
 COMMAND = ["docker", "--context", "desktop-linux", "exec", "-i", "vsf-carte-local-db-1",
            "psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "vsf_api_test"]
@@ -26,6 +22,9 @@ def number(value, limit):
 
 def query(cards):
     # Only numbers enter SQL. Never pass document content, form input or environment URLs.
+    groups = [int(card["info"]["groupe"]) for card in cards]
+    if not groups or len(set(groups)) != len(groups) or any(not card["docs"] for card in cards):
+        raise ValueError("Dossiers absents, vides ou en double")
     values = []
     for c in cards:
         info = c["info"]
@@ -97,32 +96,29 @@ ROLLBACK;
 """
 
 
-def capture():
-    content = PROOFS.read_bytes()
-    cards = json.loads(content)
+def capture(source=None):
+    # La revue courante et les paquets de preuves contiennent la même sélection.
+    corpus = json.loads((source or OUTPUT).read_bytes())
+    cards, events = corpus["cards"], corpus["events"]
+    content = json.dumps(cards, ensure_ascii=False, sort_keys=True, separators=(",",":")).encode()
     proc = subprocess.run(COMMAND, input=query(cards).encode("ascii"), stdout=subprocess.PIPE,
                           timeout=100, check=True)
     metadata, *points = map(json.loads, proc.stdout.decode("utf8").splitlines())
     if (metadata.get("database") != "vsf_api_test" or metadata.get("read_only") != "on"
-            or not points or len(cards) != 205):
+            or not points):
         raise ValueError("Lecture locale incomplète ou base inattendue")
-    with (RUN / "retraits_fusions.csv").open(encoding="utf-8-sig", newline="") as f:
-        events = list(csv.DictReader(f, delimiter=";"))
     payload = dict(meta=metadata, points=points, events=events, cards=cards,
                    source_sha256=hashlib.sha256(content).hexdigest())
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf8", dir=OUTPUT.parent,
                                      suffix=".tmp", delete=False) as f:
         json.dump(payload, f, ensure_ascii=False)
-    if OUTPUT.exists():
-        previous = json.loads(OUTPUT.read_text(encoding="utf8"))
-        if not previous["meta"].get("detail_version"):
-            archive = OUTPUT.with_name("docker-avant-fiche-"+hashlib.sha256(OUTPUT.read_bytes()).hexdigest()[:12]+".json")
-            if not archive.exists():
-                shutil.copy2(OUTPUT, archive)
     os.replace(f.name, OUTPUT)
-    print(metadata, len(points), "références, 205 groupes ·", OUTPUT)
+    print(len(points), "références,", len(cards), "groupes")
 
 
 if __name__ == "__main__":
-    capture()
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--proofs", type=Path, help="Fichier JSON avec cards et events")
+    capture(parser.parse_args().proofs)

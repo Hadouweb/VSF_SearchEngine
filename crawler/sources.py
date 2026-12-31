@@ -1,5 +1,4 @@
-"""Exploration autonome des trois communes. Pas de catalogue ni de connexion à VSF."""
-import argparse
+"""Lecture des sources publiques des trois communes. Pas de catalogue ni de connexion à VSF."""
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -270,10 +269,3 @@ def collect(seconds,output):
         from crawler.import_urls import after_collect
         after_collect(data)
         print(total,flush=True)
-
-
-if __name__=="__main__":
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--minutes",required=True,type=int)
-    args=parser.parse_args()
-    collect(args.minutes*60,ex.ROOT/("zero-"+datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")+".json"))

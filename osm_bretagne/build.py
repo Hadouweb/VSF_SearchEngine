@@ -77,15 +77,38 @@ def classify(kind,category,mode,matched,issues,restrictions,changes,near):
     return "candidate"
 
 
+def update_retirements(previous):
+    """Conserver les identifiants OSM retirés, sans recopier les fiches VSF."""
+    path = vsf.DATA / "retired_osm.json"
+    refs = json.loads(path.read_bytes()) if path.exists() else {}
+    with closing(vsf.connect()) as current, closing(vsf.connect(previous)) as old:
+        for kind, sid in current.execute("SELECT kind,id FROM retired_points"):
+            ident = f"{kind}:{sid}"
+            if ident in refs:
+                continue
+            table = vsf.TABLES[kind]
+            row = old.execute(f"SELECT source_id,raw,{kind}_type AS category FROM {table} "
+                              "WHERE id=? AND source LIKE 'osm%'", (sid,)).fetchone()
+            refs[ident] = [row["category"], sorted(osm_keys(row))] if row else None
+    temp = path.with_suffix(".tmp")
+    temp.write_text(dumps(refs), encoding="utf-8")
+    temp.replace(path)
+
+
 def retired_objects():
-    retired=defaultdict(list)
-    with closing(vsf.connect()) as current, closing(vsf.connect(vsf.LEGACY_DATABASE)) as old:
-        for kind,sid,keeper in current.execute("SELECT kind,id,keeper FROM retired_points"):
-            table=vsf.TABLES[kind]
-            row=old.execute(f"SELECT source_id,raw,{kind}_type AS category FROM {table} WHERE id=? AND source LIKE 'osm%'",(sid,)).fetchone()
-            if row:
-                for key in osm_keys(row):
-                    retired[key,kind,row["category"] if kind=="service" else "spot"].append(
+    """Un retrait ou une fusion ne constitue pas un nouveau lieu."""
+    retired = defaultdict(list)
+    path = vsf.DATA / "retired_osm.json"
+    refs = json.loads(path.read_bytes()) if path.exists() else {}
+    with closing(vsf.connect()) as current:
+        for kind, sid, keeper in current.execute("SELECT kind,id,keeper FROM retired_points"):
+            ident = f"{kind}:{sid}"
+            if ident not in refs:
+                raise ValueError("Références OSM des retraits à compléter avant reconstruction")
+            if refs[ident]:
+                category, keys = refs[ident]
+                for key in keys:
+                    retired[key, kind, category if kind == "service" else "spot"].append(
                         f"VSF #{sid} fusionné vers #{keeper}" if keeper else f"VSF #{sid} retiré sans cible")
     return retired
 
@@ -244,7 +267,10 @@ def build(rawfile, refs):
 def main(argv=None):
     parser=argparse.ArgumentParser()
     parser.add_argument("pbf",type=Path)
+    parser.add_argument("--previous", type=Path, help="Export VSF qui précède le relevé actif")
     args=parser.parse_args(argv)
+    if args.previous:
+        update_retirements(args.previous)
     path=args.pbf.resolve()
     if path.parent!=DATA.resolve():
         raise ValueError("Placer le PBF dans data/osm/bretagne")

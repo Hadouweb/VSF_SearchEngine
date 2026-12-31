@@ -5,7 +5,6 @@ import json
 import time
 
 from pathlib import Path
-from urllib.parse import urlsplit
 from urllib.robotparser import RobotFileParser
 
 import scrapy
@@ -66,9 +65,7 @@ class KnowledgeSpider(scrapy.Spider):
         self.max_pages = int(max_pages)
         self.incremental = incremental
 
-        self.max_sitemaps = CONFIG["benchmark"][
-            "max_sitemaps_per_domain"
-        ]
+        self.max_sitemaps = CONFIG["crawler"]["max_sitemaps_per_domain"]
 
         self.states = {}
 
@@ -730,15 +727,5 @@ class KnowledgeSpider(scrapy.Spider):
             for domain, state in self.states.items()
         }
 
-        report_path = (
-            ROOT / "benchmarks/results/crawler_integrated.json"
-        )
-
-        report_path.write_text(
-            json.dumps(report, indent=2, ensure_ascii=False),
-            encoding="utf-8"
-        )
-
         print("\nCRAWLER SUMMARY")
         print(json.dumps(report, indent=2, ensure_ascii=False))
-        print("\nReport:", report_path)

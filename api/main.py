@@ -7,7 +7,6 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response, RedirectResponse, JSONResponse
 from urllib.parse import urlencode
 
-from storage.database import get_statistics
 from storage.document_repository import get_document
 from search.search_engine import search_documents
 
@@ -16,15 +15,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @asynccontextmanager
 async def lifespan(app):
-    from api.vsf_routes import prepare_depart
-    prepare_depart()
+    from api.vsf_routes import prepare_review
+    prepare_review()
     yield
 
 
 app = FastAPI(
     lifespan=lifespan,
     title="Découvertes VSF",
-    version="0.1.0"
+    docs_url=None, redoc_url=None, openapi_url=None
 )
 
 @app.get("/static/{asset:path}", include_in_schema=False)
@@ -35,7 +34,7 @@ def review_assets(asset: str):
             raise HTTPException(404)
         return FileResponse(path)
     if asset not in {"dossiers.js", "revue.js", "revue.css", "fiche.js", "fiche.css", "vsf-logo.png", "pictos.js",
-                     "propositions.js", "voisinage.js", "voisinage.css", "ia.js", "ia.css", "tarifs.js", "tarifs.css",
+                     "propositions.js", "voisinage.js", "voisinage.css", "tarifs.js", "tarifs.css",
                      "fiabilite.js", "fiabilite.css"}:
         raise HTTPException(404)
     return FileResponse(ROOT / "frontend" / asset)
@@ -59,28 +58,14 @@ def review_map(request: Request):
 
 @app.get("/", include_in_schema=False)
 @app.get("/vsf", include_in_schema=False)
-@app.get("/vsf/carte", include_in_schema=False)
-@app.get("/vsf/osm", include_in_schema=False)
 def home(request: Request):
     query = request.query_params
     fields = {k: query[k] for k in ("groupe","type","spot","service","q") if query.get(k)}
     if "spot" in fields or "service" in fields:
         fields.pop("q", None)
-    if request.url.path == "/vsf/carte":
-        kind, _, key = query.get("focus","").partition(":")
-        if kind in ("spot","service","doc") and key.isdecimal():
-            fields = {"groupe" if kind=="doc" else kind: key}
-    if request.url.path == "/vsf/osm" and not fields.get("q","").lower().startswith(("spot ","service ","g")):
-        fields.pop("q", None)
     if query.get("document","").isdecimal():
         fields = {"document":query["document"]}
     return RedirectResponse("/vsf/revue" + ("?" + urlencode(fields) if fields else ""))
-
-
-@app.get("/api/stats")
-def statistics():
-
-    return get_statistics()
 
 
 @app.get("/api/search")

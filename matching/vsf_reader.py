@@ -3,13 +3,11 @@ import sqlite3
 import os
 
 from pathlib import Path
-from contextlib import closing
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 DATA = ROOT / "data/database"
-LEGACY_DATABASE = DATA / "vsf_spots.db"
 
 
 def selected_database():
@@ -19,7 +17,7 @@ def selected_database():
         return DATA / override
     pointer = DATA / "vsf_active.txt"
     if not pointer.exists():
-        return LEGACY_DATABASE
+        return None
     name = pointer.read_text(encoding="utf-8-sig").strip()
     if Path(name).name != name or not name.startswith("vsf_spots_") or not name.endswith(".db"):
         raise ValueError("Instantané VSF invalide")
@@ -29,14 +27,6 @@ def selected_database():
 DATABASE = selected_database()
 
 
-def new_run_directory(experiment):
-    """Keep immutable results separate even when re-running the same snapshot."""
-    from datetime import datetime, timezone
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
-    folder = ROOT / "benchmarks/runs" / DATABASE.stem / experiment / stamp
-    folder.mkdir(parents=True, exist_ok=False)
-    return folder
-
 TABLES = {
     "spot": "spots",
     "service": "services"
@@ -45,6 +35,8 @@ TABLES = {
 
 def connect(path=None):
 
+    if path is None and DATABASE is None:
+        raise FileNotFoundError("Sélectionner un export VSF dans data/database/vsf_active.txt")
     path = Path(path or DATABASE).resolve()
     for suffix in ("-wal", "-journal"):
         sidecar = Path(str(path) + suffix)
@@ -89,44 +81,6 @@ def normalize_terms(place, kind):
         place.setdefault("owner_spot_id", None)
         place["is_restricted"] = None if access == "unknown" else int(access == "customers")
     return place
-
-
-def coordinate_columns(connection, table):
-
-    if table not in TABLES.values():
-        raise ValueError("Invalid table")
-
-    columns = {
-        row["name"]
-        for row in connection.execute(
-            f"PRAGMA table_info({table})"
-        )
-    }
-
-    latitude = next(
-        (
-            name for name in ("latitude", "lat")
-            if name in columns
-        ),
-        None
-    )
-
-    longitude = next(
-        (
-            name for name in ("longitude", "lon", "lng")
-            if name in columns
-        ),
-        None
-    )
-
-    if not latitude or not longitude:
-
-        raise RuntimeError(
-            f"GPS columns not found in {table}. "
-            f"Available columns: {sorted(columns)}"
-        )
-
-    return latitude, longitude
 
 
 def decode_json(value):
@@ -205,89 +159,3 @@ def services_for_spot(connection, spot_id):
     return [normalize_place(r, "service") for r in connection.execute(
         sql + " ORDER BY distance_m,id", {"spot": spot_id}
     )]
-
-
-def get_place(kind, place_id):
-
-    table = TABLES[kind]
-
-    with closing(connect()) as connection:
-
-        row = connection.execute(
-            f"SELECT * FROM {table} WHERE id = ?",
-            (place_id,)
-        ).fetchone()
-
-        if row is None:
-            return None
-
-        return normalize_place(row, kind)
-
-
-def iter_zone(
-    min_lat=48,
-    max_lat=49,
-    min_lon=-3.8,
-    max_lon=-1.9
-):
-
-    with closing(connect()) as connection:
-
-        for kind, table in TABLES.items():
-
-            lat, lon = coordinate_columns(
-                connection,
-                table
-            )
-
-            cursor = connection.execute(
-                f"""
-                SELECT *
-                FROM {table}
-                WHERE "{lat}" BETWEEN ? AND ?
-                  AND "{lon}" BETWEEN ? AND ?
-                ORDER BY id
-                """,
-                (
-                    min_lat,
-                    max_lat,
-                    min_lon,
-                    max_lon
-                )
-            )
-
-            for row in cursor:
-                yield normalize_place(row, kind)
-
-
-if __name__ == "__main__":
-
-    with closing(connect()) as connection:
-
-        for table in TABLES.values():
-
-            print(
-                table,
-                "GPS columns:",
-                coordinate_columns(connection, table)
-            )
-
-    for kind, place_id in [
-        ("spot", 150045),
-        ("service", 82933)
-    ]:
-
-        place = get_place(kind, place_id)
-
-        if place:
-
-            print(json.dumps({
-                "kind": kind,
-                "id": place_id,
-                "name": place.get("name"),
-                "latitude": place.get("latitude"),
-                "longitude": place.get("longitude"),
-                "locality": place.get("locality")
-            }, ensure_ascii=False, indent=2))
-
-    print("Zone places:", sum(1 for _ in iter_zone()))

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from matching import couverture as c
+from matching import inventory as c
 from matching.territoire import locate, inventory, inside
 from tests.test_discoveries import poi
 

@@ -1,9 +1,6 @@
-# Données locales, index, captures et résultats
+# Données locales, index, preuves et résultats
 /data/
 /logs/
-/benchmarks/results/
-/benchmarks/runs/
-/benchmarks/previous/
 /docs/metier/profil-*.json
 /docs/metier/exemple-*.json
 /docs/metier/DICTIONNAIRE-VSF.md

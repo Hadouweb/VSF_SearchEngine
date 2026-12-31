@@ -49,7 +49,7 @@ def compare(fact, spot, strong, services, retired):
                                       and s["distance"] <= 500 for s in services.values()):
             tag, reason = "review", "Un service public voisin est à vérifier avant création."
     if ids & retired:
-        tag, reason = "history", "Retrait ou fusion dans le registre du benchmark. Vérifier avant toute recréation."
+        tag, reason = "history", "Retrait ou fusion dans le registre des retraits. Vérifier avant toute recréation."
     if strong:
         key = KEYS.get(field)
         value = spot.get(key)

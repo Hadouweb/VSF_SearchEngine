@@ -93,7 +93,12 @@ def sitemap(body):
 
 
 def parse_html(body):
-    soup=BeautifulSoup(body,"lxml")
+    # Les pages municipales courtes peuvent être dépourvues de déclaration de codage.
+    try:
+        markup = body.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        markup = body
+    soup=BeautifulSoup(markup,"lxml")
     links=[a.get("href") or a.get("data") or a.get("src") for a in soup.select(
         "a[href],area[href],object[data],embed[src],iframe[src]")]
     title=soup.select_one("main h1,article h1,.entry-title") or soup.find("h1") or soup.title

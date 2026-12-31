@@ -21,6 +21,15 @@ class ReviewTests(unittest.TestCase):
                                          ({"charge": "7 EUR"}, True, "renseigne")]:
             self.assertEqual(read_value("rate", "Nuitée", point, details).etat_lecture, expected)
 
+    def test_variable_corpus(self):
+        def card(n):
+            return {"info": {"groupe": n, "spot": None}, "docs": [{"lat": 48, "lon": -3}]}
+        for size in (1, 4, 237):
+            self.assertIn(f"({size},0,-3.0,48.0)", query([card(i+1) for i in range(size)]))
+        for invalid in ([], [card(1), card(1)], [dict(card(1), docs=[])]):
+            with self.assertRaises(ValueError):
+                query(invalid)
+
     def test_select_only(self):
         card = {"info":{"groupe":1,"spot":9}, "docs":[{"lat":48,"lon":-3}]}
         sql = query([card])

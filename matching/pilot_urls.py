@@ -7,7 +7,6 @@ from urllib.parse import urlsplit
 
 from crawler.annuaire import STARTS
 from matching.service_evidence import distance_m
-from matching import apports
 
 PAGES = Path(__file__).resolve().parents[1]/"crawler/sources_pilotes.json"
 HOSTS = {h.removeprefix("www.") for h in STARTS} | {"guingamp-paimpol-agglo.bzh"}
@@ -71,36 +70,3 @@ def matches(point, pages):
         found.append(dict(url=source["url"],title=source["title"],distance=distance,
                           reason=" · ".join(reasons),name_match=bool(overlap),checked=source.get("checked")))
     return sorted(found,key=lambda r:(not r["name_match"],r["distance"] if r["distance"] is not None else 501))
-
-
-def exploration(coverage):
-    """Les rapprochements privés restent dans la réponse de l'API Discovery."""
-    directory = catalog(set())
-    pages = directory["pages"]
-    for row in pages:
-        row["spots"] = []
-        row["known"] = identity(row["url"]) in coverage["internet"]["known"]
-    by_url = {p["url"]:p for p in pages}
-    for point in coverage["records"]:
-        for match in matches(point,pages):
-            by_url[match["url"]]["spots"].append(dict(id=point["id"],name=point["name"] or point["type"],
-                                                      reason=match["reason"]))
-    labels=dict(capacity="Capacité",category="Équipement",website="Site",pricing="Tarification",
-                maxstay="Durée maximale",charge="Tarif",seasonal="Ouverture",project="Projet",restriction="Restriction")
-    for row in pages:
-        facts=row.pop("facts",[])
-        row["observations"]=len(facts)
-        if row.get("municipal"):
-            row["readings"]=[dict(f,label=labels.get(f["field"],f["field"]),
-                                  value="Gratuit" if f["value"]=="free" else f["value"]) for f in facts]
-        row["targets"]=[]
-    for record in coverage["records"]:
-        for url in {f["url"] for f in record.get("contributions",[])}:
-            if url in by_url:
-                by_url[url]["targets"].append(dict(id=record["id"],kind=record["kind"],name=record["name"] or record["type"]))
-    for r in directory.get("exploration",{}).get("directory",{}).get("records",[]):
-        subset=[p for p in pages if urlsplit(p["url"]).hostname==r["host"]]
-        sizes={p.get("sha256"):p.get("packed",0) for p in subset}
-        r["impact"]=dict(apports.counts(coverage["records"],r["host"]),pages=len(subset),storage=sum(sizes.values()))
-    directory["impact"]=apports.counts(coverage["records"])
-    return dict(directory,stats=coverage.get("stats"),communes=coverage["communes"],zone=coverage["zone"],snapshot=coverage["date"])

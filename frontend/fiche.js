@@ -1,8 +1,7 @@
-import {titles,titleFor,decisionTarget,decisionButton,sourceScores,decisionDetails} from "./tarifs.js?v=dt1";
-import {showArea} from "./voisinage.js?v=dt1";
-import {showAI,loadAI} from "./ia.js?v=4";
+import {titles,titleFor,decisionTarget,decisionButton,sourceScores,decisionDetails} from "./tarifs.js";
+import {showArea} from "./voisinage.js";
 import {pictos} from "./pictos.js";
-import {scoreCard,scoreBadge,scoreProofs} from "./fiabilite.js?v=dt1";
+import {scoreCard,scoreBadge,scoreProofs} from "./fiabilite.js";
 
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -75,7 +74,7 @@ const sections={
 };
 const folded=["mentions","technical"];
 const richKeys=new Set(["created","locale","origin","originId","score","adminScore","creator","editor","paidFlag","restrictedFlag","proximity","subtype"]);
-function rowsFor(service,facts,p,draft,preview){
+function rowsFor(service,facts,p,draft){
     const rows=[];
     function add(section,fields){
         for(const [key,label,picto] of fields)rows.push({key,label,picto,section,facts:[]});
@@ -105,7 +104,7 @@ function rowsFor(service,facts,p,draft,preview){
         const ref=f.metier?.cible;
         const mention=service?f.indirect?.includes(p.id)||ref?.fonction&&ref.fonction!==p.type:
             ref?.type==="service"||(!ref&&equipment.has(alias[f.champ]));
-        let key=f.field??preview?.lignes[f.champ]??alias[f.champ];
+        let key=f.field??alias[f.champ];
         if(f.champ.startsWith("Capacité"))key="capacity";
         if(key==="proposal"||key==="type"||service&&equipment.has(key))key="category";
         if(key==="overnight"||f.champ==="Restriction nocturne"||f.champ.startsWith("Disponibilité · "))key="hours";
@@ -207,7 +206,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
     const showNotes=location.hash==="#description";
     const draft=service&&item.action==="new",selection=service?p?.id||0:0;
     const facts=service?item.facts.filter(f=>alias[f.champ]!=="maxstay"):item.facts;
-    let rows=rowsFor(service,facts,p||{type:item.serviceType},draft);
+    const rows=rowsFor(service,facts,p||{type:item.serviceType},draft);
     const target=decisionTarget(item);
     const dt=g.datatourisme,dtMatch=dt?.fields;
     const serviceType=item.serviceType||p?.type;
@@ -220,9 +219,6 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
         dumpType:serviceType==="dump"?equipmentProof?.join(" · "):null
     }:dt.fields;
     const reliability=p&&g.fiabilite?.find(r=>r.kind===item.kind&&r.id===p.id);
-    const loading=g.compact?null:loadAI(item);
-    let preview=null,decisions=null,review={},aiStatus="Lecture locale…";
-    const actions={ajouter:"Ajouter",modifier:"Modifier",conserver:"Conserver",verifier:"Vérifier"};
     let osm=null,error=false,onlyChanges=false;
     const expanded=new Set();
     const allDocs=[...(draft?g.docs.filter(d=>facts.some(f=>f.document===d.id)):g.docs),...(item.sources||[])];
@@ -248,13 +244,13 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
           <div class="facts-line">
             ${p&&!g.compact?`<span class="terms">${esc(price(p)||"Tarif non renseigné")}</span>`:""}
             <button data-panel="context" class="quality">${esc(state)} ${icon("info")}</button>
-            ${reliability&&!item.reliability?`<button data-panel="fiabilite" aria-haspopup="dialog" title="Fiabilité V2 et preuves">${scoreBadge(reliability)}</button>`:""}
+            ${reliability&&!item.reliability?`<button data-panel="fiabilite" aria-haspopup="dialog" title="Fiabilité et preuves">${scoreBadge(reliability)}</button>`:""}
             ${p?.distance!=null?`<span>${p.distance} m de la source</span>`:""}
           </div>
         </div>
         <div class="profile-actions">
           ${g.moteur?.length?'<button data-panel="moteur" aria-haspopup="dialog">'+icon("info")+' Décisions du moteur</button>':""}
-          ${loading?`<button data-panel="ia" aria-haspopup="dialog">${icon("info")} Voir l’envoi IA</button>`:""}
+
           ${dt?`<button data-panel="datatourisme" class="dt-button" aria-haspopup="dialog">${icon("docs")} DATAtourisme · ${dtLabel}</button>`:""}
           ${allDocs.length?`<button data-panel="sources">${icon("docs")} Sources · ${allDocs.length}</button>`:""}
           <button id="copy" aria-label="Copier le lien" title="Copier le lien">${icon("share")}</button>
@@ -318,12 +314,10 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
                 "<p>Aucune correspondance suffisamment précise pour ce dossier. Le score reste inchangé.</p>";
             dialog("DATAtourisme · G"+i.groupe,`<div class="trust-detail">${data}<small>Collecte locale du ${date(dt.collecte)} · DATAtourisme</small></div>`);
         }else if(which==="fiabilite"){
-            dialog("Fiabilité V2 · "+(service?"Service":"Spot")+" #"+p.id,scoreProofs(reliability,meta,link,g));
+            dialog("Fiabilité · "+(service?"Service":"Spot")+" #"+p.id,scoreProofs(reliability,meta,link,g));
         }else if(which==="moteur"){
             const targets=target?[target,...g.moteur.filter(t=>t!==target)]:g.moteur;
             dialog("Décisions du moteur · G"+i.groupe,decisionDetails(targets,null,types,link,meta));
-        }else if(which==="ia"){
-            showAI(item,loading);
         }else if(which==="context"){
             if(g.compact)return dialog("Identification du lieu",`<h3>${esc(i.nom)}</h3>
                 <p>${esc(i.commune)} · ${coords({lat:i.latitude,lon:i.longitude})}</p><p>${esc(i.decision)}</p>
@@ -359,23 +353,6 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
             <span class="signal">${esc(caption)}<small>${esc(ref)} ${icon("arrow")}</small></span>
             <strong>${esc(f.documentaire)}</strong>${context?`<small class="proof-context">${esc(f.extrait)}</small>`:""}</button>`;
     }
-    function decisionKey(row){
-        if(row.key==="category"&&preview?.champs.includes("proposal"))return "proposal";
-        return row.key;
-    }
-    function decisionCell(row){
-        const key=decisionKey(row);
-        if(row.section==="notes"||folded.includes(row.section)){
-            return decisions?.[key]?`<button class="context-link" data-decision="${esc(key)}">Avis V4 archivé ${icon("arrow")}</button>`:absent;
-        }
-        const entry=decisions?.[key];
-        if(!entry)return preview?.champs.includes(key)?'<span class="ai-pending">Non analysé</span>':absent;
-        const value=entry.action==="verifier"?"":display(entry.valeur);
-        const title=key==="proposal"&&entry.action==="ajouter"?"Ajouter un candidat":actions[entry.action];
-        return `<button class="ai-decision ${esc(entry.action)}" data-decision="${esc(key)}" aria-haspopup="dialog">
-            <span>${esc(title)} ${icon("arrow")}</span>${value?`<strong>${esc(value)}</strong>`:""}
-            ${review[key]?'<small>Réserve à lire</small>':""}</button>`;
-    }
     function baseline(row){
         const key=row.key;
         if(g.compact){
@@ -407,14 +384,14 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
     function render(){
         const left=matrix.scrollLeft;
         const objects=osm?.items||[];
-        const num=g.compact?1+groups.length:2+groups.length+Math.max(1,objects.length)+(dtMatch?1:0);
+        const num=g.compact?1+groups.length:1+groups.length+Math.max(1,objects.length)+(dtMatch?1:0);
         const filtered=rows.filter(row=>{
             if(g.compact&&!row.facts.length&&!item.record.decisions[row.key]&&
                 !(row.key==="gps"&&coords(item.record))&&!(p&&["name","category","id","owner"].includes(row.key)))return false;
             if(row.section==="notes"&&!item.record?.decisions[row.key]&&!dtValues[row.key]&&!row.facts.length&&!noteValue(p,row.key)&&
                 !objects.some(o=>o.mode==="objet"&&noteValue({extra:o.tags},row.key)))return false;
             return !onlyChanges||
-            ["arbitrer","ajouter","modifier"].includes((g.compact?item.record:target)?.decisions[row.key]?.action)||preview?.champs.includes(decisionKey(row))||row.facts.some(n=>facts[n].tag!=="confirm"||classification(facts[n])==="indirect")||
+            ["arbitrer","ajouter","modifier"].includes((g.compact?item.record:target)?.decisions[row.key]?.action)||row.facts.some(n=>facts[n].tag!=="confirm"||classification(facts[n])==="indirect")||
             objects.some(o=>osmDelta(o,row,p));
         });
         panel.querySelector("[data-notes]").hidden=!filtered.some(r=>r.section==="notes");
@@ -463,12 +440,12 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
             const dtCell=dtMatch?`<td class="dt-cell">${dtText}${dtScore}</td>`:"";
             const value=baseline(row);
             return heading+`<tr class="${row.key===selectedField?"selected-field":""}" data-group="${section}" data-field="${esc(row.key)}"${hidden?" hidden":""}><th scope="row"><div class="field-name">${icon(row.picto)} ${esc(row.label)}</div>
-                ${value?`<div class="field-value">${value}</div>`:""}${reviewDecision(row)}</th>${sourceCells}${dtCell}${g.compact?"":oCells+'<td class="ai-cell">'+decisionCell(row)+"</td>"}</tr>`;
+                ${value?`<div class="field-value">${value}</div>`:""}${reviewDecision(row)}</th>${sourceCells}${dtCell}${g.compact?"":oCells}</tr>`;
         }).join("");
         const heading=p?"Fiche VSF":item.action==="new"?"Fiche proposée":"Sans fiche VSF";
         const subtitle=item.uncertain?"Identité à vérifier":p?(meta.source==="production"?"Production · "+new Date(meta.date).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}):"Copie Docker · "+date(meta.date)):item.action==="new"?"Création à vérifier":"Rattachement à vérifier";
         matrix.innerHTML=`<table style="--cols:${num}" aria-label="Fiche et sources">
-            <thead><tr><th scope="col" class="baseline"><div>${icon("vsf")}<span>${heading}<small>${subtitle}</small></span></div></th>${docHeaders}${dtHeader}${g.compact?"":osmHeaders+`<th scope="col" class="ai-heading"><button data-ai-preview>${icon("info")}<span>Décision IA<small>${esc(aiStatus)}</small></span></button></th>`}</tr></thead>
+            <thead><tr><th scope="col" class="baseline"><div>${icon("vsf")}<span>${heading}<small>${subtitle}</small></span></div></th>${docHeaders}${dtHeader}${g.compact?"":osmHeaders}</tr></thead>
             <tbody>${body||`<tr><td colspan="${num}" class="empty">Aucun champ à examiner. Choisissez « Tous les champs » pour voir la fiche complète.</td></tr>`}</tbody></table>
             <div class="footnote"><p>— Aucune valeur relevée dans cette source. Les éléments du site ne s’appliquent pas nécessairement à chacun de ses services.</p>
             ${osm?.nearby?.length&&!objects.length?`<p>Voisins OSM à vérifier · ${osm.nearby.map(o=>link("https://www.openstreetmap.org/"+o.key.replace(":","/"),o.name||o.key)+" · "+o.distance+" m").join(" / ")}</p>`:""}
@@ -550,7 +527,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
         const b=e.target.closest("button");if(!b)return;
         if(b.hasAttribute("data-dt"))info("datatourisme");
         if(b.dataset.fold)toggleSection(b.dataset.fold);
-        if(b.hasAttribute("data-ai-preview"))info("ia");
+
         if(b.dataset.reading){
             const key=b.dataset.reading,d=item.record.decisions[key];
             dialog(titleFor(key,item.kind)||key,`<p>${esc(d.motif)}</p>
@@ -559,16 +536,6 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
         if(b.dataset.price){
             const name=titleFor(b.dataset.price,item.kind);
             dialog(name+" · Décision du moteur",decisionDetails([target],b.dataset.price,types,link,meta));
-        }
-        if(b.dataset.decision){
-            const key=b.dataset.decision,entry=decisions[key],row=rows.find(r=>decisionKey(r)===key);
-            const refs=[...new Set(entry.preuve.match(/\bD\d+\b/g)||[])].filter(ref=>g.docs.some(d=>"D"+d.id===ref));
-            dialog("Décision IA · "+row.label,`<h3>${esc(actions[entry.action])}</h3>
-                ${entry.valeur?`<p>${esc(entry.valeur)}</p>`:""}
-                <p>${esc(entry.motif)}</p>${review[key]?`<div class="ai-caution"><b>Réserve de relecture</b><p>${esc(review[key])}</p></div>`:""}
-                <h3>Preuve citée</h3><p>${esc(entry.preuve)}</p>
-                <div class="sources">${refs.map(ref=>`<button data-page="${ref.slice(1)}">Lire ${ref}</button>`).join("")}</div>
-                <p class="muted">GPT-6 Luna · V4 · ${p?"Simulation":"Fiche candidate"} · Aucune modification appliquée</p>`);
         }
         if(b.dataset.fact!=null){
             const f=facts[+b.dataset.fact];
@@ -579,22 +546,12 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
     };
     render();
     if(g.compact)return;
-    const aiReady=loading.then(data=>{
-        preview=data.apercu;
-        const match=data.historique.find(v=>v.version==="V4"&&v.requete.input===preview.requete?.input&&
-            v.requete.instructions===preview.requete.instructions);
-        decisions=match?.decisions;
-        review=match?.relecture||{};
-        aiStatus=decisions?"Luna V4 · "+Object.keys(decisions).length+" décision"+(Object.keys(decisions).length>1?"s":""):
-            preview.champs.length?"V4 · Non analysé":"V4 · Aucun écart retenu";
-        rows=rowsFor(service,facts,p||{type:item.serviceType},draft,preview);
-    },()=>{aiStatus="Aperçu indisponible";}).then(()=>{if(matrix.isConnected)render();});
     const query=new URLSearchParams({kind:item.kind,target:p?.id||0});
     const osmReady=fetch("/api/osm/bretagne/dossier/"+i.groupe+"?"+query,{cache:"no-store"})
         .then(r=>{if(!r.ok)throw Error();return r.json();})
         .then(data=>{osm=data;},()=>{error=true;})
         .then(()=>{if(matrix.isConnected)render();});
-    if(showNotes)Promise.all([aiReady,osmReady]).then(()=>{
+    if(showNotes)osmReady.then(()=>{
         if(matrix.isConnected)navigate(matrix.querySelector('[data-section="notes"]')||matrix.querySelector('[data-field="description"]'));
     });
 }

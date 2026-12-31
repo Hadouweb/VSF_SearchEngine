@@ -1,20 +1,18 @@
 """Figer le résultat web d'une collecte terminée, sans importer de relevé VSF."""
-import argparse
 from collections import Counter
 from datetime import datetime
 import hashlib
-import json
 from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
-from crawler.depart_zero import SEEDS, allowed
+from crawler.sources import SEEDS, allowed
 from crawler.observations import SERVICES as PATTERNS
 from matching.identite import SERVICES, name_key, place_terms
 from matching.service_evidence import distance_m
 from matching.territoire import COMMUNES, locate
 
-TARGET = Path(__file__).with_name("depart_zero.json")
+TARGET = Path(__file__).with_name("evidence.json")
 HOSTS = {urlsplit(s).netloc for s in SEEDS}
 METRICS = ("requests", "traffic", "discovered", "documents", "maps", "html", "pdf",
            "ocr", "pending", "repeatedLinks", "redirectDuplicates")
@@ -137,13 +135,3 @@ def freeze(raw, size):
                  retainedBytes=size, evidencePages=len({r["url"] for r in leads}))
     return dict(started=started.isoformat(), date=ended.isoformat(), seconds=raw["seconds"],
                 requested=raw["requested"], sites=public_sites, total=total, records=records)
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("journal", type=Path)
-    args = parser.parse_args()
-    source = args.journal.read_bytes()
-    data = freeze(json.loads(source), len(source))
-    TARGET.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False)+"\n", encoding="utf-8")
-    print(data["total"])
