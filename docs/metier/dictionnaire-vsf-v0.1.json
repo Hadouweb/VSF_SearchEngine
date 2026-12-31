@@ -1,8 +1,6 @@
 {
   "version": "0.1",
   "schema_observe": "086_map_access.sql",
-  "source": "Copie locale vsf_api_test",
-  "lecture": "2026-12-26T15:28:27.726697+00:00",
   "publication_automatique": false,
   "colonnes": [
     {
@@ -99,7 +97,7 @@
       "type": "int4",
       "nullable": true,
       "usage": "Système",
-      "rule": "Score historique de la fiche. Ne pas lui substituer une confiance IA par fait."
+      "rule": "Score historique de la fiche. Ne pas lui substituer une note par fait."
     },
     {
       "table": "services",
@@ -123,7 +121,7 @@
       "type": "int4",
       "nullable": true,
       "usage": "Privé",
-      "rule": "Traçabilité interne. Exclure du contexte IA et des descriptions."
+      "rule": "Traçabilité interne. Exclure du contenu public et des descriptions."
     },
     {
       "table": "services",
@@ -131,7 +129,7 @@
       "type": "int4",
       "nullable": true,
       "usage": "Privé",
-      "rule": "Traçabilité interne. Exclure du contexte IA et des descriptions."
+      "rule": "Traçabilité interne. Exclure du contenu public et des descriptions."
     },
     {
       "table": "services",
@@ -251,7 +249,7 @@
       "type": "int4",
       "nullable": true,
       "usage": "Système",
-      "rule": "Score historique de la fiche. Ne pas lui substituer une confiance IA par fait."
+      "rule": "Score historique de la fiche. Ne pas lui substituer une note par fait."
     },
     {
       "table": "spots",
@@ -323,7 +321,7 @@
       "type": "int4",
       "nullable": true,
       "usage": "Privé",
-      "rule": "Traçabilité interne. Exclure du contexte IA et des descriptions."
+      "rule": "Traçabilité interne. Exclure du contenu public et des descriptions."
     },
     {
       "table": "spots",
@@ -331,7 +329,7 @@
       "type": "int4",
       "nullable": true,
       "usage": "Privé",
-      "rule": "Traçabilité interne. Exclure du contexte IA et des descriptions."
+      "rule": "Traçabilité interne. Exclure du contenu public et des descriptions."
     },
     {
       "table": "spots",
@@ -1366,490 +1364,409 @@
     "Abri": {
       "candidats": [
         "shelter"
-      ],
-      "observations": 1
+      ]
     },
     "Accueil véhicule": {
       "candidats": [
         "vehicles"
-      ],
-      "observations": 40
+      ]
     },
     "Accès camping-car": {
       "candidats": [
         "vehicles"
-      ],
-      "observations": 1
+      ]
     },
     "Accès": {
       "candidats": [
         "access_conditions"
-      ],
-      "observations": 9
+      ]
     },
     "Accès à la borne": {
       "candidats": [
         "access_conditions"
-      ],
-      "observations": 1
+      ]
     },
     "Exclusion": {
       "candidats": [
         "access_conditions"
-      ],
-      "observations": 1
+      ]
     },
     "Adresse": {
       "candidats": [
         "address"
-      ],
-      "observations": 165
+      ]
     },
     "Aire de services camping-car": {
       "candidats": [
         "presence"
-      ],
-      "observations": 57
+      ]
     },
     "Douche": {
       "candidats": [
         "presence"
-      ],
-      "observations": 8
+      ]
     },
     "Eau": {
       "candidats": [
         "presence"
-      ],
-      "observations": 74
+      ]
     },
     "Poubelle": {
       "candidats": [
         "presence"
-      ],
-      "observations": 53
+      ]
     },
     "Table de pique-nique": {
       "candidats": [
         "presence"
-      ],
-      "observations": 43
+      ]
     },
     "Toilettes": {
       "candidats": [
         "presence"
-      ],
-      "observations": 26
+      ]
     },
     "Vidange": {
       "candidats": [
         "presence"
-      ],
-      "observations": 22
+      ]
     },
     "Électricité": {
       "candidats": [
         "presence"
-      ],
-      "observations": 98
+      ]
     },
     "Équipement sanitaire": {
       "candidats": [
         "presence"
-      ],
-      "observations": 1
+      ]
     },
     "Borne 24 h/24": {
       "candidats": [
         "service_period"
-      ],
-      "observations": 10
+      ]
     },
     "Période de la borne": {
       "candidats": [
         "service_period"
-      ],
-      "observations": 1
+      ]
     },
     "Borne de paiement": {
       "candidats": [
         "payment"
-      ],
-      "observations": 1
+      ]
     },
     "Paiement": {
       "candidats": [
         "payment"
-      ],
-      "observations": 3
+      ]
     },
     "Capacité DE": {
       "candidats": [
         "capacity_total"
-      ],
-      "observations": 1
+      ]
     },
     "Capacité EN": {
       "candidats": [
         "capacity_total"
-      ],
-      "observations": 2
+      ]
     },
     "Capacité dans le récit": {
       "candidats": [
         "capacity_total"
-      ],
-      "observations": 19
+      ]
     },
     "Capacité secondaire": {
       "candidats": [
         "capacity_total"
-      ],
-      "observations": 1
+      ]
     },
     "Capacité tableau": {
       "candidats": [
         "capacity_total"
-      ],
-      "observations": 1
+      ]
     },
     "Capacité totale": {
       "candidats": [
         "capacity_total"
-      ],
-      "observations": 143
+      ]
     },
     "Répartition": {
       "candidats": [
         "capacity_total"
-      ],
-      "observations": 1
+      ]
     },
     "Capacité conditionnelle": {
       "candidats": [
         "capacity_exception"
-      ],
-      "observations": 1
+      ]
     },
     "Tolérance de débordement": {
       "candidats": [
         "capacity_exception"
-      ],
-      "observations": 1
+      ]
     },
     "Configuration": {
       "candidats": [
         "parking_regime"
-      ],
-      "observations": 1
+      ]
     },
     "Stationnement": {
       "candidats": [
         "parking_regime"
-      ],
-      "observations": 2
+      ]
     },
     "Stationnement DE": {
       "candidats": [
         "parking_regime"
-      ],
-      "observations": 1
+      ]
     },
     "Stationnement EN": {
       "candidats": [
         "parking_regime"
-      ],
-      "observations": 1
+      ]
     },
     "Stationnement FR": {
       "candidats": [
         "parking_regime"
-      ],
-      "observations": 1
+      ]
     },
     "Zone bleue": {
       "candidats": [
         "parking_regime"
-      ],
-      "observations": 1
+      ]
     },
     "Dates d’ouverture": {
       "candidats": [
         "season"
-      ],
-      "observations": 93
+      ]
     },
     "Ouverture annuelle": {
       "candidats": [
         "season"
-      ],
-      "observations": 33
+      ]
     },
     "Stationnement saisonnier": {
       "candidats": [
         "season"
-      ],
-      "observations": 1
+      ]
     },
     "Disponibilité · Eau": {
       "candidats": [
         "operational_status"
-      ],
-      "observations": 1
+      ]
     },
     "Disponibilité · Électricité": {
       "candidats": [
         "operational_status"
-      ],
-      "observations": 1
+      ]
     },
     "Fermeture": {
       "candidats": [
         "operational_status"
-      ],
-      "observations": 1
+      ]
     },
     "Indisponibilité": {
       "candidats": [
         "operational_status"
-      ],
-      "observations": 1
+      ]
     },
     "Travaux": {
       "candidats": [
         "operational_status"
-      ],
-      "observations": 1
+      ]
     },
     "Durée autorisée": {
       "candidats": [
         "stay_limit"
-      ],
-      "observations": 1
+      ]
     },
     "Durée de stationnement": {
       "candidats": [
         "stay_limit"
-      ],
-      "observations": 5
+      ]
     },
     "Durée indiquée": {
       "candidats": [
         "stay_limit"
-      ],
-      "observations": 1
+      ]
     },
     "Séjour maximal": {
       "candidats": [
         "stay_limit"
-      ],
-      "observations": 11
+      ]
     },
     "Fermeture de nuit du terrain": {
       "candidats": [
         "night_gate"
-      ],
-      "observations": 64
+      ]
     },
     "Forfait borne": {
       "candidats": [
         "package"
-      ],
-      "observations": 2
+      ]
     },
     "Forfait camping-car": {
       "candidats": [
         "package"
-      ],
-      "observations": 31
+      ]
     },
     "Forfait journalier": {
       "candidats": [
         "package"
-      ],
-      "observations": 1
+      ]
     },
     "Formule de stationnement": {
       "candidats": [
         "package"
-      ],
-      "observations": 1
+      ]
     },
     "Électricité · forfait": {
       "candidats": [
         "package"
-      ],
-      "observations": 1
+      ]
     },
     "Identité": {
       "candidats": [
         "identity"
-      ],
-      "observations": 1
+      ]
     },
     "Sites distincts": {
       "candidats": [
         "identity"
-      ],
-      "observations": 1
+      ]
     },
     "Longueur maximale": {
       "candidats": [
         "length"
-      ],
-      "observations": 1
+      ]
     },
     "Nuitée": {
       "candidats": [
         "rate"
-      ],
-      "observations": 14
+      ]
     },
     "Prix anglais": {
       "candidats": [
         "rate"
-      ],
-      "observations": 1
+      ]
     },
     "Tarif de nuit": {
       "candidats": [
         "rate"
-      ],
-      "observations": 1
+      ]
     },
     "Tarif traduit": {
       "candidats": [
         "rate"
-      ],
-      "observations": 1
+      ]
     },
     "Ouverture": {
       "candidats": [
         "hours"
-      ],
-      "observations": 3
+      ]
     },
     "Ouverture 24 h/24": {
       "candidats": [
         "hours"
-      ],
-      "observations": 23
+      ]
     },
     "Places camping-cars": {
       "candidats": [
         "capacity_motorhome"
-      ],
-      "observations": 1
+      ]
     },
     "Potabilité": {
       "candidats": [
         "potability"
-      ],
-      "observations": 2
+      ]
     },
     "Réservation": {
       "candidats": [
         "reservation"
-      ],
-      "observations": 2
+      ]
     },
     "Restriction nocturne": {
       "candidats": [
         "overnight"
-      ],
-      "observations": 1
+      ]
     },
     "Services gratuits": {
       "candidats": [
         "price_class"
-      ],
-      "observations": 7
+      ]
     },
     "Stationnement gratuit": {
       "candidats": [
         "price_class"
-      ],
-      "observations": 35
+      ]
     },
     "Site web": {
       "candidats": [
         "website_verified"
-      ],
-      "observations": 5
+      ]
     },
     "Tables": {
       "candidats": [
         "tables"
-      ],
-      "observations": 1
+      ]
     },
     "Tarif de la borne": {
       "candidats": [
         "service_fee"
-      ],
-      "observations": 1
+      ]
     },
     "Tarif vidange": {
       "candidats": [
         "service_fee"
-      ],
-      "observations": 1
+      ]
     },
     "Tarif électricité": {
       "candidats": [
         "service_fee"
-      ],
-      "observations": 1
+      ]
     },
     "Électricité · prix": {
       "candidats": [
         "service_fee"
-      ],
-      "observations": 2
+      ]
     },
     "Taxe de séjour": {
       "candidats": [
         "tourist_tax"
-      ],
-      "observations": 2
+      ]
     },
     "Téléphone": {
       "candidats": [
         "phone"
-      ],
-      "observations": 164
+      ]
     },
     "Vidange seule": {
       "candidats": [
         "standalone"
-      ],
-      "observations": 1
+      ]
     },
     "Vidange · nature": {
       "candidats": [
         "grey_water",
         "black_water",
         "cassette"
-      ],
-      "observations": 2
+      ]
     },
     "WC déportés": {
       "candidats": [
         "equipment_location"
-      ],
-      "observations": 1
+      ]
     },
     "Électricité · bornes": {
       "candidats": [
         "pedestal_count"
-      ],
-      "observations": 1
+      ]
     },
     "Électricité · prises": {
       "candidats": [
         "socket_count"
-      ],
-      "observations": 1
+      ]
     }
   },
   "decisions": {
@@ -1858,28 +1775,8 @@
     "remplacer": "Ancienne valeur infirmée, nouvelle preuve comparable et datée.",
     "retirer_information": "Un fait précisément identifié est faux ou périmé. Conserver la preuve et l’historique.",
     "creer_candidat": "Nouvelle entité proposée séparément. Position et doublons à vérifier.",
-    "signaler_retrait": "Fermeture permanente, suppression ou fusion à instruire, jamais exécutée par le modèle.",
+    "signaler_retrait": "Fermeture permanente, suppression ou fusion à instruire et à valider manuellement.",
     "verifier": "Doute sur cible, date, tarif, portée ou contradiction.",
     "ignorer": "Information non pertinente ou inutilisable."
-  },
-  "sortie_requise": [
-    "cible",
-    "champ_ou_fait",
-    "valeur_actuelle",
-    "etat_lecture",
-    "proposition",
-    "decision",
-    "portee",
-    "validite",
-    "preuves",
-    "motif",
-    "validation_requise"
-  ],
-  "regles_description": [
-    "Distinguer description vide, masquée et renseignée.",
-    "Garder les détails locaux étayés. Détecter la langue réelle.",
-    "Ne pas répéter les données déjà affichées sauf précision indispensable.",
-    "Ne pas générer de texte quand les seuls faits sont déjà affichés, incertains ou sensibles.",
-    "Relier chaque phrase proposée aux identifiants de preuves."
-  ]
+  }
 }
