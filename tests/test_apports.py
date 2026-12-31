@@ -103,8 +103,9 @@ class ImpactTests(TestCase):
             self.assertNotIn("contributions",json.loads(public))
 
     def test_identity_required(self):
-        for other in (dict(self.bourg,id=10),dict(self.bourg,name="Parking du Port"),
-                      dict(self.bourg,lat=48.7141)):
+        for other in (dict(self.bourg,name="Parking du Port"),dict(self.bourg,lat=48.7141)):
+            self.assertIn(("spot",7),apports.assign(inventory.points(review([other])),self.pages))
+        for other in (dict(self.bourg,id=10),dict(self.bourg,lat=48.715)):
             points=[self.bourg,other] if other["id"]==10 else [other]
             self.assertFalse(apports.assign(inventory.points(review(points)),self.pages))
         items=inventory.points(review([self.etang,self.service,dict(self.service,id=10)]))

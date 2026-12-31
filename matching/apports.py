@@ -4,7 +4,7 @@ import re
 from urllib.parse import urlsplit
 from crawler.annuaire import OPERATORS
 from crawler.communes import DIRECTORY,TOWNS
-from matching import tarifs,identite
+from matching import tarifs,identite,proximite
 from matching.service_evidence import distance_m
 
 OUTCOMES=("new","confirmed","conflict","correction","review","maintained")
@@ -53,7 +53,7 @@ def assign(items,pages):
     def attach(page,fact,spot):
         if kind:=fact.get("service"):
             ids=services[spot["id"],spot["slug"],kind]
-            if len(ids)!=1 or distance_m(spot["lat"],spot["lon"],items["service",ids[0]])>150:
+            if len(ids)!=1 or distance_m(spot["lat"],spot["lon"],items["service",ids[0]])>proximite.LIMIT_M:
                 return
             target="service",ids[0]
         else:
@@ -74,19 +74,19 @@ def assign(items,pages):
         # Une fiche de plage ou de port ne décrit pas le parking voisin.
         if not (page.get("place") or re.search(r"\b(aire|camping|parking|stationnement)\b",title,re.I)):
             continue
+        if "lat" in page or "lon" in page:
+            match=proximite.nearest(page,spots)
+            if match:
+                for fact in page["facts"]:
+                    attach(page,fact,match[1])
+            continue
         terms=tokens(title)-{"municipal","services","estivale","stationnements","accueil","ferme","habitant","pratique"}
         candidates=[]
         for p in spots:
             if p["slug"]!=page["slug"]:
                 continue
             overlap=terms & tokens(p.get("name"))
-            if "lat" in page:
-                distance=distance_m(p["lat"],p["lon"],page)
-                bourg=(distance<20 and identite.name_key(p.get("name") or "")=="parkingbourg"
-                       and "parkingbourg" in identite.name_key(title))
-                if distance>100 or not (overlap or bourg):
-                    continue
-            elif not overlap:
+            if not overlap:
                 continue
             elif host in OPERATORS:
                 if p.get("type") not in {"Camping","camp_site"}:

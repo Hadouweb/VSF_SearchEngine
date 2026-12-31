@@ -5,7 +5,7 @@ import json
 from storage.document_repository import iter_documents
 from crawler.versions import translated_documents
 
-from matching import communal_status, pilot_urls, apports, confiance
+from matching import communal_status, pilot_urls, apports, confiance, proximite
 from matching import datatourisme as dt, exploration, fiabilite, identite, tarifs
 from matching.service_evidence import distance_m
 from matching.territoire import COMMUNES, locate
@@ -74,18 +74,19 @@ def web_index():
     return result
 
 
-def web_matches(p, index):
+def web_matches(p, index, spots=()):
     name = identite.name_key(p.get("name") or "")
     specific = len(name)>=6 and name not in dt.GENERIC | {"toilettes","toilettespubliques","eaupotable"}
     for title, positions, total, doc in index.get(p["slug"], []):
         distance = min((distance_m(p["lat"],p["lon"],pos) for pos in positions), default=None)
-        if not (specific and name in title) and (distance is None or distance>50):
+        if not (specific and name in title) and (distance is None or distance>proximite.LIMIT_M):
             continue
         if distance is not None and distance>300:
             continue
-        # Un titre ou un nom de lieu commun à deux sites ne suffit pas.
-        confirmed = (specific and p["kind"]=="spot" and title==name and total==1 and distance is not None
-                     and distance<=80 and tarifs.source_for(doc["url"])[0]!="inconnu")
+        # Le corpus brut contient aussi des pages de loisirs et de commerces.
+        spot_doc = any(term in title for term in ("camping", "parking", "stationnement", "airede", "airedaccueil"))
+        confirmed = (spot_doc and p["kind"]=="spot" and total==1 and distance is not None
+                     and not proximite.check(positions[0],p,spots) and tarifs.source_for(doc["url"])[0]!="inconnu")
         yield doc, confirmed, distance
 
 
@@ -105,13 +106,13 @@ def references(groups):
     return refs
 
 
-def dossier(p, parent, groups, osm, catalog, web, today, explorations, assigned=(), *, detailed=True):
+def dossier(p, parent, groups, osm, catalog, web, today, explorations, assigned=(), *, detailed=True, spots=()):
     k = key(p)
     city = COMMUNES[p["slug"]][0]
     spot = p if p["kind"]=="spot" else parent
     info = dict(groupe=0, categorie="Correspondance forte", commune=city, source="",
                 nom=(spot or p).get("name") or "", latitude=(spot or p)["lat"], longitude=(spot or p)["lon"])
-    group = dict(info=info, strong=True, docs=[], facts=[], spot=spot, services=[])
+    group = dict(info=info, strong=True, docs=[], facts=[], spot=spot, services=[], neighbors=spots)
     if p["kind"]=="service":
         # Même un service isolé doit pouvoir lire son objet OSM. Le catalogue
         # du lieu ne lui est attribué que via owner et un équipement explicite.
@@ -130,7 +131,7 @@ def dossier(p, parent, groups, osm, catalog, web, today, explorations, assigned=
             if ref["type"]==p["kind"] and ref["id"]==p["id"] and f["tag"] not in ("near","history","delete"):
                 if p["kind"]=="spot" or (target["linked"] and p["id"] not in f["indirect"]):
                     group["facts"].append(f)
-    for doc, confirmed, distance in web_matches(p, web):
+    for doc, confirmed, distance in web_matches(p, web, spots):
         if "D"+str(doc["id"]) in evidence:
             continue
         proof = next(fiabilite.web_proofs(dict(group, docs=[doc]),p),None) if confirmed else None
@@ -213,11 +214,12 @@ def build(review):
     today = date.fromisoformat(review["meta"]["date"][:10])
     directory = pilot_urls.catalog(set())
     assigned = apports.assign(items,directory["pages"])
+    spots = [p for p in items.values() if p["kind"]=="spot"]
     records = []
     for k,p in items.items():
         parent = items.get(("spot",p.get("owner")))
         records.append(dossier(p,parent,refs[k],osm[k],catalog,web or {},today,explorations,assigned[k],
-                               detailed=review["meta"].get("detail_version") == 1))
+                               detailed=review["meta"].get("detail_version") == 1, spots=spots))
     has_municipal=any(page.get("municipal") for page in directory["pages"])
     analysed=bool(directory["pages"]) and all("facts" in page for page in directory["pages"])
     zone = "territoire" in (review.get("nouveautes_dt") or {})

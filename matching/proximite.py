@@ -2,18 +2,7 @@
 from matching.service_evidence import distance_m
 
 
-def family(point):
-    kind = point.get("type")
-    if kind in ("Camping", "camp_site"):
-        return "camping"
-    if kind in ("Parking", "Parking CC", "parking", "parking_cc", "Aire de repos", "rest_area"):
-        return "parking"
-    return kind
-
-
-def radius(point):
-    # L'entrée et le centre d'un camping peuvent être éloignés.
-    return 150 if family(point) == "camping" else 80
+LIMIT_M = 100
 
 
 def located(point):
@@ -21,27 +10,51 @@ def located(point):
                for k, limit in (("lat", 90), ("lon", 180)))
 
 
+def closest(pairs):
+    """Distances non arrondies. Une égalité entre deux spots reste à vérifier."""
+    best = None
+    tied = False
+    for gap, point in pairs:
+        if gap > LIMIT_M or point.get("archive"):
+            continue
+        if best is None or gap < best[0]:
+            best, tied = (gap, point), False
+        elif gap == best[0] and point["id"] != best[1]["id"]:
+            tied = True
+    return None if tied else best
+
+
+def within(source, spots):
+    if not located(source):
+        return []
+    return [(gap, p) for p in spots if located(p) and not p.get("archive")
+            and (gap := distance_m(source["lat"], source["lon"], p)) <= LIMIT_M]
+
+
+def nearest(source, spots):
+    return closest(within(source, spots))
+
+
+def common(sources, spots):
+    """Tous les documents géolocalisés doivent désigner le même spot."""
+    first = None
+    for source in sources:
+        match = nearest(source, spots)
+        if not match or (first and match[1]["id"] != first[1]["id"]):
+            return None
+        if first is None:
+            first = match
+    return first
+
+
 def check(source, spot, neighbors=()):
-    """Un voisin est une piste, jamais une preuve d'identité à lui seul."""
     if not located(source) or not located(spot):
         return "Coordonnées GPS manquantes ou invalides."
-    def distance(p):
-        return distance_m(source["lat"], source["lon"], p)
-
-    gap = distance(spot)
-    limit = radius(spot)
-    # Un parking à l'entrée d'un camping ne concurrence pas le camping.
-    peers = (p for p in neighbors if p["id"] != spot["id"] and located(p)
-             and family(p) == family(spot))
-    nearest = min(peers, key=distance, default=None)
-    rival = nearest and distance(nearest) <= min(limit, gap)
-    if gap <= limit and not rival:
-        return ""
-    reason = f"Spot #{spot['id']} à {gap:.1f} m de la source".replace(".", ",")
-    if gap > limit:
-        reason += f" (limite de {limit} m)"
-    if rival:
-        name = nearest.get("name") or nearest.get("type") or "Spot"
-        meters = f"{distance(nearest):.1f}".replace(".", ",")
-        reason += f". Autre piste à {meters} m de la source, {name} #{nearest['id']}"
-    return reason + "."
+    gap = distance_m(source["lat"], source["lon"], spot)
+    if gap > LIMIT_M:
+        meters = f"{gap:.1f}".replace(".", ",")
+        return f"Spot #{spot['id']} à {meters} m de la source (limite de {LIMIT_M} m)."
+    match = nearest(source, [spot, *neighbors])
+    if not match or match[1]["id"] != spot["id"]:
+        return "Plusieurs spots possibles ou positions divergentes."
+    return ""

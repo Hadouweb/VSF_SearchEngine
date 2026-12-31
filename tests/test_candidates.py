@@ -123,8 +123,9 @@ class CandidateTests(unittest.TestCase):
         self.assertEqual(self.compare([point(lat=48.68,name="Port")])["stats"]["spot"]["unmatched"],1)
 
     def test_doubtful_identity(self):
-        for rows in ([point(name="Aire de Pléhédel")], [point(type="Parking")], [point(),point(ident=2)],
-                     [point(lat=48.68)], [point(),point(ident=2,lat=48.68)]):
+        for rows in ([point(name="Aire de Pléhédel")], [point(type="Parking")], [point(),point(ident=2,lat=48.68)]):
+            self.assertEqual(self.compare(rows)["stats"]["spot"]["known"],1)
+        for rows in ([point(),point(ident=2)], [point(lat=48.68)]):
             self.assertEqual(self.compare(rows)["stats"]["spot"]["review"],1)
         web = deepcopy(self.web)
         web["records"].append(deepcopy(next(r for r in web["records"] if "lat" in r)))

@@ -55,7 +55,7 @@ def locality(name):
     return name_key(re.sub(r"\b(?:aire|stationnement|parking|plage|pique.nique|camping|cars?|jeux|corniche)\b"," ",name,flags=re.I))
 
 
-def find(info, towns):
+def find(info, towns, *, spot_source=False):
     if not proximite.located(dict(lat=info.get("latitude"), lon=info.get("longitude"))):
         return None
     town = name_key(info["commune"])
@@ -63,9 +63,15 @@ def find(info, towns):
     place = locality(info["nom"])
     choices = []
     for item,title,pos,addr in towns.get(town,[]):
-        distance = round(distance_m(info["latitude"],info["longitude"],pos))
+        distance = distance_m(info["latitude"],info["longitude"],pos)
         if distance>600:
             continue
+        # Le catalogue contient aussi des commerces et équipements isolés.
+        # Les fiches de spots sont départagées uniquement par leur distance.
+        if spot_source and {"CamperVanArea","Camping","CampingAndCaravanning"}.intersection(item.get("type",())):
+            if distance <= proximite.LIMIT_M:
+                choices.append((0,distance,item,title,pos,addr))
+                continue
         key = name_key(title)
         same = name==key and name not in GENERIC
         if name=="campingmunicipal" and key==name+town and distance<60:
@@ -73,18 +79,13 @@ def find(info, towns):
         related = len(place)>=5 and locality(title)==place and distance<=200
         if not same and not related:
             continue
-        rank = 0 if same and distance<=300 else 1
+        rank = 0 if not spot_source and same and distance<=proximite.LIMIT_M else 1
         choices.append((rank,distance,item,title,pos,addr))
     if not choices:
         return None
     choices.sort(key=lambda c:c[:2])
     candidate = choices[0]
-    ambiguous = any(x[0]==candidate[0] and x[2]["uuid"]!=candidate[2]["uuid"] for x in choices[1:])
-    # Un camping et son aire peuvent avoir le même nom. Privilégier la fiche
-    # camping si elle reprend exactement le point documentaire du camping.
-    if ambiguous and candidate[1]==0 and name.startswith("camping") and "CamperVanArea" not in candidate[2]["type"]:
-        ambiguous = any(x[0]==0 and "CamperVanArea" not in x[2]["type"]
-                        and x[2]["uuid"]!=candidate[2]["uuid"] for x in choices[1:])
+    ambiguous = any(x[:2]==candidate[:2] and x[2]["uuid"]!=candidate[2]["uuid"] for x in choices[1:])
     return candidate, ambiguous
 
 
@@ -126,7 +127,8 @@ def match(group, data, source_for):
     stamp,towns,_ = data
     if not stamp:
         return None
-    result = find(group["info"],towns)
+    spot_source = bool(group.get("spot") or group["info"].get("categorie")=="Lieu candidat")
+    result = find(group["info"],towns,spot_source=spot_source)
     if not result:
         return dict(etat="absent",collecte=stamp)
     (rank,distance,item,title,pos,addr), ambiguous = result
@@ -136,9 +138,11 @@ def match(group, data, source_for):
     if group.get("spot") and not alert:
         alert = proximite.check(pos, group["spot"], group.get("neighbors", ()))
     record = describe(stamp,item,title,pos,addr,source_for(group["info"]["source"]),
-                      distance,exact and not alert,ambiguous)
+                      round(distance, 1),exact and not alert,ambiguous)
     if alert:
         record["motif"] = alert
+    elif exact and spot_source:
+        record["motif"] = f"Fiche de spot la plus proche à {proximite.LIMIT_M} m maximum"
     return record
 
 

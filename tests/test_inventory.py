@@ -97,7 +97,8 @@ class CoverageTests(unittest.TestCase):
         p["slug"]="plehedel"
         self.assertTrue(next(c.web_matches(p,index))[1])
         self.assertFalse(next(c.web_matches(dict(p,kind="service"),index))[1])
-        self.assertFalse(next(c.web_matches(dict(p,name="Parking"),index))[1])
+        self.assertTrue(next(c.web_matches(dict(p,name="Parking"),index))[1])
+        self.assertFalse(next(c.web_matches(dict(p,lat=p["lat"]+.0002),index,[point(ident=2)]))[1])
         self.assertFalse(list(c.web_matches(dict(p,lat=49),index)))
 
     @patch.object(c, "web_index", return_value={})

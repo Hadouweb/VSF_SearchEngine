@@ -30,15 +30,26 @@ class TestProximite(unittest.TestCase):
 
     def test_plouezec(self):
         service = dict(self.spot, kind="service", type="water", owner=667913, id=1)
+        self.card["faits"] = [dict(document=970, champ="Durée de stationnement", statut="Confirmation",
+                                  documentaire="24 h", vsf="24 h maximum")]
         g = self.group(self.spot, self.other, service)
-        self.assertFalse(g["strong"])
+        self.assertTrue(g["strong"])
         self.assertFalse(g["services"][0]["linked"])
-        self.assertEqual(self.info["categorie"], "Correspondance forte")
-        self.assertEqual(g["info"]["categorie"], "Identité incertaine")
+        self.assertEqual(self.info["spot"], 667913)
+        self.assertEqual(g["info"]["spot"], 142899)
+        self.assertEqual(g["spot"]["name"], "Keravel")
+        self.assertEqual(g["spot"]["distance"], 14.4)
+        self.assertEqual(g["neighbors"], [self.spot])
+        self.assertEqual(g["facts"][0]["tag"], "review")
+        self.assertFalse(g["facts"][0]["vsf"])
+        self.assertEqual(list(inventory.references([g])), [("spot", 142899)])
+        dt = g["datatourisme"] = self.tourism(g)
+        self.assertEqual((dt["distance"], dt["etat"]), (0, "rapproche"))
+
+    def test_outside_radius(self):
+        g = self.group(self.spot)
+        self.assertFalse(g["strong"])
         self.assertIn("238,1 m", g["info"]["gps_alert"])
-        self.assertIn("14,4 m", g["info"]["gps_alert"])
-        self.assertIn("Keravel #142899", g["info"]["gps_alert"])
-        self.assertEqual(g["spot"]["id"], 667913)
         self.assertFalse(inventory.references([g]))
         dt = g["datatourisme"] = self.tourism(g)
         self.assertEqual((dt["distance"], dt["etat"]), (0, "piste"))
@@ -49,7 +60,7 @@ class TestProximite(unittest.TestCase):
 
     def test_original_osm_is_independent_of_web_identity(self):
         point = dict(self.spot, origin="osm", originId="way:1", pricing="free")
-        g = self.group(point, self.other)
+        g = self.group(point)
         self.assertFalse(g["strong"])
         obj = dict(point, mode="objet", key="way:1", version=1, ts="2026-12-19",
                    category="parking", tags={"fee":"no"})
@@ -68,9 +79,14 @@ class TestProximite(unittest.TestCase):
         g = self.group(near, self.other)
         self.assertTrue(g["strong"])
         self.assertEqual(self.tourism(g)["etat"], "rapproche")
-        self.assertFalse(self.group(dict(near, lat=48.748), self.other)["strong"])
+        self.assertEqual(self.group(dict(near, lat=48.748), self.other)["spot"]["id"], self.other["id"])
         self.assertFalse(self.group(near, dict(self.other, **self.source))["strong"])
         self.info["categorie"] = "Identité incertaine"
+        self.assertTrue(self.group(near)["strong"])
+        self.info.update(spot=None, categorie="Lieu candidat")
+        self.assertTrue(self.group(near)["strong"])
+        self.assertFalse(self.group(near, dict(self.other, **self.source))["strong"])
+        self.info["categorie"] = "Borne seule"
         self.assertFalse(self.group(near)["strong"])
 
     def test_independent_tourism_distance(self):
@@ -86,14 +102,19 @@ class TestProximite(unittest.TestCase):
         rival = dict(self.other, name="Parking voisin", slug="plouezec")
         self.assertEqual(candidates.compare_spot(web, [target], True)["state"], "known")
         result = candidates.compare_spot(web, [target, rival], True)
-        self.assertEqual(result["state"], "review")
+        self.assertEqual(result["state"], "known")
         self.assertEqual(result["matches"][0]["id"], rival["id"])
 
     def test_limits_and_missing_positions(self):
         point = dict(self.spot, **self.source)
         self.assertFalse(self.group(dict(point, lat=None))["strong"])
-        self.assertTrue(proximite.check(self.source, dict(point, lat=48.7485)))
-        self.assertFalse(proximite.check(self.source, dict(point, lat=48.7485, type="Camping"), [self.other]))
+        self.assertFalse(proximite.check(self.source, dict(point, lat=48.7485)))
+        self.assertTrue(proximite.check(self.source, dict(point, lat=48.7485, type="Camping"), [self.other]))
+        for kind in ("Parking", "Camping", "Parking CC", None):
+            p = dict(point, type=kind, name=None)
+            self.assertEqual(proximite.closest([(100, p)]), (100, p))
+            self.assertIsNone(proximite.closest([(100.001, p)]))
+            self.assertEqual(proximite.closest([(99.9, p), (99.8, self.other)])[1], self.other)
         self.card["docs"].append(dict(self.doc, id=42, lat=48.75))
         self.assertFalse(self.group(point)["strong"])
         self.info["latitude"] = None

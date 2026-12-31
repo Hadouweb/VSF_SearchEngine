@@ -22,7 +22,9 @@ class TestDiscoveries(unittest.TestCase):
         host = dict(kind="spot",name=p["name"],key=p["key"],lat=48,lon=-3,id=17,type="Camping")
         choices = shortlist(p,[(50,host)],set())[0]
         self.assertIsNone(shortlist(p,[(238,host)],set())[2])
-        self.assertIsNone(shortlist(p,[(14,dict(host,id=18,key="autre")),(50,host)],set())[2])
+        rival = dict(host,id=18,key="autre",type="Parking")
+        self.assertEqual(shortlist(p,[(14,rival),(50,host)],set())[2]["id"],18)
+        self.assertIsNone(shortlist(p,[(14,rival),(14,host)],set())[2])
         self.assertEqual(list(choices),["electricity"])
         self.assertFalse(shortlist(p,[(50,host)],{(17,"electricity")})[0])
         service = dict(kind="service",type="electricity",key="",id=71,lat=48,lon=-3,name="")

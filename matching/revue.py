@@ -126,6 +126,44 @@ def preferred_card(card):
     return dict(card, info=info, docs=docs, faits=facts)
 
 
+def match_spot(card, spots):
+    info = card["info"]
+    previous = next((p for p in spots if p["id"] == info["spot"]), None)
+    # Les dossiers d'équipements seuls ne décrivent pas un spot.
+    if info["categorie"] not in ("Correspondance forte", "Identité incertaine", "Lieu candidat"):
+        return info, previous, False
+    source = dict(lat=info.get("latitude"), lon=info.get("longitude"))
+    positions = [source, *(d for d in card["docs"] if d.get("lat") is not None
+                           or d.get("lon") is not None)]
+    match = proximite.common(positions, spots)
+    if match:
+        gap, spot = match
+        meters = f"{gap:.1f}".replace(".", ",")
+        decision = f"Spot le plus proche de la source à {meters} m (limite de {proximite.LIMIT_M} m)."
+        if info["spot"] and info["spot"] != spot["id"]:
+            decision += f" Ancien rapprochement avec le spot #{info['spot']} écarté."
+        info = dict(info, spot=spot["id"], nom_vsf=spot.get("name"), categorie="Correspondance forte",
+                    distance_m=round(gap, 2), decision=decision, proche=None, gps_match=True)
+        return info, dict(spot, distance=round(gap, 1)), True
+    if previous:
+        alert = next((reason for pos in positions
+                      if (reason := proximite.check(pos, previous, spots))), "")
+        info = dict(info, categorie="Identité incertaine", gps_alert=alert,
+                    decision=alert + " Vérifier le lieu avant d’attribuer les données.")
+    elif any(proximite.within(pos, spots) for pos in positions):
+        info = dict(info, categorie="Identité incertaine", gps_alert="Positions ambiguës ou divergentes.",
+                    decision="Vérifier le lieu avant toute création.")
+    return info, previous, False
+
+
+def retarget(fact):
+    # Le repère VSF et les confirmations historiques appartiennent à l'ancien spot.
+    status = fact["statut"]
+    if status in ("Confirmation", "Apport", "Correction possible", "Suppression proposée"):
+        status = "À contrôler"
+    return dict(fact, vsf="", statut=status)
+
+
 def build(data):
     points, events = defaultdict(list), defaultdict(list)
     for p in data["points"]:
@@ -141,21 +179,10 @@ def build(data):
         gid = info["groupe"]
         spots = [p for p in points[gid] if p["kind"] == "spot"]
         services = {p["id"]: dict(p) for p in points[gid] if p["kind"] == "service"}
-        spot = next((p for p in spots if p["id"] == info["spot"]), None)
-        strong = bool(spot and info["categorie"] == "Correspondance forte")
-        if strong:
-            source = dict(lat=info.get("latitude"), lon=info.get("longitude"))
-            positions = [source, *(d for d in card["docs"] if d.get("lat") is not None
-                                    or d.get("lon") is not None)]
-            # La distance minimale de la capture peut masquer un document divergent.
-            alert = next((reason for pos in positions
-                          if (reason := proximite.check(pos, spot, spots))), "")
-            if alert:
-                strong = False
-                info = dict(info, categorie="Identité incertaine", gps_alert=alert,
-                            decision=alert + " Vérifier le lieu avant d’attribuer les données.")
+        info, spot, strong = match_spot(card, spots)
+        changed = strong and info["spot"] != card["info"]["spot"]
         retired = {int(e["ancien_service"]) for e in events[gid]}
-        facts = [compare(f, spot, strong, services, retired) for f in card["faits"]]
+        facts = [compare(retarget(f) if changed else f, spot, strong, services, retired) for f in card["faits"]]
         for s in services.values():
             s["linked"] = bool(strong and s.get("owner") == spot["id"])
         for f in facts:
@@ -167,7 +194,7 @@ def build(data):
             tags["history"] = len(events[gid])
         counts.update(tags.keys())
         groups.append(dict(info=info, spot=spot, strong=strong, facts=facts, tags=tags,
-                           neighbors=[p for p in spots if p != spot],
+                           neighbors=[p for p in spots if not spot or p["id"] != spot["id"]],
                            services=list(services.values()), events=events[gid],
                            docs=[{k: d.get(k) for k in ("id","url","lang","date","lat","lon","extrait","hash")}
                                  for d in card["docs"]]))

@@ -29,7 +29,7 @@ export function proposals(groups){
     const entries=[];
     for(const g of groups){
         const {facts,services}=g;
-        if(g.info.gps_alert){
+        if(g.info.gps_alert&&g.spot){
             const site=entry(g,"edit","spot",facts,{point:g.spot,candidates:[],related:[]});
             site.tags={review:1};
             entries.push(site);

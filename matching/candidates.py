@@ -29,34 +29,23 @@ def names_match(spot, point):
     return any(similar(key(src["title"]), key(point.get("name"))) for src in spot["sources"])
 
 
-def compatible(spot, point):
-    labels = [r["title"].lower() for r in spot["sources"]]
-    if proximite.family(point) == "camping":
-        return any("camping" in name for name in labels)
-    if proximite.family(point) == "parking":
-        return any("aire " in name or "parking" in name or "stationnement" in name for name in labels)
-    return False
-
-
 def compare_spot(spot, places, complete):
-    near, strong = [], []
+    near = []
+    located = proximite.located(spot) and all(proximite.located(s) for s in spot["sources"])
+    if located:
+        match = proximite.common(spot["sources"], places)
+        if match:
+            return result("known", f"Spot le plus proche à {proximite.LIMIT_M} m maximum.", [match])
     for p in places:
         if p["slug"] != spot["slug"]:
             continue
-        d = distance(spot, p) if "lat" in spot else None
+        d = distance(spot, p) if located and proximite.located(p) else None
         name = names_match(spot, p)
         if name or (d is not None and d <= 500):
             near.append((d, p))
-        if name and d is not None and d <= proximite.radius(p) and compatible(spot, p):
-            strong.append((d, p))
     near.sort(key=lambda pair: pair[0] or 0)
-    if "lat" not in spot:
+    if not located:
         return result("review", "Parking cité sans coordonnées. Accès en van à vérifier.", near)
-    if len(strong) == 1 and sum(names_match(spot, p) for _, p in near) == 1:
-        point = strong[0][1]
-        peers = [p for _, p in near]
-        if all(not proximite.check(src, point, peers) for src in spot["sources"]):
-            return result("known", f"Nom, catégorie et position concordent à {proximite.radius(point)} m près.", strong)
     if near:
         return result("review", "Voisin ou homonyme. Identité à contrôler.", near[:3])
     if not complete or spot["spread"] > 100:
@@ -79,7 +68,7 @@ def compare_service(spot, service, equipment, complete):
             linked.append((d,p))
         if attached or d <= 500:
             nearby.append((d,p))
-    if len(linked) == 1 and linked[0][0] <= 150 and linked[0][1]["slug"] == spot["slug"]:
+    if len(linked) == 1 and linked[0][0] <= proximite.LIMIT_M and linked[0][1]["slug"] == spot["slug"]:
         return result("known", "Même service rattaché à ce spot dans VSF.", linked)
     if nearby:
         nearby.sort(key=lambda pair: pair[0])

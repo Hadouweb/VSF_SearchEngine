@@ -53,7 +53,7 @@ class Nearby:
                 for other in self.cells.get((j,i),()):
                     dist = distance_m(p["lat"],p["lon"],other)
                     if dist<=radius:
-                        pairs.append((round(dist),other))
+                        pairs.append((dist,other))
         return sorted(pairs,key=lambda pair:pair[0])
 
 
@@ -157,7 +157,7 @@ def extract(item,stamp):
 
 def reference(row,d):
     return dict(id=row["id"],kind=row["kind"],type=row["type"],name=row["name"] or row["type"],
-                lat=row["lat"],lon=row["lon"],distance=d)
+                lat=row["lat"],lon=row["lon"],distance=round(d, 1))
 
 
 def shortlist(p,near,owned):
@@ -167,14 +167,8 @@ def shortlist(p,near,owned):
             p["site"] and p["site"]==website_key(q.get("website") or "")]
     hosts = [(d,q) for d,q in spots if q["type"] in SPECIAL and
              (d<=120 or d<=600 and similar(p["key"],q["key"]))]
-    compatible = [(d,q) for d,q in hosts if d <= proximite.radius(q)
-                  and not q.get("archive") and (p["area"] or p["camp"])
-                  and not any(other["id"] != q["id"] and gap <= d
-                              and proximite.family(other) == proximite.family(q) for gap,other in spots)
-                  and (not p["camp"] or q["type"]=="Camping" or "camping" in (q["name"] or "").lower()
-                       and similar(p["key"],q["key"]))
-                  and (similar(p["key"],q["key"]) or p["site"] and p["site"]==website_key(q.get("website") or ""))]
-    host = reference(compatible[0][1],compatible[0][0]) if len(compatible)==1 else None
+    match = proximite.closest(spots) if p["spot"] or p["area"] or p["camp"] else None
+    host = reference(match[1], match[0]) if match else None
     osm = [(d,q) for d,q in near if q["kind"]=="osm"]
     suggestions = {}
     rejected = Counter()
@@ -186,7 +180,7 @@ def shortlist(p,near,owned):
                similar(p["key"],q["key"]) for d,q in candidates) or spot and same:
             rejected["voisin_vsf"]+=1
             continue
-        if not spot and any((q["id"],kind) in owned for d,q in hosts+same):
+        if not spot and ((host and (host["id"],kind) in owned) or any((q["id"],kind) in owned for d,q in hosts+same)):
             rejected["service_rattache"]+=1
             continue
         if any(spot or kind in q["services"] or q["history"] for q in web):

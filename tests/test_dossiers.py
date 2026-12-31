@@ -26,6 +26,19 @@ def inventory():
 
 
 class Dossiers(unittest.TestCase):
+    @patch.object(discovery, "enabled", return_value=False)
+    @patch.object(dossiers, "public_inputs", return_value=({"date":"2026-12-30", "records":[]}, []))
+    def test_tourism_nearest_spot_or_tie(self, *_):
+        data = inventory()
+        p = data["records"][0]
+        dt = dict(uuid="gps", fields=dict(name="Aire du port"), position=dict(lat=p["lat"], lon=p["lon"]))
+        proposals = dict(records=[dict(dt=dt, proposals={"spot":dict(evidence="Test")})])
+        rows = {r["id"]:r for r in dossiers.build(data, proposals)["records"]}
+        self.assertTrue(rows["spot-1"]["proofs"])
+        data["records"].append(dict(p, id=12, type="Parking"))
+        rows = {r["id"]:r for r in dossiers.build(data, proposals)["records"]}
+        self.assertEqual(rows["dt-gps-spot"]["state"], "review")
+
     def test_no_document_storage(self):
         with tempfile.TemporaryDirectory() as work:
             budget = mairies.Budget(Path(work),exploration.LIMITS)

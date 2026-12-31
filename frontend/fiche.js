@@ -224,7 +224,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
     const groups=sourceGroups(allDocs);
     const origin=g.spot?(g.strong?"Spot #":"Spot possible #")+g.spot.id:g.tags.spot?"Spot candidat":"Lieu à qualifier";
     const state=item.uncertain?"Identité à vérifier":g.compact?(p?"Fiche VSF":"Création à vérifier"):draft?"Rattachement proposé · "+origin:service?(p.linked?"Service rattaché":"Service voisin"):
-        g.strong?"Correspondance forte":item.action==="new"?"Nouveau spot possible":i.categorie;
+        i.gps_match?"Rapprochement GPS":g.strong?"Correspondance forte":item.action==="new"?"Nouveau spot possible":i.categorie;
     const tags={};
     const classification=f=>i.gps_alert?"review":service&&f.indirect?.includes(p?.id)?"indirect":f.tag;
     facts.forEach(f=>{const key=classification(f);tags[key]=(tags[key]||0)+1;});
@@ -245,7 +245,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
             <button data-panel="context" class="quality">${esc(i.gps_alert&&!service?"Identité à vérifier":state)} ${icon("info")}</button>
             ${!item.reliability?confidenceLine(item.confidence,"existence"):""}
             ${reliability&&!item.reliability?`<button data-panel="fiabilite" aria-haspopup="dialog" title="Fiabilité et preuves">${scoreBadge(reliability)}</button>`:""}
-            ${p?.distance!=null?`<span>${p.distance} m de la source</span>`:""}
+            ${p?.distance!=null?`<span>${p.distance.toLocaleString("fr-FR")} m de la source</span>`:""}
           </div>
         </div>
         <div class="profile-actions">
