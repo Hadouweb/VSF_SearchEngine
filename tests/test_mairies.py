@@ -15,6 +15,7 @@ BASE="https://"+HOST+"/"
 
 class Municipal(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch("crawler.import_urls.after_collect"))
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root=Path(tmp.name)
@@ -170,3 +171,32 @@ class Municipal(unittest.TestCase):
         journal=json.loads((self.root/"retention.json").read_bytes())
         self.assertEqual(len(journal["current"]),3)
         self.assertTrue(all(r["quotes"][0]["text"]=="Parking" for r in journal["current"].values()))
+
+    def test_reprise_et_retrait(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            host=next(iter(m.TOWNS))
+            url="https://"+host+"/"
+            old=dict(pages=[dict(url=url,municipal=True,sha256="old")],exploration={})
+            def fake(client,page,robots=False,**kw):
+                client.validators={}
+                if robots:
+                    return page,b"User-agent: *\nAllow: /"
+                if ".xml" in page:
+                    return page,b"<urlset/>"
+                return page,b"<main>Horaires de l'ecole</main>"
+            with patch.object(m.Client,"get",fake),patch("builtins.print"):
+                for cycle in [1,2]:
+                    budget=m.Budget(root,ex.LIMITS)
+                    town=m.Town(host,budget,{},selective=True).run()
+                    self.assertTrue(town.entries[url]["metadataOnly"])
+                    self.assertEqual(town.cycle,cycle)
+                    self.assertEqual(m.report(old,budget,[town],{})["pages"],[])
+                    self.assertEqual(list(root.glob("*.gz")),[])
+                self.assertGreater(town.stats["unchanged"],0)
+                data=m.report(old,budget,[town],dict(mode="mairies"))
+                output=root/"result.json"
+                ex.write(output,data)
+                ex.write(budget.path,budget.data)
+                with patch.dict(m.TOWNS,{host:town.slug},clear=True):
+                    self.assertEqual(m.reprocess(root,output)["pages"],[])

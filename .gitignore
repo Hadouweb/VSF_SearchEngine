@@ -5,7 +5,6 @@
 /docs/metier/exemple-*.json
 /docs/metier/DICTIONNAIRE-VSF.md
 *.db*
-*.sqlite*
 *.partial
 *.pbf
 *.gz

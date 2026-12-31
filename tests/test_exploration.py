@@ -15,6 +15,7 @@ BASE = "https://" + HOST
 
 class Exploration(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch("crawler.import_urls.after_collect"))
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
@@ -106,7 +107,7 @@ class Exploration(unittest.TestCase):
             return url, ('<h1>Parking</h1>'+''.join(f'<a href="{u}">x</a>' for u in links[url])).encode()
         external=set()
         with patch.object(ex.Client,"get",get),patch.object(ex.Client,"robots"):
-            stats,pages=ex.visit(HOST,self.budget,0,external)
+            stats,pages=ex.visit(HOST,self.budget,external)
         self.assertEqual(external,{"else.invalid"})
         self.assertEqual(called,[BASE+"/",BASE+"/parking/",BASE+"/camping/",BASE+"/parking-b/",BASE+"/parking-c/"])
         self.assertEqual((stats["depth"],stats["dropped"],stats["duplicates"]),(3,0,2))

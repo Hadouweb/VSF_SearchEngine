@@ -1,16 +1,8 @@
 import time
 import re
-from pathlib import Path
 
 import trafilatura
-import yaml
 from bs4 import BeautifulSoup
-
-
-ROOT = Path(__file__).resolve().parents[1]
-
-with open(ROOT / "config/settings.yaml", encoding="utf-8-sig") as f:
-    CONFIG = yaml.safe_load(f)
 
 
 def normalize_text(text):

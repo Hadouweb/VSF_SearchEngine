@@ -14,16 +14,6 @@ export function decisionTarget(item){
     return item.g.moteur?.find(t=>t.nature===item.kind&&t.id===(item.point?.id??null)
         &&(item.kind==="spot"||t.fonction===item.serviceType));
 }
-export function matchesDecision(item,field,action){
-    if(!field&&!action)return true;
-    const target=decisionTarget(item);
-    return !!target&&Object.entries(target.decisions).some(([k,d])=>{
-        if(!d.valeurs.length)return false;
-        if(field==="tarifs"?!["charge","pricing"].includes(k):field&&field!==k)return false;
-        if(action==="change")return ["ajouter","modifier"].includes(d.action);
-        return !action||action==="all"||d.action===action;
-    });
-}
 export function decisionButton(target,key){
     const d=target?.decisions[key];
     if(!d?.valeurs.length)return "";

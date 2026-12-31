@@ -142,6 +142,7 @@ class ImpactTests(TestCase):
 
 class CollecteTests(TestCase):
     def test_auto_on_manual_launch_only(self):
+        self.enterContext(patch("crawler.import_urls.after_collect"))
         with tempfile.TemporaryDirectory() as tmp,patch.object(ex,"visit",return_value=(
                 dict(pending=0,visited=0,ignored=0,errors=0,duplicates=0,dropped=0,depth=0,stop="Indisponible"),{})), \
                 patch.object(q,"sample",return_value=result()) as sample,patch("builtins.print"):

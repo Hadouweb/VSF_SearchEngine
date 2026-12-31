@@ -15,12 +15,10 @@ nav .brand{margin:0;height:auto}
 #stamp:before{color:#57a17a}
 #help,.profile-actions button,#inspect button:not([data-service],[data-page]),#guide button,#proof form button{border:1px solid var(--edge);border-radius:8px;padding:8px 12px;background:white}
 #filters{margin:14px 0;gap:7px;flex-shrink:0;flex-wrap:wrap}
-#filters button,#more{font:600 13px "Segoe UI",sans-serif;border:1px solid var(--edge);border-radius:8px;min-height:35px;padding:7px 12px;color:#395242;white-space:nowrap;cursor:pointer;background:white}
-#filters button:hover,#more:hover,.profile-actions button:hover,.context-link:hover{background:#eef4ee;text-decoration:none}
+#filters button{font:600 13px "Segoe UI",sans-serif;border:1px solid var(--edge);border-radius:8px;min-height:35px;padding:7px 12px;color:#395242;white-space:nowrap;cursor:pointer;background:white}
+#filters button:hover,.profile-actions button:hover{background:#eef4ee;text-decoration:none}
 #filters button[aria-pressed=true]{background:var(--green)}
 #filters button[aria-pressed=true] b{color:#d5ebd6}
-#filters .pending{margin-left:auto;background:transparent;border-style:dashed;font-weight:500}
-#filters .pending[aria-pressed=true]{background:var(--green)}
 #facets,.scope,.new-services{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 #facets{margin-bottom:14px;gap:12px}
 #facets p{margin:0;color:var(--muted);font-size:13px}
@@ -53,7 +51,7 @@ aside .tools{padding:14px}
 .tag.restrict{background:#ffeadc;color:#994729}
 article{display:flex;flex-direction:column;overflow:visible}
 .profile{padding:19px 22px 14px}
-.profile-top,.profile-actions,.profile-actions button,.overview,.facts-line,.quality,.matrix-tools,.context-link,.segment,.field-name,.signal,.signal small,.matrix thead button,.matrix thead th>div{display:flex;align-items:center;gap:8px}
+.profile-top,.profile-actions,.profile-actions button,.overview,.facts-line,.quality,.matrix-tools,.segment,.field-name,.signal,.signal small,.matrix thead button,.matrix thead th>div{display:flex;align-items:center;gap:8px}
 .profile-top{align-items:flex-start;gap:13px}
 .kind-icon{display:inline-grid;flex:none;width:44px;height:44px;background:var(--green);border-radius:13px;place-items:center}
 .kind-icon svg{width:68%;height:68%;color:white}
@@ -81,7 +79,6 @@ article{display:flex;flex-direction:column;overflow:visible}
 .segment{background:#edf1eb;border-radius:9px;padding:3px;gap:2px}
 .segment button{padding:6px 11px;border-radius:6px;font-size:12px;color:#5a6c5e}
 .segment button[aria-pressed=true]{color:var(--green);background:white;box-shadow:0 1px 3px #15382121}
-.context-link{margin-left:auto;font-size:12px;gap:4px}
 .matrix{width:100%;overflow-x:auto;overflow-y:hidden;border-radius:0 0 16px 16px;scrollbar-color:#b9c9b9 #f8faf7}
 #source-scroll{position:sticky;top:0;z-index:5;overflow-x:auto;overflow-y:hidden;width:100%;background:white;scrollbar-color:#8ba894 #f1f5ee}
 #source-scroll>div{height:1px}
@@ -157,7 +154,7 @@ dialog .source-card{border-top:1px solid var(--edge);padding:16px 0}
   .brand img{width:102px}.page-title{padding-left:10px}.page-title h1{font-size:18px}
   #stamp{order:4;width:100%;font-size:11px}#help{margin-left:auto;font-size:12px;padding:5px 8px}
   #filters{display:grid;grid-template-columns:1fr 1fr;overflow:visible;margin:9px 0;padding:0}
-  #filters button,#filters .pending{margin:0;justify-content:space-between;font-size:12px;padding:6px 9px}
+  #filters button{margin:0;justify-content:space-between;font-size:12px;padding:6px 9px}
   #facets{gap:6px;margin-bottom:9px}
   #facets select{flex:auto;min-width:0;max-width:100%;font-size:12px}
   .scope button{padding:6px;font-size:12px}
@@ -183,7 +180,6 @@ dialog .source-card{border-top:1px solid var(--edge);padding:16px 0}
   .signal{flex-wrap:wrap;gap:3px}
   .matrix td:has(.match){padding:5px}
   .match{padding:8px}
-  .context-link{margin-left:0}
 }
 
 .matrix thead .dt-heading{background:#f7eff8}
@@ -191,16 +187,6 @@ dialog .source-card{border-top:1px solid var(--edge);padding:16px 0}
 .matrix .dt-detail{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;text-align:left;color:inherit;line-height:1.45;overflow-wrap:anywhere}
 .matrix .dt-detail:hover{text-decoration:underline;color:#73366c}
 .matrix .dt-cell{background:#fdfafd}
-
-.dt-review{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px;padding:20px}
-.dt-review section{padding:18px;border-radius:12px;border:1px solid var(--edge);background:#fff;overflow-wrap:anywhere}
-.dt-review section:first-child{background:#fcf8fc;border-color:#eddfeb}
-.dt-review h3{margin:0 0 12px;color:var(--green);font-size:16px}
-.dt-review section:first-child h3{color:#73366c}
-.dt-review p,.dt-review dl{margin:8px 0 14px}
-.dt-review dl>div{display:grid;grid-template-columns:minmax(74px,26%) 1fr;gap:12px;padding:7px 0;border-top:1px solid var(--edge)}
-.dt-review dt,.dt-review small{color:var(--muted)}
-.dt-review dd{margin:0}
 
 .match .proof-context{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:1.4;margin-top:5px}
 #inspect .source-card a{overflow-wrap:anywhere}

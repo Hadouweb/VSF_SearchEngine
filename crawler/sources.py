@@ -1,6 +1,7 @@
 """Lecture des sources publiques des trois communes. Pas de catalogue ni de connexion à VSF."""
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from http.client import HTTPException
 import json
@@ -17,7 +18,6 @@ from lxml import etree
 from crawler import exploration as ex, mairies as m
 from crawler.annuaire import PORTALS, portal_position
 from crawler.communes import TOWNS, DIRECTORY, SITEMAP, local
-from crawler.mesure import Meter
 from crawler.observations import place_facts
 from matching.territoire import locate
 
@@ -229,16 +229,40 @@ def visit(seed,budget,gate):
     return summary,rows,paths
 
 
+class Meter(m.Budget):
+    def __init__(self,root,limits):
+        super().__init__(root,limits)
+        self.download=Counter()
+        self.active=self.peak=0
+
+    def check(self):
+        super().check()
+        if (ex.ROOT/"PAUSE").exists():
+            raise ex.Stop("Pause demandée")
+
+    @contextmanager
+    def reserve(self,host,cap):
+        with super().reserve(host,cap) as receipt:
+            with self.lock:
+                self.active+=1
+                self.peak=max(self.peak,self.active)
+            try:
+                yield receipt
+            finally:
+                with self.lock:
+                    self.active-=1
+                    self.download[host]+=receipt["size"]
+
+
 def collect(seconds,output):
     if type(seconds) is not int or seconds<1 or len(SEEDS)!=10 or len({urlsplit(s).netloc for s in SEEDS})!=10:
         raise ValueError("Durée positive et dix entrées distinctes requises")
     if output.exists():
         raise FileExistsError(output)
-    with ex.locked(ex.ROOT), TemporaryDirectory(dir=ex.ROOT.parent,prefix="depart-") as work:
+    with ex.locked(ex.ROOT), TemporaryDirectory(dir=ex.ROOT.parent,prefix="sources-") as work:
         base=sum(p.stat().st_size for p in ex.ROOT.iterdir() if p.is_file())
         cap=ex.LIMITS["storage"]-base
         meter=Meter(Path(work),dict(ex.LIMITS,storage=cap))
-        meter.compare=False
         meter.check()
         gate=Barrier(len(SEEDS))
         started=now()

@@ -42,14 +42,37 @@ def sample():
 class CandidateTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.enterClassContext(patch("crawler.import_urls.after_collect"))
         with tempfile.TemporaryDirectory() as tmp, patch.object(crawl.ex, "ROOT", Path(tmp)/"pilot"), \
                 patch.object(crawl.ex, "OUTPUT", Path(tmp)/"absent"), patch.object(crawl.m, "PLACES", None), \
                 patch("crawler.qualification.public_opener"), patch.object(crawl.Reader, "get", responses), \
                 redirect_stdout(io.StringIO()), patch("matching.inventory.points", side_effect=AssertionError):
             f = crawl.ex.ROOT/"isolated.json"
+            journal = crawl.ex.ROOT/"budget.json"
+            journal.parent.mkdir()
+            journal.write_bytes(b"{}")
             crawl.collect(1, f)
+            if journal.read_bytes() != b"{}" or list(Path(tmp).glob("sources-*")):
+                raise AssertionError("Les données de travail doivent rester isolées")
             cls.raw = json.loads(f.read_bytes())
             cls.web = report.freeze(cls.raw, f.stat().st_size)
+
+    def test_meter(self):
+        sites = self.raw["sites"]
+        total = self.raw["total"]
+        self.assertEqual(len(sites), 10)
+        self.assertEqual(total["documents"], total["html"] + total["pdf"])
+        self.assertEqual(total["traffic"], sum(s["traffic"] for s in sites))
+        self.assertGreaterEqual(total["peak"], 1)
+        with tempfile.TemporaryDirectory() as work, patch.object(crawl.ex, "ROOT", Path(work)):
+            meter = crawl.Meter(Path(work), dict(crawl.ex.LIMITS))
+            (Path(work)/"PAUSE").touch()
+            with self.assertRaises(crawl.ex.Stop):
+                meter.check()
+            (Path(work)/"PAUSE").unlink()
+            meter.used = meter.limits["storage"]
+            with self.assertRaises(crawl.ex.Stop):
+                meter.check()
 
     def test_source_validation(self):
         t = self.web["total"]

@@ -1,6 +1,5 @@
 import unittest
-from unittest.mock import patch
-from matching.revue import compare, discovery_index
+from matching.revue import compare
 from matching.faits import interpret, read_value
 from scripts.read_local_vsf import query, COMMAND
 
@@ -67,11 +66,3 @@ class ReviewTests(unittest.TestCase):
         f = {"champ":"Douche","vsf":"Service 83404 retiré · vérifier","statut":"À contrôler"}
         self.assertEqual(compare(f,None,False,{}, {83404})["tag"],"history")
         self.assertEqual(compare(f,None,False,{}, set())["tag"],"review")
-
-    def test_same_id_different_objects(self):
-        data={"groups":[{"info":{"spot":9},"facts":[
-            {"tag":"correct","services":[]},{"tag":"near","services":[9]}]}]}
-        with patch("matching.revue.read_review",return_value=data):
-            found=discovery_index()
-        self.assertEqual(found["spot",9],{"correct":1,"near":1})
-        self.assertEqual(found["service",9],{"near":1})

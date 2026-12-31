@@ -70,13 +70,13 @@ class ConceptMatcher:
         catalog_path=CATALOG_PATH
     ):
 
-        self.dictionary = json.loads(
+        dictionary = json.loads(
             Path(dictionary_path).read_text(
                 encoding="utf-8-sig"
             )
         )
 
-        self.catalog = json.loads(
+        catalog = json.loads(
             Path(catalog_path).read_text(
                 encoding="utf-8-sig"
             )
@@ -85,7 +85,7 @@ class ConceptMatcher:
         self.concept_categories = {}
 
         for category, concepts in (
-            self.catalog["categories"].items()
+            catalog["categories"].items()
         ):
 
             for concept in concepts:
@@ -97,7 +97,7 @@ class ConceptMatcher:
         expressions = defaultdict(set)
 
         for concept, languages in (
-            self.dictionary.items()
+            dictionary.items()
         ):
 
             for language, terms in languages.items():
@@ -128,8 +128,6 @@ class ConceptMatcher:
             )
 
         self.automaton.make_automaton()
-
-        self.expression_count = len(expressions)
 
     def match(self, text):
 
@@ -199,40 +197,3 @@ class ConceptMatcher:
         )
 
         return matches
-
-    def summarize(self, text):
-
-        matches = self.match(text)
-
-        concepts = defaultdict(int)
-        categories = defaultdict(int)
-
-        for match in matches:
-
-            concepts[match["concept"]] += 1
-            categories[match["category"]] += 1
-
-        return {
-            "match_count": len(matches),
-            "concept_count": len(concepts),
-            "concepts": dict(concepts),
-            "categories": dict(categories),
-            "matches": matches
-        }
-
-    def statistics(self):
-
-        languages = set()
-
-        for definitions in self.dictionary.values():
-
-            languages.update(definitions)
-
-        return {
-            "catalog_concepts": len(
-                self.concept_categories
-            ),
-            "active_concepts": len(self.dictionary),
-            "unique_expressions": self.expression_count,
-            "languages": sorted(languages)
-        }

@@ -11,7 +11,8 @@ from extraction.semantic.truncated_passages import (
 
 import unittest
 from extraction.semantic.passage_extractor import PassageExtractor
-from extraction.semantic.markdown_cleaner import visible_text
+from extraction.semantic.markdown_cleaner import markdown_to_html
+from extraction.semantic.segmenter import segment_html
 
 
 class SemanticTests(unittest.TestCase):
@@ -22,7 +23,8 @@ class SemanticTests(unittest.TestCase):
                      "Hauteur maximale : 2,10 mètres.", "Stationnement réglementé par arrêté municipal."):
             with self.subTest(text=text):
                 self.assertTrue(engine.extract({"content": text})["passages"])
-        self.assertNotIn("camping-car", visible_text("[Facebook](https://example.com/camping-car)"))
+        html = markdown_to_html("[Facebook](https://example.com/camping-car)")
+        self.assertEqual([p["text"] for p in segment_html(html)], ["Facebook"])
 
     def test_context_and_values(self):
         cases = [

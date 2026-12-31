@@ -354,7 +354,7 @@ def describe(url, slug, soup):
     return row
 
 
-def visit(host, budget, waiting, external, seen=None):
+def visit(host, budget, external, seen=None):
     client = Client(host,budget)
     stats = dict(visited=0, ignored=0, errors=0, duplicates=0, dropped=0, depth=0, stop="", html=0, pdf=0, maps=0)
     pages, ignored = {}, set()
@@ -446,7 +446,7 @@ def monitor(budget, minutes, qualified=(), untested=()):
             for host in HOSTS:
                 if sites.get(host,{}).get("stop"):
                     continue
-                stats, rows = visit(host,budget,waiting,external,seen[host])
+                stats, rows = visit(host,budget,external,seen[host])
                 waiting += stats["pending"]
                 pages.update(rows)
                 previous = sites.get(host,{})

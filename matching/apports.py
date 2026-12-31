@@ -175,7 +175,7 @@ def counts(records,host=None,*,detail=False,municipal=False):
     # Plusieurs URL identiques ne multiplient pas le nombre de champs.
     totals=dict.fromkeys(OUTCOMES,0)
     dossiers=defaultdict(set)
-    for (target,field),proofs in fields.items():
+    for (target,_),proofs in fields.items():
         values={f["status"] for f in proofs}
         key=next(k for k in ("conflict","review","correction","new","confirmed") if k in values)
         totals[key]+=1

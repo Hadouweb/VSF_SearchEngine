@@ -503,7 +503,7 @@ def reprocess(root=ex.ROOT,output=ex.OUTPUT,limits=ex.LIMITS):
             info.pop("quotes",None)
             return info
         with ThreadPoolExecutor(max_workers=3) as pool:
-            for host,path,state,entries in states:
+            for host,_,state,entries in states:
                 for e,info in zip(entries,pool.map(process,entries)):
                     if info is None:
                         continue
@@ -530,7 +530,7 @@ def reprocess(root=ex.ROOT,output=ex.OUTPUT,limits=ex.LIMITS):
                 if x["session"].get("mode")=="mairies":
                     x["sites"][host]=site
                 print(host,site["extraction"],flush=True)
-        for host,path,state,entries in states:
+        for _,path,state,_ in states:
             budget.save(path,state)
         report["extracted"]=utc()
         x["archives"]=dict(budget.archives)

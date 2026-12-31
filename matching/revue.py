@@ -119,21 +119,3 @@ def _load(stamp):
 
 def read_review():
     return _load(CACHE.stat().st_mtime_ns)
-
-
-def discovery_index():
-    """Only explicit references and attached services. Never index a whole radius."""
-    try:
-        review = read_review()
-    except (OSError, ValueError):
-        return {}
-    found = defaultdict(Counter)
-    for group in review["groups"]:
-        sid = group["info"]["spot"]
-        for fact in group["facts"]:
-            if sid:
-                found["spot", sid][fact["tag"]] += 1
-            for service_id in fact["services"]:
-                tag = "indirect" if service_id in fact.get("indirect", []) else fact["tag"]
-                found["service", service_id][tag] += 1
-    return found

@@ -2,7 +2,6 @@
 from collections import Counter
 from contextlib import nullcontext
 from datetime import datetime, timezone, timedelta
-import gzip
 import hashlib
 import json
 import re
@@ -56,7 +55,6 @@ class Journal:
         self.budget=budget
         self.path=budget.root/"retention.json"
         self.data=json.loads(self.path.read_bytes()) if self.path.exists() else dict(current={},proofs={},retry={})
-        self.baseline={}
 
     def check_catalog(self,data):
         if data.get("exploration",{}).get("retention",{}).get("bytes") and not self.path.is_file():
@@ -103,15 +101,11 @@ class Journal:
         proof=legacy and (conflict or (facts and info.get("ocr")))
         mode="retry" if retry else "proof" if proof else "facts" if facts else "excerpt" if info else "metadata"
         name=f"{digest}.{kind}.gz"
-        # Mesure comparative uniquement pendant un essai à froid.
-        size=len(gzip.compress(body,compresslevel=3,mtime=0)) if getattr(b,"compare",False) else None
         row=dict(sha256=digest,checked=date,mode=mode)
         if info and mode!="retry":
             row["quotes"]=[dict(q,text=q["text"][:320]) for q in info["quotes"][:8]]
         with getattr(b,"lock",nullcontext()):
             b.check()
-            if size is not None:
-                self.baseline[name]=size
             if mode=="proof":
                 b.store(body,kind)
             if legacy and mode=="retry":

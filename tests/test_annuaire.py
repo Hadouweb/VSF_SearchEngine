@@ -102,7 +102,7 @@ class DirectoryTests(TestCase):
             link=ETANG if url==child else child
             return url,f"<root><loc>{link}</loc><loc>https://autre.fr/</loc></root>".encode()
         with tempfile.TemporaryDirectory() as folder,patch.object(ex.Client,"get",get),patch.object(ex.Client,"robots"):
-            stats,pages=ex.visit(reg.OFFICE,ex.Budget(Path(folder)),0,reg.References())
+            stats,pages=ex.visit(reg.OFFICE,ex.Budget(Path(folder)),reg.References())
         self.assertEqual(requested,[OFFICE+"/sitemap.xml/",child,ETANG])
         self.assertEqual(stats["depth"],2)
         self.assertEqual(pages[ETANG]["slug"],"plehedel")

@@ -50,6 +50,16 @@ class CoverageTests(unittest.TestCase):
         self.assertIsNone(locate(dict(lat=48.679,lon=-2.975)))
         self.assertFalse(inside(2,2,[(0,0),(1,0),(1,1),(0,1)]))
 
+    def test_same_id_different_objects(self):
+        spot = point(ident=9)
+        service = point(ident=9, kind="service", type="water", linked=False)
+        group = dict(strong=True, spot=spot, services=[service], facts=[])
+        refs = c.references([group])
+        self.assertEqual(refs["spot", 9], [group])
+        self.assertNotIn(("service", 9), refs)
+        service["linked"] = True
+        self.assertEqual(set(c.references([group])), {("spot", 9), ("service", 9)})
+
     def test_dedup(self):
         p = point()
         data = review([p,p,point("lanloup",2),point("paimpol",3),point("paimpol",4,lat=49)])

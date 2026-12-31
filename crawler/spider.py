@@ -656,24 +656,6 @@ class KnowledgeSpider(scrapy.Spider):
 
         return self.request_list(domain)
 
-    def processing_failed(
-        self, failure, domain, url
-    ):
-
-        self.metrics["errors"] += 1
-
-        self.logger.error(
-            "Processing failed %s: %s", url, failure
-        )
-
-        mark_checked(
-            url,
-            "extraction_error",
-            error=str(failure.value)
-        )
-
-        return self.request_list(domain)
-
     def handle_error(self, failure):
 
         domain = failure.request.meta["domain"]

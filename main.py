@@ -84,19 +84,19 @@ def main():
 
         "CONCURRENT_REQUESTS_PER_DOMAIN": 1,
 
-        "DOWNLOAD_DELAY": 2.0,
+        "DOWNLOAD_DELAY": crawler["download_delay"],
 
         "DOWNLOAD_DELAY_JITTER": 0,
 
-        "DOWNLOAD_TIMEOUT": 20,
+        "DOWNLOAD_TIMEOUT": crawler["download_timeout"],
 
-        "DOWNLOAD_MAXSIZE": 15 * 1024**2,
+        "DOWNLOAD_MAXSIZE": crawler["max_document_size_mb"] * 1024**2,
 
         "DOWNLOAD_WARNSIZE": 10 * 1024**2,
 
         "AUTOTHROTTLE_ENABLED": True,
 
-        "AUTOTHROTTLE_START_DELAY": 2.0,
+        "AUTOTHROTTLE_START_DELAY": crawler["download_delay"],
 
         "AUTOTHROTTLE_MAX_DELAY": 60.0,
 
