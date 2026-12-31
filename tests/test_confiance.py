@@ -96,6 +96,38 @@ class ConfidenceTests(unittest.TestCase):
         self.assertEqual(action(dict(p,charge="masked")), "arbitrer")
         self.assertEqual(action(dict(p,charge="9 €/nuit")), "conserver")
 
+    def test_parking_cc_with_original_osm_and_strictly_higher_score(self):
+        p = point(type="Parking", origin="osm", originId="way:1", fieldSources={"spot_type":["osm"]})
+        record = confiance.reference(p)
+        old = proof("category", "Parking", "osm", ref="way:1")
+        new = proof("category", "Parking CC", "organisme", ref="DT-1")
+        choices = tarifs.ranked(p, "category", [old, new])
+        decision = tarifs.decide("category", "Parking", choices, "", scores=record["vsf"])
+        self.assertEqual((decision["score_vsf"], decision["action"], decision["proposition"]),
+                         (55, "modifier", "Parking CC"))
+        confiance.retain(record, {"category":decision})
+        self.assertEqual(record["retenus"]["category"],
+                         dict(valeur="Parking CC", score=65, action="modifier", refs=["DT-1"]))
+        self.assertEqual(record["vsf"]["category"], 55)
+        for score, expected in ((64, "modifier"), (65, "arbitrer"), (70, "maintenir"), (None, "arbitrer")):
+            d = tarifs.decide("category", "Parking", choices, "", scores={"category":score})
+            self.assertEqual(d["action"], expected)
+
+    def test_parking_category_exceptions_are_directional_and_require_clear_evidence(self):
+        def action(current, proposed, blocker="", reserve="", conflict=False, score=55):
+            obs = [dict(proof("category", proposed, "office"), reserve=reserve)]
+            if conflict:
+                obs.append(proof("category", "Camping", "organisme"))
+            return tarifs.decide("category", current, tarifs.candidates("category", obs), blocker,
+                                 scores={"category":score})["action"]
+        self.assertEqual(action("Parking", "Camping"), "arbitrer")
+        self.assertEqual(action("Parking", "Camping", score=75), "arbitrer")
+        self.assertEqual(action("Parking CC", "Parking"), "arbitrer")
+        self.assertEqual(action("Camping", "Parking CC"), "arbitrer")
+        self.assertEqual(action("Parking", "Parking CC", blocker="Identité à confirmer"), "arbitrer")
+        self.assertEqual(action("Parking", "Parking CC", reserve="À vérifier"), "arbitrer")
+        self.assertEqual(action("Parking", "Parking CC", conflict=True), "arbitrer")
+
     def test_osm_copy_is_not_an_independent_vote(self):
         p = point(origin="osm", originId="way:1", charge="7 €/nuit", pricing="paid")
         old = proof("charge",p["charge"],"osm",ref="way:1")

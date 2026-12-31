@@ -229,11 +229,15 @@ def decide(field, current, choices, blocker, *, allow_implicit=True, scores=None
                     implicite=True)
     if current and value_key(field, current) == value_key(field, value):
         return result("conserver", "Valeur déjà présente", current)
+    if field == "category" and current == "Parking" and value == "Camping":
+        return result("arbitrer", "Vérifier si le parking et le camping sont le même lieu")
     if baseline is not None:
         if best["score"] < baseline:
             return result("maintenir", "La valeur VSF a un score supérieur", current)
         if best["score"] == baseline:
             return result("arbitrer", "Valeurs différentes à confiance égale")
+        if field == "category" and current == "Parking" and value == "Parking CC":
+            return result("modifier", "La catégorie Parking CC a un score supérieur à la catégorie Parking", value)
     if best["score"] < CONFIG["thresholds"]["add"]:
         return result("arbitrer", "Preuve trop faible pour changer la fiche")
     if not confiance.present(current) and current not in (None, "", "unknown"):
