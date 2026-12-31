@@ -7,6 +7,7 @@ from matching.communes import COMMUNES
 from matching.discoveries import SERVICES, similar
 from matching.identite import place_terms
 from matching.service_evidence import distance_m
+from matching import proximite
 
 LABELS = dict(known="Retrouvé", unmatched="Sans correspondance", review="À vérifier")
 
@@ -30,9 +31,9 @@ def names_match(spot, point):
 
 def compatible(spot, point):
     labels = [r["title"].lower() for r in spot["sources"]]
-    if point["type"] in ("Camping", "camp_site"):
+    if proximite.family(point) == "camping":
         return any("camping" in name for name in labels)
-    if point["type"] in ("Parking", "Parking CC", "parking", "parking_cc", "Aire de repos", "rest_area"):
+    if proximite.family(point) == "parking":
         return any("aire " in name or "parking" in name or "stationnement" in name for name in labels)
     return False
 
@@ -46,13 +47,16 @@ def compare_spot(spot, places, complete):
         name = names_match(spot, p)
         if name or (d is not None and d <= 500):
             near.append((d, p))
-        if name and d is not None and d <= 150 and compatible(spot, p):
+        if name and d is not None and d <= proximite.radius(p) and compatible(spot, p):
             strong.append((d, p))
     near.sort(key=lambda pair: pair[0] or 0)
     if "lat" not in spot:
         return result("review", "Parking cité sans coordonnées. Accès en van à vérifier.", near)
     if len(strong) == 1 and sum(names_match(spot, p) for _, p in near) == 1:
-        return result("known", "Nom, catégorie et position concordent à 150 m près.", strong)
+        point = strong[0][1]
+        peers = [p for _, p in near]
+        if all(not proximite.check(src, point, peers) for src in spot["sources"]):
+            return result("known", f"Nom, catégorie et position concordent à {proximite.radius(point)} m près.", strong)
     if near:
         return result("review", "Voisin ou homonyme. Identité à contrôler.", near[:3])
     if not complete or spot["spread"] > 100:

@@ -8,6 +8,7 @@ import re
 from matching import datatourisme as dt, vsf_reader
 from matching.identite import name_key, website_key
 from matching.service_evidence import distance_m
+from matching import proximite
 from osm_bretagne.routes import connect as osm_connect
 
 SERVICES = {"water", "dump", "toilets", "shower", "electricity", "picnic_table"}
@@ -166,7 +167,10 @@ def shortlist(p,near,owned):
             p["site"] and p["site"]==website_key(q.get("website") or "")]
     hosts = [(d,q) for d,q in spots if q["type"] in SPECIAL and
              (d<=120 or d<=600 and similar(p["key"],q["key"]))]
-    compatible = [(d,q) for d,q in hosts if not q.get("archive") and (p["area"] or p["camp"])
+    compatible = [(d,q) for d,q in hosts if d <= proximite.radius(q)
+                  and not q.get("archive") and (p["area"] or p["camp"])
+                  and not any(other["id"] != q["id"] and gap <= d
+                              and proximite.family(other) == proximite.family(q) for gap,other in spots)
                   and (not p["camp"] or q["type"]=="Camping" or "camping" in (q["name"] or "").lower()
                        and similar(p["key"],q["key"]))
                   and (similar(p["key"],q["key"]) or p["site"] and p["site"]==website_key(q.get("website") or ""))]

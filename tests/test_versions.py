@@ -106,7 +106,8 @@ class Versions(unittest.TestCase):
 
     def test_revue_avant_calcul_tarifaire(self):
         def doc(i, url, lang):
-            return dict(id=i, url=url, lang=lang, date="2026-12-01", extrait="")
+            return dict(id=i, url=url, lang=lang, date="2026-12-01", extrait="",
+                        lat=point()["lat"], lon=point()["lon"])
 
         def fact(i, url, label, value, status, old=""):
             return dict(document=i, url=url, champ=label, documentaire=value, statut=status,

@@ -139,7 +139,7 @@ def web_proofs(group, point):
             usage, message, excerpt, negative = 0, "Fermeture documentée", closed["extrait"], "Fermeture définitive"
         if not linked:
             message, usage, negative = "Rapprochement incertain, usage non attribué", 0, ""
-        authority = WEB.get(source, 0)
+        authority = 0 if group.get("info", {}).get("gps_alert") else WEB.get(source, 0)
         yield dict(ref=f"D{doc['id']}", url=doc["url"], origine=family, date=doc["date"],
                    extrait=excerpt, motif=message, osm=0, web=authority if linked else min(5,authority),
                    usage=usage if authority else 0, exclusion=negative if authority else "",

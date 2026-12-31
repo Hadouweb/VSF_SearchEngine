@@ -29,6 +29,12 @@ export function proposals(groups){
     const entries=[];
     for(const g of groups){
         const {facts,services}=g;
+        if(g.info.gps_alert){
+            const site=entry(g,"edit","spot",facts,{point:g.spot,candidates:[],related:[]});
+            site.tags={review:1};
+            entries.push(site);
+            continue;
+        }
         const routed=new Set();
         const candidates=[],related=[];
         const types=new Set(facts.filter(f=>f.tag==="service").map(typeOf).filter(Boolean));

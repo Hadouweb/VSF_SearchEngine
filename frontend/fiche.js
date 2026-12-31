@@ -226,7 +226,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
     const state=item.uncertain?"Identité à vérifier":g.compact?(p?"Fiche VSF":"Création à vérifier"):draft?"Rattachement proposé · "+origin:service?(p.linked?"Service rattaché":"Service voisin"):
         g.strong?"Correspondance forte":item.action==="new"?"Nouveau spot possible":i.categorie;
     const tags={};
-    const classification=f=>service&&f.indirect?.includes(p?.id)?"indirect":f.tag;
+    const classification=f=>i.gps_alert?"review":service&&f.indirect?.includes(p?.id)?"indirect":f.tag;
     facts.forEach(f=>{const key=classification(f);tags[key]=(tags[key]||0)+1;});
     const label=k=>k==="indirect"?"Indice indirect":labels[k]||k;
     const ordered=["correct","enrich","conflict","restrict","service","delete","history","review","confirm","maintained","near","indirect"];
@@ -242,7 +242,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
           <h2>${sourceTitle}</h2>
           <div class="facts-line">
             ${p&&!g.compact?`<span class="terms">${esc(price(p)||"Tarif non renseigné")}</span>`:""}
-            <button data-panel="context" class="quality">${esc(state)} ${icon("info")}</button>
+            <button data-panel="context" class="quality">${esc(i.gps_alert&&!service?"Identité à vérifier":state)} ${icon("info")}</button>
             ${!item.reliability?confidenceLine(item.confidence,"existence"):""}
             ${reliability&&!item.reliability?`<button data-panel="fiabilite" aria-haspopup="dialog" title="Fiabilité et preuves">${scoreBadge(reliability)}</button>`:""}
             ${p?.distance!=null?`<span>${p.distance} m de la source</span>`:""}
@@ -256,6 +256,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
           <button id="copy" aria-label="Copier le lien" title="Copier le lien">${icon("share")}</button>
         </div>
       </div>
+      ${i.gps_alert?`<p class="price-note"><b>Rapprochement GPS à vérifier</b> · ${esc(i.gps_alert)} Les données de la source restent en attente.</p>`:""}
       ${item.reliability?scoreCard(reliability,meta.fiabilite):""}
       <div class="overview">
         ${item.owner?`<button data-target="${esc(item.owner.record.id)}">${icon("back")} ${esc(item.owner.g.info.nom)}</button>`:

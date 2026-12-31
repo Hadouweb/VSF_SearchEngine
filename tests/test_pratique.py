@@ -50,12 +50,12 @@ class TestPratique(unittest.TestCase):
     def reading(self, *, status="À contrôler", current=None, detail=1, strong=True,
                 excerpt="Ouverture 24/24", **extra):
         url = "https://www.guingamp-paimpol.com/parking/"
-        info = dict(groupe=1, spot=2, nom="Parking test", commune="Paimpol",
+        info = dict(groupe=1, spot=2, nom="Parking test", commune="Paimpol", latitude=48.78, longitude=-3.04,
                     categorie="Correspondance forte" if strong else "À qualifier")
         fact = dict(document=10, champ="Ouverture 24 h/24", documentaire="Ouverture 24/24",
                     url=url, date="2026-12-01", extrait=excerpt, vsf="", statut=status)
         card = dict(info=info, docs=[dict(id=10, url=url)], faits=[fact])
-        point = dict(group=1, id=2, kind="spot", hours=current, **extra)
+        point = dict(group=1, id=2, kind="spot", hours=current, lat=48.78, lon=-3.04, **extra)
         data = dict(meta=dict(detail_version=detail), cards=[card], points=[point], events=[])
         group = revue.build(data)["groups"][0]
         before = deepcopy(group)

@@ -18,7 +18,7 @@ function icon(p,focus=false){
     const [color,path]=pictos[p.type]||["#245942",""];
     const el=element("span","geo-icon"+(focus?" focus":"")+(p.simulated?" simulated":"")+(p.kind==="service"?" square":""));
     el.style.background=p.simulated?"#9b480a":color;
-    if(p.simulated)el.textContent=p.unknown?"?":"+";
+    if(p.simulated)el.textContent=p.source?"S":p.unknown?"?":"+";
     else if(p.dt){el.style.background="#803c79";el.textContent="D";}
     else if(path)el.innerHTML='<svg viewBox="0 0 128 128" fill="white" aria-hidden="true"><path fill-rule="evenodd" d="'+path+'"/></svg>';
     else el.textContent="•";
@@ -118,14 +118,17 @@ new ResizeObserver(()=>{
 export function showArea(root,item,pointTitle){
     const {g,point,kind,action}=item;
     const unknown=action==="unassigned";
-    const focus=point||{lon:g.info.longitude,lat:g.info.latitude,name:g.info.nom,kind,simulated:true,unknown};
+    const source={lon:g.info.longitude,lat:g.info.latitude,name:g.info.nom,kind,simulated:true,unknown};
+    const fromSource=kind==="spot"&&g.info.gps_alert&&valid(source);
+    source.source=!!fromSource;
+    const focus=fromSource?source:point||source;
     if(!valid(focus)){root.textContent="Position indisponible";return;}
-    const label=unknown?"Lieu à qualifier":!point?(kind==="spot"?"Spot simulé":"Service simulé")+
+    const label=fromSource?"Source web · distances depuis la source":unknown?"Lieu à qualifier":!point?(kind==="spot"?"Spot simulé":"Service simulé")+
         " · position indicative":(kind==="spot"?"Spot":"Service")+" VSF #"+point.id;
-    const others=[g.spot,...g.neighbors].filter(p=>valid(p)&&!(kind==="spot"&&point?.id===p.id))
+    const others=[g.spot,...g.neighbors].filter(p=>valid(p)&&(fromSource||kind!=="spot"||point?.id!==p.id))
         .sort((a,b)=>meters(focus,a)-meters(focus,b));
     const dt=g.datatourisme;
-    if(dt?.fields)others.unshift({...dt.position,id:dt.uuid,dt:true,type:"DATAtourisme",
+    if(dt?.fields&&(!fromSource||meters(focus,dt.position)>0))others.unshift({...dt.position,id:dt.uuid,dt:true,type:"DATAtourisme",
         name:dt.fields.name+(dt.etat==="piste"?" · À vérifier":"")});
     root.innerHTML=`<section class="area-view" aria-label="Carte du lieu et des spots voisins">
         <div class="geo-label"></div><small class="geo-notice"></small>
@@ -133,14 +136,14 @@ export function showArea(root,item,pointTitle){
         <button data-map="center" title="Recentrer sur l’ensemble" aria-label="Recentrer sur l’ensemble">◎</button>
         <button data-map="in" aria-label="Zoom avant">+</button><button data-map="out" aria-label="Zoom arrière">−</button>
         <button data-map="expand" title="Agrandir ou réduire la carte" aria-label="Agrandir ou réduire la carte">⛶</button></div></section>
-        <div class="area-around"><h3>${dt?.fields?"Source et spots autour":"Spots autour"} <span>${others.length}</span></h3><div class="area-list"></div></div>`;
+        <div class="area-around"><h3>${fromSource?"Autour de la source":dt?.fields?"Source et spots autour":"Spots autour"} <span>${others.length}</span></h3><div class="area-list"></div></div>`;
     const pane=root.querySelector(".area-view"),list=root.querySelector(".area-list");
     const controls=root.querySelector(".geo-controls"),notice=root.querySelector(".geo-notice");
     const view=active={root,focus,label,others,pointTitle,list,controls,notice};
     pane.prepend(canvas);
     const caption=pane.querySelector(".geo-label");
     caption.textContent=label;
-    if(!point)caption.classList.add("simulation");
+    if(focus.simulated)caption.classList.add("simulation");
     const toggle=controls.querySelector("[data-map=style]");
     toggle.textContent=satellite?"Plan":"Satellite";
     controls.onclick=e=>{

@@ -92,6 +92,8 @@ def web_matches(p, index):
 def references(groups):
     refs = defaultdict(list)
     for group in groups:
+        if group.get("info", {}).get("gps_alert"):
+            continue
         if group["strong"] and group["spot"]:
             refs[key(group["spot"])].append(group)
         for p in group["services"]:

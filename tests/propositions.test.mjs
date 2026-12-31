@@ -6,6 +6,17 @@ const fact=(tag,champ,services=[],indirect=[])=>({tag,champ,services,indirect});
 const group=(facts,services=[])=>({info:{spot:5},spot:{id:5},strong:true,tags:{},facts,services});
 const water={type:"water",id:12,linked:true};
 
+test("une identité GPS douteuse suspend les propositions par champ et par service",()=>{
+    const g=group([fact("review","Nom"),fact("service","Électricité"),fact("delete","Fermeture")]);
+    g.strong=false;
+    g.info.gps_alert="Spot à 238 m";
+    const items=proposals([g]);
+    assert.equal(items.length,1);
+    assert.equal(items[0].kind,"spot");
+    assert.deepEqual(items[0].tags,{review:1});
+    assert.equal(items[0].facts.length,3);
+});
+
 test("une fiche par service proposé, preuves et tarif distincts du spot",()=>{
     const g=group([fact("enrich","Capacité totale"),fact("correct","Tarif de nuit"),
         fact("service","Électricité"),fact("service","Électricité"),fact("review","Électricité · prises"),

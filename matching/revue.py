@@ -8,6 +8,7 @@ import re
 from urllib.parse import urlsplit
 from crawler.versions import translated_documents, version
 from matching.faits import DICTIONARY, LABELS, interpret, service_type
+from matching import proximite
 
 CACHE = Path(os.getenv("DISCOVERY_CAPTURE") or Path(__file__).resolve().parents[1] / "data/revue/docker.json")
 STATUS = {"Apport": "enrich", "Correction possible": "correct",
@@ -139,9 +140,20 @@ def build(data):
         info = card["info"]
         gid = info["groupe"]
         spots = [p for p in points[gid] if p["kind"] == "spot"]
-        services = {p["id"]: p for p in points[gid] if p["kind"] == "service"}
+        services = {p["id"]: dict(p) for p in points[gid] if p["kind"] == "service"}
         spot = next((p for p in spots if p["id"] == info["spot"]), None)
         strong = bool(spot and info["categorie"] == "Correspondance forte")
+        if strong:
+            source = dict(lat=info.get("latitude"), lon=info.get("longitude"))
+            positions = [source, *(d for d in card["docs"] if d.get("lat") is not None
+                                    or d.get("lon") is not None)]
+            # La distance minimale de la capture peut masquer un document divergent.
+            alert = next((reason for pos in positions
+                          if (reason := proximite.check(pos, spot, spots))), "")
+            if alert:
+                strong = False
+                info = dict(info, categorie="Identité incertaine", gps_alert=alert,
+                            decision=alert + " Vérifier le lieu avant d’attribuer les données.")
         retired = {int(e["ancien_service"]) for e in events[gid]}
         facts = [compare(f, spot, strong, services, retired) for f in card["faits"]]
         for s in services.values():

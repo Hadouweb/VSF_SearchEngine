@@ -299,6 +299,10 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False, pil
     """Une cible principale et les services rattachés ou explicitement cités."""
     info = group["info"]
     spot = group["spot"]
+    # Une seule vérification du lieu. Ne pas déclencher un arbitrage par champ
+    # pour des documents dont le rattachement GPS a été écarté.
+    if info.get("gps_alert"):
+        group = dict(group, docs=[], facts=[], datatourisme=None)
     docs = {d["id"]:d for d in group["docs"]}
     targets = {}
     observations = defaultdict(list)

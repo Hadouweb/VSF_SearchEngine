@@ -10,6 +10,7 @@ import re
 from crawler.datatourisme import DIRECTORY
 from matching.identite import SERVICES, coords, name_key, website_key
 from matching.service_evidence import distance_m
+from matching import proximite
 from matching.pratique import MONTHS
 
 EQUIPMENT = {"Shower":"shower", "Toilet":"toilets", "ElectricalConnections":"electricity",
@@ -55,6 +56,8 @@ def locality(name):
 
 
 def find(info, towns):
+    if not proximite.located(dict(lat=info.get("latitude"), lon=info.get("longitude"))):
+        return None
     town = name_key(info["commune"])
     name = name_key(info["nom"])
     place = locality(info["nom"])
@@ -128,7 +131,15 @@ def match(group, data, source_for):
         return dict(etat="absent",collecte=stamp)
     (rank,distance,item,title,pos,addr), ambiguous = result
     exact = not rank and not ambiguous
-    return describe(stamp,item,title,pos,addr,source_for(group["info"]["source"]),distance,exact,ambiguous)
+    # La distance au document web peut être nulle alors que le spot VSF est loin.
+    alert = group["info"].get("gps_alert")
+    if group.get("spot") and not alert:
+        alert = proximite.check(pos, group["spot"], group.get("neighbors", ()))
+    record = describe(stamp,item,title,pos,addr,source_for(group["info"]["source"]),
+                      distance,exact and not alert,ambiguous)
+    if alert:
+        record["motif"] = alert
+    return record
 
 
 def describe(stamp,item,title,pos,addr,origin=("inconnu",""),distance=0,exact=True,ambiguous=False):

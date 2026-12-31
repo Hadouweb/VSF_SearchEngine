@@ -5,7 +5,7 @@ import json
 from urllib.parse import urlsplit
 
 from crawler.versions import translations
-from matching import candidates, identite, pilot_urls
+from matching import candidates, identite, pilot_urls, proximite
 from matching.communes import COMMUNES
 from matching.territoire import locate
 from matching.service_evidence import distance_m
@@ -180,7 +180,7 @@ def build(coverage, proposals=None):
         name = dt["fields"]["name"]
         # Une fiche touristique diffusée sur plusieurs portails ne compte qu'une fois.
         same = [r for r in rows.values() if r["kind"]=="spot" and r["slug"]==slug and r.get("lat") is not None
-                and distance_m(r["lat"],r["lon"],position)<=150
+                and distance_m(r["lat"],r["lon"],position)<=(proximite.radius(r) if r.get("vsf") else 150)
                 and identite.name_key(name)==identite.name_key(r["name"])]
         parent = same[0]["id"] if len(same)==1 else None
         if not parent and item.get("host"):
