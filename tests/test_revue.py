@@ -32,6 +32,10 @@ class ReviewTests(unittest.TestCase):
     def test_select_only(self):
         card = {"info":{"groupe":1,"spot":9}, "docs":[{"lat":48,"lon":-3}]}
         sql = query([card])
+        self.assertIn("public.point_sources",sql)
+        self.assertIn("ps.target_type=target.kind AND ps.target_id=target.id",sql)
+        self.assertNotIn("source_reference",sql)
+        self.assertNotIn("point_sources",query([card],with_sources=False))
         self.assertIn("desktop-linux", COMMAND)
         self.assertIn("vsf-carte-local-db-1", COMMAND)
         self.assertIn("vsf_api_test", COMMAND)

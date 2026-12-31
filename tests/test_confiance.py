@@ -14,11 +14,11 @@ from tests.test_tarifs import proof
 
 
 class ConfidenceTests(unittest.TestCase):
-    def test_native_existence_and_whole_record_priority(self):
+    def test_native_existence_and_inferred_origin(self):
         for kind in ("spot", "service"):
             for origin, creator, editor, score in (
-                ("osm", False, False, 50), ("osm_picnic_table", False, False, 50),
-                ("osm", False, True, 70), ("osm", True, False, 70),
+                ("osm", False, False, 55), ("osm_picnic_table", False, False, 55),
+                ("osm", False, True, 55), ("osm", True, False, 55),
                 ("user", False, False, 70), ("legacy", False, False, None),
             ):
                 p = point(kind=kind, origin=origin, creator=creator, editor=editor,
@@ -31,6 +31,7 @@ class ConfidenceTests(unittest.TestCase):
                 self.assertTrue(set(scores).isdisjoint({"adminScore","creator","pricing","website","description","charge"}))
 
     def test_missing_data_and_separate_ids(self):
+        self.assertEqual(tarifs.ranked({}, "category", []), [])
         spot = point(origin="osm", score=0)
         service = point(kind="service", origin="user", type="water", access="customers")
         group = dict(spot=spot, neighbors=[spot], services=[service])
@@ -39,14 +40,40 @@ class ConfidenceTests(unittest.TestCase):
         self.assertEqual(rows["spot-1"]["vsf"]["existence"], 0)
         self.assertIsNone(rows["service-1"]["vsf"]["existence"])
         self.assertEqual(rows["service-1"]["vsf"]["access"], 70)
-        self.assertEqual(rows["spot-1"]["vsf"]["name"], 50)
+        self.assertEqual(rows["spot-1"]["vsf"]["name"], 55)
+
+    def test_field_sources_overrule_creation_and_last_editor(self):
+        p = point(origin="osm", score=550, editor=True, hours="24/7", website="example.org",
+                  pricing="paid", description="Texte", capacity=8, fieldSources={
+                      "existence":["osm"], "opening_hours":["user"], "website":["osm"],
+                      "pricing_type":["user","osm","user"], "description":["other"],
+                      "spot_type":["user"], "name":["user","other"], "geom":["osm"]})
+        record = confiance.reference(p)
+        self.assertEqual(record["vsf"],dict(name=70,gps=55,hours=70,website=55,pricing=70,
+                                           category=70,description=None,existence=550,capacity=55))
+        self.assertEqual(record["origines"]["pricing"],["osm","user"])
+        self.assertNotIn("capacity",record["origines"])
+        self.assertEqual(record["defaut"],"osm")
+        self.assertFalse(confiance.osm_field(p,"hours"))
+        self.assertTrue(confiance.osm_field(p,"website"))
+        service = dict(p,kind="service",type="water",access="public",owner=7,
+                       fieldSources={"existence":["user"],"service_type":["osm"],
+                                     "owner_spot_id":["osm"],"access_type":["user"]})
+        record = confiance.reference(service)
+        self.assertEqual(record["vsf"]["category"],55)
+        self.assertEqual(record["vsf"]["access"],70)
+        self.assertEqual(record["vsf"]["owner"],55)
+        self.assertEqual(record["vsf"]["gps"],70)
+        self.assertNotIn("gps",record["origines"])
+        self.assertIsNone(confiance.reference(dict(p,fieldSources={"existence":["other"]}))["vsf"]["name"])
 
     def test_zone_has_no_user_id_and_unread_fields_are_not_scored(self):
         row, = territory([point(score=155, origin="osm", creator=False, editor=True,
+                                fieldSources={"name":["user"],"spot_type":["osm"]},
                                 created_by_user_id=1234, website="example.org", charge="7 EUR")])
         self.assertNotIn("created_by_user_id", row)
         self.assertEqual(confiance.reference(dict(row,partial=True))["vsf"],
-                         dict(existence=155, name=70, gps=70, category=70))
+                         dict(existence=155, name=70, gps=55, category=55))
         old = confiance.reference(point(partial=True, osm="way:1"))["vsf"]
         self.assertIsNone(old["existence"])
         self.assertIsNone(old["name"])
@@ -57,8 +84,10 @@ class ConfidenceTests(unittest.TestCase):
         def action(point, value=offer):
             return tarifs.evaluate(point, [value])["charge"]["action"]
         self.assertEqual(action(p), "modifier")
-        self.assertEqual(action(dict(p,editor=True)), "arbitrer")
-        self.assertEqual(action(dict(p,editor=True), proof("charge","9 EUR / nuit","organisme")), "maintenir")
+        self.assertEqual(action(dict(p,editor=True)), "modifier")
+        edited = dict(p,fieldSources={"charge":["user"]})
+        self.assertEqual(action(edited), "arbitrer")
+        self.assertEqual(action(edited, proof("charge","9 EUR / nuit","organisme")), "maintenir")
         self.assertEqual(action(dict(p,origin="other")), "arbitrer")
         self.assertEqual(action(dict(p,charge="7 EUR / jour")), "arbitrer")
         self.assertEqual(action(dict(p,pricing="free")), "arbitrer")
@@ -80,7 +109,7 @@ class ConfidenceTests(unittest.TestCase):
             confiance.retain(record, decisions)
         self.assertEqual(record["retenus"]["charge"],
                          dict(valeur="9 €/nuit",score=70,action="modifier",refs=["D1"]))
-        self.assertEqual(record["vsf"]["charge"],50)
+        self.assertEqual(record["vsf"]["charge"],55)
         other = proof("charge","8 €/nuit","organisme",ref="D2")
         self.assertEqual(tarifs.evaluate(p,[new,other])["charge"]["action"],"arbitrer")
 
@@ -94,7 +123,7 @@ class ConfidenceTests(unittest.TestCase):
         compact = dossiers.existing(row)
         self.assertEqual(compact["confiance"]["vsf"]["existence"],155)
         self.assertEqual(compact["confiance"]["retenus"]["charge"]["score"],70)
-        self.assertEqual(compact["decisions"]["charge"]["score_vsf"],50)
+        self.assertEqual(compact["decisions"]["charge"]["score_vsf"],55)
         self.assertEqual(compact["decisions"]["charge"]["proposition"],"9 €/nuit")
         group = dict(spot=p,neighbors=[],services=[],moteur=[
             dict(nature="spot",id=1,decisions=tarifs.evaluate(p,[offer]))])
@@ -115,11 +144,12 @@ class ConfidenceTests(unittest.TestCase):
             self.assertEqual(row["conflits"],["charge"])
 
     @patch("matching.communal_status.report", return_value="OK")
-    def test_published_history_replays_and_new_editor_changes_the_base(self, _):
+    def test_published_history_replays_and_records_the_changed_field_only(self, _):
         with tempfile.TemporaryDirectory() as work:
             cache = Path(work)
             def update(day, edited):
-                p = point(origin="osm", score=155, editor=edited)
+                p = point(origin="osm", score=155, editor=edited,
+                          fieldSources={"name":["user" if edited else "osm"]})
                 zone = [dict(p,editor=False), point(kind="service",type="water",score=100,origin="osm")]
                 review = dict(meta=dict(date=day), confiance={"spot-1":confiance.reference(p)},
                               nouveautes_dt=dict(territoire=zone))
@@ -133,7 +163,8 @@ class ConfidenceTests(unittest.TestCase):
             self.assertEqual(changed,update("2026-12-31", True))
             self.assertEqual(changed["spot-1"]["vsf"]["name"],70)
             history = changed["spot-1"]["historique"]
-            self.assertEqual([x["score"] for x in history["name"]],[50,70])
+            self.assertEqual([x["score"] for x in history["name"]],[55,70])
+            self.assertNotIn("gps",history)
             self.assertNotIn("existence",history)
 
     def test_higher_confirmation_cannot_overwrite_implicit_or_disputed_fields(self):
@@ -149,4 +180,4 @@ class ConfidenceTests(unittest.TestCase):
         result = confiance.reference(p)
         confiance.retain(result,tarifs.evaluate(p,[proof("pricing","paid",ref="D1")]))
         self.assertEqual(result["retenus"]["pricing"]["score"],70)
-        self.assertEqual(result["vsf"]["pricing"],50)
+        self.assertEqual(result["vsf"]["pricing"],55)

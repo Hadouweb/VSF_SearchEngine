@@ -16,6 +16,14 @@ test("scores distincts pour VSF et Discovery, sans note inventée",()=>{
 });
 
 const proof={url:"https://example.org/aire",field:"name",value:"Parking",date:"2026-01-01"};
+test("les champs attribués se distinguent de l’origine supposée",()=>{
+    const record={vsf:{name:55,website:70,charge:55,description:null},defaut:"osm",
+        origines:{website:["user"],name:["osm"],description:["other"]}};
+    assert.match(confidenceLine(record,"name"),/55\/100 · OSM/);
+    assert.match(confidenceLine(record,"website"),/70\/100 · utilisateur/);
+    assert.match(confidenceLine(record,"charge"),/55\/100 · origine supposée · OSM/);
+    assert.match(confidenceLine(record,"description"),/non noté · source externe/);
+});
 const record={id:"spot-7",kind:"spot",vsf:7,name:"Parking",state:"known",groups:[168],city:"Lanloup",
     decisions:{},aliases:["web-abc-spot"],proofs:[proof]};
 

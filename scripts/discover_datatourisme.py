@@ -8,16 +8,21 @@ import subprocess
 from crawler.datatourisme import DIRECTORY
 from matching.discoveries import discover
 from matching.revue import read_review
-from scripts.read_local_vsf import COMMAND
+from matching.territoire import POLYGONS
+from scripts.read_local_vsf import COMMAND, FIELD_SOURCES, local_sources_available
 
 FOLDER = DIRECTORY / "discovery"
 
 
-def zone_query():
+def zone_query(*, with_sources=True):
     path = max(DIRECTORY.glob("*.json.gz"))
     with gzip.open(path,"rt",encoding="utf-8") as source:
         bounds = json.load(source)["bounds"]
     north,west,south,east = map(float,bounds.split(","))
+    # Hors des communes pilotes, le flux sert seulement à la recherche de doublons.
+    boxes = " OR ".join(
+        f"(ST_X(geom::geometry) BETWEEN {w} AND {e} AND ST_Y(geom::geometry) BETWEEN {s} AND {n})"
+        for _,(w,s,e,n),_ in POLYGONS)
     # Marge supérieure au rayon du contrôle de voisinage. Inclure les services
     # rattachés par identifiant, même lorsque le point est en dehors de la zone.
     sql = f"""
@@ -44,15 +49,16 @@ local_spots AS MATERIALIZED (
 SELECT json_build_object('kind',kind,'id',id,'type',type,'name',name,
  'lat',ST_Y(geom::geometry),'lon',ST_X(geom::geometry),'owner',owner,
  'score',score_confiance,'origin',source,'creator',creator,'editor',editor,
+ 'fieldSources',CASE WHEN {boxes} THEN {FIELD_SOURCES if with_sources else "NULL"} END,
  'website',CASE WHEN source='osm' THEN website END,
- 'osm',CASE WHEN source='osm' THEN source_id END) FROM pts;
+ 'osm',CASE WHEN source='osm' THEN source_id END) FROM pts AS target;
 ROLLBACK;
 """
     return bounds, sql
 
 
 def capture():
-    bounds, sql = zone_query()
+    bounds, sql = zone_query(with_sources=local_sources_available())
     result = subprocess.run(COMMAND,input=sql.encode("ascii"),stdout=subprocess.PIPE,timeout=100,check=True)
     metadata,*points = map(json.loads,result.stdout.decode("utf-8").splitlines())
     if (metadata["read_only"]!="on" or metadata["database"]!="vsf_api_test"

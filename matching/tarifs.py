@@ -265,7 +265,7 @@ def decide(field, current, choices, blocker, *, allow_implicit=True, scores=None
 
 def ranked(point, field, observations):
     choices = candidates(field, observations)
-    if field == "gps" or not (point.get("origin") or "").startswith("osm"):
+    if field == "gps" or not confiance.osm_field(point, field):
         return choices
     current = identite.current(point, field)
     if not confiance.present(current) or not point.get("originId"):

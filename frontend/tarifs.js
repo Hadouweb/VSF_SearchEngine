@@ -10,14 +10,21 @@ const criteria={autorite:"Autorité",lieu:"Lieu",actualite:"Actualité",precisio
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const value=x=>esc(({free:"Gratuit",paid:"Payant",included:"Inclus",unknown:"Inconnu","24/7":"24 h/24 · 7 j/7",public:"Public",customers:"Réservé aux clients"})[x]??x??"Non renseigné");
 const date=x=>new Date(x).toLocaleDateString("fr-FR");
+const sourceName=code=>({osm:"OSM",user:"utilisateur",other:"source externe"})[code]??"origine inconnue";
+function attribution(record,key){
+    const sources=record.origines?.[key];
+    if(sources?.length)return sources.map(sourceName).join(" + ");
+    if(record.defaut)return "origine supposée · "+sourceName(record.defaut);
+    if(!record.origines&&record.vsf[key]!=null)return record.utilisateur?"utilisateur":"OSM";
+    return "origine sans règle";
+}
 export function confidenceLine(record,key){
     if(!record?.vsf)return "";
     if(key==="existence")return `<small class="field-confidence">Existence VSF · ${esc(record.vsf.existence??"non lue")}</small>`;
     const original=record.vsf[key],selected=record.retenus?.[key];
     const parts=[];
     if(Object.hasOwn(record.vsf,key)){
-        const origin=original==null?"origine sans règle":record.utilisateur?"utilisateur":"OSM";
-        parts.push(`VSF · ${original==null?"non noté":esc(original)+"/100"} · ${origin}`);
+        parts.push(`VSF · ${original==null?"non noté":esc(original)+"/100"} · ${esc(attribution(record,key))}`);
     }
     if(record.conflits?.includes(key))parts.push("Désaccord entre dossiers");
     else if(selected)parts.push(`Discovery · ${esc(selected.score)}/100${selected.action==="conserver"?" · confirmé":" · "+value(selected.valeur)}`);
@@ -87,7 +94,8 @@ export function decisionDetails(targets,key,types,link,meta){
             ${(key?[key]:Object.keys(titles)).map(k=>decisionDetail(t,k,link)).join("")}`;
     }).join("")}
     <details><summary>Comment lire le score ?</summary>
-    <p>Le score d’existence reprend la valeur brute de VSF. Chaque champ renseigné reçoit 70/100 si la fiche a été créée ou modifiée par un utilisateur et 50/100 pour les autres fiches OSM. Les champs absents, inconnus ou masqués restent sans note.</p>
+    <p>Le score d’existence reprend la valeur brute de VSF. Pour les autres champs, Discovery attribue 55/100 à OpenStreetMap et 70/100 aux contributions utilisateur. Si les deux sont citées, la meilleure note est retenue une seule fois. Une source externe seule reste sans note initiale.</p>
+    <p>« Origine supposée » indique que la source de création de la fiche a servi de référence faute d’attribution précise. Les champs absents, inconnus ou masqués restent sans note.</p>
     <p>Discovery retient la valeur la plus fiable lorsque les informations sont comparables. Une égalité entre valeurs différentes reste à vérifier. La fiche VSF d’origine reste intacte.</p>
     <p>Le score mesure les preuves d’une valeur. Le moteur retient la meilleure source selon son autorité (35), le lieu (20), l’actualité de l’information (15) et la précision (15).</p>
     <p>Deux origines concordantes ajoutent 8 points, trois en ajoutent 12 et quatre ou plus en ajoutent 15. Une fiche issue d’OSM ne compte pas comme confirmation indépendante d’OSM.</p>

@@ -20,7 +20,31 @@ def number(value, limit):
     return str(v)
 
 
-def query(cards):
+# Ne transmettre que les familles et les colonnes métier. Les références
+# internes, identités, URL, avis et photos restent dans la base de VSF.
+FIELD_SOURCES = """COALESCE((
+ SELECT jsonb_object_agg(field, families) FROM (
+   SELECT field, array_agg(DISTINCT family ORDER BY family) AS families FROM (
+     SELECT field, CASE ps.source_name WHEN 'OpenStreetMap' THEN 'osm'
+       WHEN 'Contribution VSF' THEN 'user' ELSE 'other' END AS family
+     FROM public.point_sources ps CROSS JOIN LATERAL unnest(ps.affected_fields) AS a(field)
+     WHERE ps.target_type=target.kind AND ps.target_id=target.id
+       AND field IN ('existence','name','geom','spot_type','service_type','description',
+                     'website','sub_type','charge','pricing_type','opening_hours','seasonal',
+                     'maxstay','height_limit_m','access_type','owner_spot_id','capacity')
+   ) AS sources GROUP BY field
+ ) AS fields
+), '{}'::jsonb)"""
+
+
+def local_sources_available():
+    # Les anciennes copies Docker de test précèdent la migration 087.
+    sql = b"BEGIN READ ONLY; SELECT to_regclass('public.point_sources') IS NOT NULL; ROLLBACK;"
+    return subprocess.run(COMMAND, input=sql, stdout=subprocess.PIPE,
+                          timeout=15, check=True).stdout.strip() == b"t"
+
+
+def query(cards, *, with_sources=True):
     # Only numbers enter SQL. Never pass document content, form input or environment URLs.
     groups = [int(card["info"]["groupe"]) for card in cards]
     if not groups or len(set(groups)) != len(groups) or any(not card["docs"] for card in cards):
@@ -76,6 +100,7 @@ SELECT json_strip_nulls(json_build_object(
  'lat',ST_Y(geom::geometry),'lon',ST_X(geom::geometry),'distance',metres,'updated',updated_at,
  'created',created_at,'locale',content_locale,'score',score_confiance,'adminScore',admin_score,
  'origin',source,'originId',CASE WHEN source='user' THEN 'masked' ELSE source_id END,
+ 'fieldSources',""" + (FIELD_SOURCES if with_sources else "NULL") + """,
  'creator',has_creator,'editor',has_editor,'paidFlag',is_paid,
  'subtype',sub_type,'restrictedFlag',is_restricted,'proximity',proximity_keys,
  'extra',(SELECT jsonb_object_agg(k,v) FROM jsonb_each(
@@ -91,7 +116,7 @@ SELECT json_strip_nulls(json_build_object(
  'capacity',coalesce(raw->>'capacity',raw->'tags'->>'capacity'),
  'water',coalesce(raw->>'drinking_water',raw->'tags'->>'drinking_water'),
  'electricity',coalesce(raw->>'power_supply',raw->'tags'->>'power_supply')))
-FROM targets ORDER BY gid,kind,metres,id;
+FROM targets AS target ORDER BY gid,kind,metres,id;
 ROLLBACK;
 """
 
@@ -101,7 +126,7 @@ def capture(source=None):
     corpus = json.loads((source or OUTPUT).read_bytes())
     cards, events = corpus["cards"], corpus["events"]
     content = json.dumps(cards, ensure_ascii=False, sort_keys=True, separators=(",",":")).encode()
-    proc = subprocess.run(COMMAND, input=query(cards).encode("ascii"), stdout=subprocess.PIPE,
+    proc = subprocess.run(COMMAND, input=query(cards, with_sources=local_sources_available()).encode("ascii"), stdout=subprocess.PIPE,
                           timeout=100, check=True)
     metadata, *points = map(json.loads, proc.stdout.decode("utf8").splitlines())
     if (metadata.get("database") != "vsf_api_test" or metadata.get("read_only") != "on"

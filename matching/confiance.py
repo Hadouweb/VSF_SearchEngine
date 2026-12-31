@@ -3,7 +3,13 @@ from matching import identite, pratique
 
 
 USER_SCORE = 70
-OSM_SCORE = 50
+OSM_SCORE = 55
+SOURCE_SCORES = {"osm": OSM_SCORE, "user": USER_SCORE}
+SOURCE_COLUMNS = {
+    "gps": "geom", "hours": "opening_hours", "pricing": "pricing_type",
+    "height": "height_limit_m", "access": "access_type", "owner": "owner_spot_id",
+    "subtype": "sub_type",
+}
 COMMON = ("description", "pricing", "charge", "capacity", "water", "electricity")
 SERVICE = ("owner", "subtype")
 EXTRA = {
@@ -22,12 +28,35 @@ def present(value):
         value.strip().casefold() not in ("", "unknown", "masked", "[masqué]"))
 
 
+def default_origin(point):
+    """Origine de création seulement. Le dernier éditeur ne décrit pas tous les champs."""
+    creation = (point.get("fieldSources") or {}).get("existence")
+    if creation:
+        return "user" if "user" in creation else "osm" if "osm" in creation else None
+    origin = point.get("origin")
+    if origin == "osm" or (origin or "").startswith("osm_"):
+        return "osm"
+    if origin == "user" or point.get("creator") is True:
+        return "user"
+    return None
+
+
+def field_origins(point, field):
+    sources = point.get("fieldSources")
+    if not sources or not point.get("kind"):
+        return []
+    column = point["kind"] + "_type" if field == "category" else SOURCE_COLUMNS.get(field, field)
+    return sources.get(column, [])
+
+
+def osm_field(point, field):
+    sources = field_origins(point, field)
+    return "osm" in sources if sources else default_origin(point) == "osm"
+
+
 def reference(point):
     """Un champ absent ou masqué n'a pas de note. Un score nul reste une note."""
-    origin = point.get("origin")
-    user = point.get("creator") is True or point.get("editor") is True or origin == "user"
-    osm = origin == "osm" or (origin or "").startswith("osm_")
-    initial = USER_SCORE if user else OSM_SCORE if osm else None
+    fallback = default_origin(point)
     fields = {k: identite.current(point, k) for k in identite.FIELDS}
     if point.get("partial"):
         fields.pop("website")
@@ -38,10 +67,22 @@ def reference(point):
         fields.update((field, tags.get(tag)) for field, tag in EXTRA.items())
         fields["address"] = next((tags.get(k) for k in ("addr:street", "addr:postcode", "addr:city", "city")
                                   if present(tags.get(k))), None)
-    scores = {k: initial for k, v in fields.items() if present(v)}
+    scores, origins = {}, {}
+    for field, value in fields.items():
+        if not present(value):
+            continue
+        sources = field_origins(point, field)
+        if sources:
+            origins[field] = sorted(set(sources))
+            # Un même champ peut avoir plusieurs références. Aucun bonus de copie.
+            scores[field] = max((SOURCE_SCORES[s] for s in sources if s in SOURCE_SCORES), default=None)
+        else:
+            scores[field] = SOURCE_SCORES.get(fallback)
     # L'échelle native de score_confiance peut dépasser 100.
     scores["existence"] = point.get("score")
-    return dict(vsf=scores, origine=origin, utilisateur=user, retenus={})
+    if sources := field_origins(point, "existence"):
+        origins["existence"] = sorted(set(sources))
+    return dict(vsf=scores, origine=point.get("origin"), defaut=fallback, origines=origins, retenus={})
 
 
 def retain(record, decisions):
@@ -57,7 +98,7 @@ def retain(record, decisions):
             continue
         if d["action"] == "conserver" and all(
                 p["source"]["type"] == "osm" for p in best["preuves"]
-        ) and (record["origine"] or "").startswith("osm"):
+        ) and "osm" in record["origines"].get(field, [record["defaut"]]):
             continue
         refs = sorted({p["source"]["ref"] for p in best["preuves"] if p["source"].get("ref")})
         previous = record["retenus"].get(field)
@@ -104,6 +145,8 @@ def track_changes(review, previous, previous_date=None):
             score = record["vsf"].get(field)
             selected = record["retenus"].get(field, {})
             event = dict(initial=score, score=selected.get("score", score), refs=selected.get("refs", []))
+            if field != "existence":
+                event["sources"] = record["origines"].get(field, [])
             if event["score"] is None:
                 continue
             events = old.get("historique", {}).get(field, [])

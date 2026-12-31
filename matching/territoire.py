@@ -35,5 +35,5 @@ def inventory(rows):
     # Le flux est réutilisé après le calcul des doublons. Ne pas exporter
     # les champs auxiliaires du rapprochement ni les données hors périmètre.
     keys = ("kind", "id", "type", "name", "lat", "lon", "owner", "osm", "website",
-            "score", "origin", "creator", "editor")
+            "score", "origin", "creator", "editor", "fieldSources")
     return [{k:p.get(k) for k in keys} for p in rows if locate(p)]
