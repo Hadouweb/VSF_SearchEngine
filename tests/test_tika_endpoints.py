@@ -1,8 +1,7 @@
 import os
 import unittest
-import requests
+from extraction.tika_extractor import TIKA_URL, extract_document
 
-BASE_URL = "http://127.0.0.1:9998"
 
 HTML = """
 <!DOCTYPE html>
@@ -24,23 +23,12 @@ HTML = """
 """.encode("utf-8")
 
 
-TESTS = [
-    ("/tika", "text/plain"),
-    ("/tika", "text/html"),
-    ("/tika", "application/json"),
-    ("/rmeta", "application/json"),
-    ("/rmeta/text", "application/json"),
-    ("/rmeta/html", "application/json"),
-    ("/meta", "application/json")
-]
-
-
 @unittest.skipUnless(os.getenv("DISCOVERY_TEST_TIKA") == "1", "Tika local optionnel")
 class TikaEndpoints(unittest.TestCase):
     def test_document(self):
-        for endpoint, accept in TESTS:
-            with self.subTest(endpoint=endpoint, accept=accept):
-                response = requests.put(BASE_URL + endpoint, data=HTML, timeout=30,
-                                        headers={"Content-Type": "text/html; charset=UTF-8", "Accept": accept})
-                response.raise_for_status()
-                self.assertTrue(response.content)
+        self.assertEqual(TIKA_URL, "http://127.0.0.1:9998")
+        result = extract_document(HTML, "text/html; charset=UTF-8")
+        self.assertTrue(result["success"], result["error"])
+        self.assertIn("Parking gratuit", result["content"])
+        self.assertIn("Lanleff", result["title"])
+        self.assertEqual(result["raw_size_bytes"], len(HTML))
