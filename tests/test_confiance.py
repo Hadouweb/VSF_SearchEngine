@@ -28,8 +28,8 @@ class ConfidenceTests(unittest.TestCase):
                 self.assertEqual(scores["existence"], 550)
                 for field in ("name", "category", "gps", "capacity", "wheelchair"):
                     self.assertEqual(scores[field], score)
-                self.assertTrue(set(scores).isdisjoint({"adminScore","creator","pricing","website"}))
-                self.assertEqual((scores["description"], scores["charge"]), (0, 0))
+                self.assertTrue(set(scores).isdisjoint({"adminScore","creator","website"}))
+                self.assertEqual((scores["description"], scores["charge"], scores["pricing"]), (0, 0, 0))
 
     def test_missing_data_and_separate_ids(self):
         self.assertEqual(tarifs.ranked({}, "category", []), [])
@@ -220,12 +220,27 @@ class ConfidenceTests(unittest.TestCase):
         p = point(origin="user", website="masked", maxstay="", pricing="unknown")
         scores = confiance.reference(p)["vsf"]
         self.assertEqual(scores["maxstay"], 0)
-        self.assertTrue(set(scores).isdisjoint({"capacity", "website", "pricing"}))
+        self.assertEqual(scores["pricing"], 0)
+        self.assertTrue(set(scores).isdisjoint({"capacity", "website"}))
         self.assertNotIn("maxstay", confiance.reference(p, detailed=False)["vsf"])
         self.assertNotIn("maxstay", confiance.reference(dict(p, partial=True))["vsf"])
         offer = proof("maxstay", "24 hours", "osm", ref="node:42")
         d = tarifs.decide("maxstay", "", tarifs.ranked(p, "maxstay", [offer]), "", scores=scores)
         self.assertEqual((d["score_vsf"], d["action"], d["proposition"]), (0, "ajouter", "24 h"))
+
+    def test_unknown_is_zero_for_all_fields_with_no_assumed_value(self):
+        for missing in ("unknown", " Inconnu ", "UNKNOWN"):
+            p = point(origin="user", pricing=missing, charge=missing, maxstay=missing,
+                      fieldSources={"pricing_type":["user"], "maxstay":["osm"]},
+                      extra={"wheelchair":missing})
+            scores = confiance.reference(p)["vsf"]
+            for field in ("pricing", "charge", "maxstay", "wheelchair"):
+                self.assertEqual(scores[field], 0)
+            self.assertEqual(tarifs.evaluate(p, [])["pricing"]["action"], "sans_preuve")
+            for value in ("paid", "free"):
+                d = tarifs.evaluate(p, [proof("pricing", value, "osm")])["pricing"]
+                self.assertEqual((d["score_vsf"],d["action"],d["proposition"]), (0,"ajouter",value))
+            self.assertEqual(tarifs.evaluate(p, [proof("pricing", "unknown")])["pricing"]["action"], "arbitrer")
 
     def test_free_retains_real_source_score_even_against_higher_reference(self):
         for score in (None, 55, 70):

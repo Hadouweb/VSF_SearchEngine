@@ -133,7 +133,11 @@ def web_values(fact):
         if re.search("payant", text, re.I):
             return [("pricing", "paid", issue)]
         return []
-    if label in ("Nuitée", "Tarif de nuit") and not NIGHT.search(text):
+    # Un ancien libellé de nuitée ne doit pas transformer un prix par jour.
+    daily = label in ("Nuitée", "Tarif de nuit") and any(
+        amounts(m[0]) == numbers[:1] for m in re.finditer(
+            MONEY.pattern + r"\s*(?:par|/)\s*jour\b", fact.get("extrait") or "", re.I))
+    if label in ("Nuitée", "Tarif de nuit") and not NIGHT.search(text) and not daily:
         text += " / nuit"
     if label == "Vidange seule":
         text += " / vidange"
@@ -150,6 +154,8 @@ def web_values(fact):
         rate_issue = "Vérifier la traduction de la formule"
     if re.search(r"saison|juillet|juin|septembre|dont taxe|services inclus", text, re.I):
         rate_issue = "Conditions de séjour ou saisons à interpréter"
+    if daily:
+        rate_issue = "L’extrait indique un tarif par jour, le relevé indique une nuitée. Vérifier l’unité."
     return [("pricing", "paid", issue), ("charge", text, rate_issue)]
 
 
@@ -199,7 +205,7 @@ def osm_values(obj, point, host):
 
 
 def decide(field, current, choices, blocker, *, allow_implicit=True, scores=None):
-    baseline = scores.get(field) if scores is not None else None
+    baseline = 0 if confiance.unknown(current) else scores.get(field) if scores is not None else None
     def result(action, reason, value=None):
         return dict(actuel=current, action=action, proposition=value, motif=reason, valeurs=choices,
                     score_vsf=baseline)
@@ -207,6 +213,8 @@ def decide(field, current, choices, blocker, *, allow_implicit=True, scores=None
         return result("sans_preuve", "Aucune preuve tarifaire ciblée" if field in FIELDS else "Aucune preuve ciblée")
     best = choices[0]
     value = best["valeur"]
+    if not confiance.present(value):
+        return result("arbitrer", "Aucune valeur exploitable dans la source")
     if blocker:
         if field not in FIELDS and len(choices) > 1:
             blocker += " · Plusieurs valeurs ou conditions différentes"
@@ -230,13 +238,11 @@ def decide(field, current, choices, blocker, *, allow_implicit=True, scores=None
     issue = next((p["reserve"] for p in best["preuves"] if p["reserve"]), "")
     if issue:
         return result("arbitrer", issue)
-    if confiance.documented_free(field, current, value):
-        return result("ajouter", "La source indique explicitement la gratuité pour un tarif inconnu", value)
     if field == "name" and identite.name_key(value) in identite.GENERIC:
         return result("arbitrer", "Nom trop générique pour identifier le lieu")
     if baseline == 0 and confiance.blank(current) and best["score"] > 0 and confiance.present(value):
         return result("ajouter", "Champ VSF vide, valeur documentée par la source", value)
-    if (allow_implicit and current in (None, "") and field in pratique.IMPLICIT
+    if (allow_implicit and confiance.blank(current) and field in pratique.IMPLICIT
             and value == pratique.IMPLICIT[field]):
         return dict(result("conserver", "Aucune restriction à préciser. Le champ reste vide."),
                     implicite=True)
@@ -255,10 +261,10 @@ def decide(field, current, choices, blocker, *, allow_implicit=True, scores=None
             return result("modifier", "La catégorie Parking CC a un score supérieur à la catégorie Parking", value)
     if best["score"] < CONFIG["thresholds"]["add"]:
         return result("arbitrer", "Preuve trop faible pour changer la fiche")
-    if not confiance.present(current) and current not in (None, "", "unknown"):
-        return result("arbitrer", "Valeur actuelle masquée")
-    if current in (None, "", "unknown"):
+    if confiance.blank(current):
         return result("ajouter", "Valeur documentée et champ non renseigné", value)
+    if not confiance.present(current):
+        return result("arbitrer", "Valeur actuelle masquée")
     if field=="category" or (field in identite.FIELDS and scores is None):
         return result("arbitrer", "Vérifier la différence avec la fiche avant tout remplacement")
     if field in pratique.IMPLICIT and value == pratique.IMPLICIT[field]:
@@ -303,7 +309,7 @@ def evaluate(point, observations, blocker="", *, scores=None):
     fee = decide("pricing", pricing, options["pricing"], blocker, scores=scores)
     rate_blocker = blocker
     if fee["proposition"] == "free":
-        if point.get("charge") or options["charge"]:
+        if not confiance.blank(point.get("charge")) or options["charge"]:
             fee = decide("pricing", pricing, options["pricing"], "Montant présent malgré la gratuité", scores=scores)
         elif fee["action"] == "ajouter" and point.get("paidFlag"):
             fee = decide("pricing", pricing, options["pricing"], "Mention de paiement à vérifier", scores=scores)
@@ -456,7 +462,7 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False, pil
                      and (nature == "spot" or p.get("linked")))
             for field in pratique.SERVICE if nature == "service" else pratique.SPOT:
                 restriction = scope((field,))
-                if field in pratique.IMPLICIT and p.get(field) in (None, ""):
+                if field in pratique.IMPLICIT and confiance.blank(p.get(field)):
                     if not detailed or p.get("partial"):
                         restriction = restriction or "Champ VSF non lu"
                     elif p.get("restrictedFlag") or (field == "hours" and

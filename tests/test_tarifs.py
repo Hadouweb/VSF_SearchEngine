@@ -62,11 +62,23 @@ class TestTarifs(unittest.TestCase):
         self.assertEqual(result["pricing"]["action"], "ajouter")
         self.assertEqual(result["charge"]["action"], "arbitrer")
 
+    def test_unknown_pricing_is_independent_of_conflicting_rate_units(self):
+        fact = dict(champ="Nuitée", documentaire="9,50 € dont taxe de 1 €, services inclus",
+                    extrait="Un tarif de 9,50 € par jour.", tag="review")
+        obs = [evidence(k,v,dict(type="office",lieu=20,origine="office"),TODAY,issue)
+               for k,v,issue in web_values(fact)]
+        result = evaluate(dict(pricing="unknown", charge=None, kind="spot", id=128711), obs)
+        self.assertEqual(result["pricing"]["score_vsf"], 0)
+        self.assertEqual(result["pricing"]["proposition"], "paid")
+        self.assertEqual(result["charge"]["action"], "arbitrer")
+        self.assertIn("par jour", result["charge"]["motif"])
+        self.assertNotIn("/ nuit", result["charge"]["valeurs"][0]["valeur"])
+
     def test_explicit_free_requires_unconditional_evidence_without_charge(self):
         unknown = {"pricing":"unknown"}
         free = proof("pricing", "free", "osm")
         for obs in ([free, proof("pricing", "paid")], [free, proof("charge", "7 EUR / nuit")],
-                    [dict(free, reserve="Clients uniquement")], [proof("pricing", "paid", "osm")]):
+                    [dict(free, reserve="Clients uniquement")]):
             self.assertEqual(evaluate(unknown, obs)["pricing"]["action"], "arbitrer")
         for p in (dict(unknown, charge="5 EUR"), dict(unknown, paidFlag=True), dict(pricing="masked"),
                   dict(kind="spot", id=1, pricing=None, paidFlag=True)):

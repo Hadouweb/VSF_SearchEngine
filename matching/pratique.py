@@ -37,7 +37,7 @@ def simple_confirmation(fact, key, value):
     if caution:
         return False
     generic = fact.get("statut") == "À contrôler" and not fact.get("reason")
-    if reading.get("etat_lecture") == "vide_verifie_copie":
+    if reading.get("etat_lecture") in ("vide_verifie_copie", "inconnu"):
         # L'ancien signalement d'une limite n'est pas une contradiction si
         # le champ est vide et la durée est explicite et sans condition.
         return (generic or (normalized == IMPLICIT.get(key) and fact.get("statut") == "Confirmation")

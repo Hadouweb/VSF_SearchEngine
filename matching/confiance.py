@@ -23,9 +23,17 @@ EXTRA = {
 }
 
 
+def unknown(value):
+    return isinstance(value, str) and value.strip().casefold() in ("unknown", "inconnu")
+
+
+def blank(value):
+    return value is None or unknown(value) or (isinstance(value, str) and not value.strip())
+
+
 def present(value):
-    return value is not None and (not isinstance(value, str) or
-        value.strip().casefold() not in ("", "unknown", "masked", "[masqué]"))
+    return not blank(value) and (not isinstance(value, str) or
+        value.strip().casefold() not in ("masked", "[masqué]"))
 
 
 def default_origin(point):
@@ -54,12 +62,8 @@ def osm_field(point, field):
     return "osm" in sources if sources else default_origin(point) == "osm"
 
 
-def blank(value):
-    return value is None or (isinstance(value, str) and not value.strip())
-
-
 def reference(point, *, detailed=True):
-    """Les NULL vérifiés de la copie détaillée valent zéro, les champs non lus restent sans note."""
+    """Un champ lu vide ou inconnu vaut zéro. Une donnée non lue reste sans note."""
     fallback = default_origin(point)
     fields = {k: identite.current(point, k) for k in identite.FIELDS}
     if point.get("partial"):
@@ -79,7 +83,7 @@ def reference(point, *, detailed=True):
         read.update(pratique.SPOT if point["kind"] == "spot" else pratique.SERVICE + SERVICE)
     scores, origins = {}, {}
     for field, value in fields.items():
-        if field in read and blank(value):
+        if unknown(value) or (field in read and blank(value)):
             scores[field] = 0
             continue
         if not present(value):
@@ -98,11 +102,6 @@ def reference(point, *, detailed=True):
     return dict(vsf=scores, origine=point.get("origin"), defaut=fallback, origines=origins, retenus={})
 
 
-def documented_free(field, current, value):
-    """La gratuité documentée précise un tarif inconnu sans remplacer un prix."""
-    return field == "pricing" and current == "unknown" and value == "free"
-
-
 def retain(record, decisions):
     """Conserver les preuves du meilleur résultat sans les transformer en nouveau vote."""
     for field, d in decisions.items():
@@ -112,8 +111,9 @@ def retain(record, decisions):
             continue
         best = d["valeurs"][0]
         original = record["vsf"].get(field)
-        free = d["action"] == "ajouter" and documented_free(field, d.get("actuel"), d["proposition"])
-        if best.get("miroir") or (original is not None and best["score"] <= original and not free):
+        if unknown(d.get("actuel")):
+            original = 0
+        if best.get("miroir") or (original is not None and best["score"] <= original):
             continue
         if d["action"] == "conserver" and all(
                 p["source"]["type"] == "osm" for p in best["preuves"]

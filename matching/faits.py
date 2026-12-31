@@ -100,8 +100,8 @@ def read_value(key, label, point, detailed):
     else:
         state = "non_lu"
     if value is not None and str(value).strip():
-        state = {"masked": "masque", "[masqué]": "masque", "unknown": "inconnu"}.get(
-            str(value).casefold(), "renseigne")
+        state = {"masked": "masque", "[masqué]": "masque", "unknown": "inconnu", "inconnu": "inconnu"}.get(
+            str(value).strip().casefold(), "renseigne")
     return Lecture(key, definition["label"], definition["destination"],
                    "extra." + tag if tag else field, value, state)
 
