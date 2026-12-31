@@ -5,7 +5,9 @@ import hashlib
 import json
 from pathlib import Path
 import re
-import sqlite3
+from storage.discovery import connection
+from storage.regional import SOURCE
+from .rules import VERSION
 
 import osmium as osm
 
@@ -73,12 +75,12 @@ def coords(obj):
     return None
 
 
-def extract(path, dest, refs):
+def extract(path, refs):
     meta = header(path)
     checksum = Path(str(path)+".md5")
     if checksum.exists() and digest(path,"md5")!=checksum.read_text().split()[0].lower():
         raise ValueError("Fichier PBF incomplet")
-    meta.update(sha256=digest(path),vsf=vsf.DATABASE.name)
+    meta.update(sha256=digest(path),vsf_date=vsf.snapshot(), rules=VERSION)
     selected, members = set(refs), {}
     print("Sélection des objets OSM",meta["date"],flush=True)
     for obj in osm.FileProcessor(str(path)).with_filter(osm.filter.TagFilter(*TARGETS)):
@@ -111,16 +113,13 @@ def extract(path, dest, refs):
     meta["count"] = len(objects)
     if not objects or not positions:
         raise ValueError("Extrait vide")
-    with closing(sqlite3.connect(dest)) as db:
-        db.execute("CREATE TABLE meta(payload TEXT)")
-        db.execute("INSERT INTO meta VALUES(?)",(dumps(meta),))
-        db.execute("CREATE TABLE objects(key TEXT PRIMARY KEY, version INTEGER, ts TEXT, tags TEXT, lat REAL, lon REAL)")
-        db.executemany("INSERT INTO objects VALUES(?,?,?,?,?,?)",
-                       ((key,*obj,*positions.get(key,(None,None))) for key,obj in objects.items()))
-        db.commit()
+    with connection("osm_source") as db:
+        db.execute("SELECT pg_advisory_xact_lock(927122)")
+        if not db.execute("SELECT to_regclass('osm_source.objects')").fetchone()[0]:
+            db.execute(SOURCE)
+        db.execute("TRUNCATE objects, meta")
+        db.execute("INSERT INTO meta VALUES(%s)", (dumps(meta),))
+        with db.cursor().copy("COPY objects FROM STDIN") as copy:
+            for key, obj in objects.items():
+                copy.write_row((key, *obj, *positions.get(key, (None, None))))
     print(len(objects),"objets enregistrés",flush=True)
-
-
-if __name__ == "__main__":
-    import sys
-    extract(DATA/sys.argv[1],DATA/sys.argv[2],references())

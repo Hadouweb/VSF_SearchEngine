@@ -50,10 +50,9 @@ class CommunalImpactTests(unittest.TestCase):
                 self.assertEqual(town["spot"]["files"],1)
                 self.assertEqual(town["spot"]["dossiers"]["new"],0)
             output=io.StringIO()
-            with patch.object(status,"Path",return_value=path),patch.object(inventory,"DOCUMENTS",path),redirect_stdout(output):
+            with patch.object(status,"Path",return_value=path),redirect_stdout(output):
                 status.main()
-            with patch.object(inventory,"DOCUMENTS",path):
-                status.write_status(sample,Path(folder))
+            status.write_status(sample,Path(folder))
             self.assertEqual((Path(folder)/"status.txt").read_text(),output.getvalue())
             self.assertFalse((Path(folder)/"status.tmp").exists())
             self.assertEqual(output.getvalue().splitlines(),list(status.lines(result)))

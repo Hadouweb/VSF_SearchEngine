@@ -8,7 +8,9 @@ import json
 import math
 import os
 from pathlib import Path
-import sqlite3
+from psycopg.rows import dict_row
+from storage.discovery import connection
+from storage.regional import OSM
 import unicodedata
 
 from matching import vsf_reader as vsf
@@ -77,18 +79,19 @@ def classify(kind,category,mode,matched,issues,restrictions,changes,near):
     return "candidate"
 
 
-def update_retirements(previous):
+def update_retirements():
     """Conserver les identifiants OSM retirés, sans recopier les fiches VSF."""
     path = vsf.DATA / "retired_osm.json"
     refs = json.loads(path.read_bytes()) if path.exists() else {}
-    with closing(vsf.connect()) as current, closing(vsf.connect(previous)) as old:
-        for kind, sid in current.execute("SELECT kind,id FROM retired_points"):
+    with closing(vsf.connect()) as current, closing(vsf.connect("vsf_previous")) as old:
+        for point in current.execute("SELECT kind,id FROM retired_points"):
+            kind, sid = point["kind"], point["id"]
             ident = f"{kind}:{sid}"
             if ident in refs:
                 continue
             table = vsf.TABLES[kind]
             row = old.execute(f"SELECT source_id,raw,{kind}_type AS category FROM {table} "
-                              "WHERE id=? AND source LIKE 'osm%'", (sid,)).fetchone()
+                              "WHERE id=%s AND source LIKE 'osm%%'", (sid,)).fetchone()
             refs[ident] = [row["category"], sorted(osm_keys(row))] if row else None
     temp = path.with_suffix(".tmp")
     temp.write_text(dumps(refs), encoding="utf-8")
@@ -101,7 +104,8 @@ def retired_objects():
     path = vsf.DATA / "retired_osm.json"
     refs = json.loads(path.read_bytes()) if path.exists() else {}
     with closing(vsf.connect()) as current:
-        for kind, sid, keeper in current.execute("SELECT kind,id,keeper FROM retired_points"):
+        for point in current.execute("SELECT kind,id,keeper FROM retired_points"):
+            kind, sid, keeper = point["kind"], point["id"], point["keeper"]
             ident = f"{kind}:{sid}"
             if ident not in refs:
                 raise ValueError("Références OSM des retraits à compléter avant reconstruction")
@@ -113,14 +117,15 @@ def retired_objects():
     return retired
 
 
-def build(rawfile, refs):
+def build(refs, seq):
     retired=retired_objects()
     direct,geo,review_date=documents()
-    with closing(vsf.connect(rawfile)) as source:
+    with connection("osm_source", readonly=True) as source:
         meta=json.loads(source.execute("SELECT payload FROM meta").fetchone()[0])
-        if meta["vsf"]!=vsf.DATABASE.name:
+        if meta["sequence"] != seq or meta.get("vsf_date") != vsf.snapshot():
             raise ValueError("Reconstituer l'extraction avec la nouvelle référence VSF")
-        objects=list(source.execute("SELECT * FROM objects ORDER BY key"))
+        with source.cursor(row_factory=dict_row) as cursor:
+            objects = list(cursor.execute("SELECT * FROM objects ORDER BY key"))
     run=DATA/"runs"/(str(meta["sequence"])+"-"+datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ"))
     run.mkdir(parents=True)
     physical=defaultdict(list)
@@ -132,7 +137,8 @@ def build(rawfile, refs):
             if mode=="objet" and kind=="service":
                 physical[cell(r["lat"],r["lon"])].append((cat,r["key"],r["lat"],r["lon"]))
     with closing(vsf.connect()) as db:
-        meta["vsf_date"]=dict(db.execute("SELECT key,value FROM export_metadata"))["snapshot_utc"]
+        if meta["vsf_date"] != db.execute("SELECT value FROM export_metadata WHERE key='snapshot_utc'").fetchone()["value"]:
+            raise ValueError("Référence VSF modifiée")
         for kind,table in vsf.TABLES.items():
             for r in db.execute(f"""SELECT id,name,lat,lon,{kind}_type AS category FROM {table}
                 WHERE lat BETWEEN 46.9 AND 49.6 AND lon BETWEEN -6.1 AND -0.8"""):
@@ -143,19 +149,15 @@ def build(rawfile, refs):
     counts=Counter()
     matched_ids=defaultdict(set)
     docids=set()
-    meta.update(rules=VERSION,review_date=review_date,raw=rawfile.name)
-    with closing(sqlite3.connect(run/"index.sqlite")) as db:
-        db.executescript("""
-        CREATE TABLE items(id INTEGER PRIMARY KEY,key TEXT,kind TEXT,category TEXT,mode TEXT,
-        status TEXT,name TEXT,lat REAL,lon REAL,version INTEGER,ts TEXT,tags TEXT,
-        reasons TEXT,nearby TEXT,search TEXT,linked INTEGER,documented INTEGER,changed INTEGER);
-        CREATE TABLE links(item INTEGER,kind TEXT,vsf_id INTEGER,info TEXT,changes TEXT);
-        CREATE TABLE documents(item INTEGER,gid INTEGER,relation TEXT,distance REAL);
-        CREATE TABLE vicinity(item INTEGER,spot INTEGER,distance REAL,name TEXT);
-        CREATE TABLE meta(payload TEXT);
-        """)
+    meta.update(rules=VERSION,review_date=review_date,raw='osm_source.objects')
+    with connection("osm") as db:
+        db.execute("SELECT pg_advisory_xact_lock(927123)")
+        if not db.execute("SELECT to_regclass('osm.items')").fetchone()[0]:
+            db.execute(OSM)
+        # Populate by batch, keeping the previous comparison intact until commit.
+        rows = {name: [] for name in ("items", "links", "documents", "vicinity")}
         for r in objects:
-            key,version,ts,tags_text,lat,lon=tuple(r)
+            key,version,ts,tags_text,lat,lon=r.values()
             tags=json.loads(tags_text)
             current=list(roles(tags))
             historical=refs.get(key,[])
@@ -218,26 +220,21 @@ def build(rawfile, refs):
                 search=normalize(" ".join([key,name,cat,tags.get("addr:city",""),tags.get("addr:postcode",""),
                                             *(str(x[0]) for x in links),*("g"+str(i) for i in linked_docs|set(dists))]))
                 reasons=issues+restrictions+notes
-                item=db.execute("INSERT INTO items VALUES(NULL,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                         (key,kind,cat,mode,status,name,lat,lon,version,ts,tags_text,
-                          dumps(reasons),dumps(near),search,int(bool(links)),int(bool(linked_docs or dists)),int(changed))).lastrowid
-                db.executemany("INSERT INTO links VALUES(?,?,?,?,?)",
-                               [(item,kind,sid,brief,dumps(diff)) for sid,brief,diff in links])
-                db.executemany("INSERT INTO documents VALUES(?,?,?,?)",
-                               [(item,i,"id",None) for i in sorted(linked_docs)]+
-                               [(item,i,"distance",m) for i,m in dists.items()])
-                db.executemany("INSERT INTO vicinity VALUES(?,?,?,?)",
-                               [(item,sid,delta,label) for delta,sid,label in sorted(vicinity)])
+                item = len(rows["items"]) + 1
+                rows["items"].append((item,key,kind,cat,mode,status,name,lat,lon,version,ts,tags_text,
+                          dumps(reasons),dumps(near),search,int(bool(links)),int(bool(linked_docs or dists)),int(changed)))
+                rows["links"].extend((item,kind,sid,brief,dumps(diff)) for sid,brief,diff in links)
+                rows["documents"].extend((item,i,"id",None) for i in sorted(linked_docs))
+                rows["documents"].extend((item,i,"distance",m) for i,m in dists.items())
+                rows["vicinity"].extend((item,sid,delta,label) for delta,sid,label in sorted(vicinity))
                 docids.update(linked_docs)
                 counts[status]+=1
-        db.executescript("""
-        CREATE INDEX ix_status ON items(status,kind);
-        CREATE INDEX ix_key ON items(key);
-        CREATE INDEX ix_docs ON documents(gid);
-        CREATE INDEX ix_doc_item ON documents(item);
-        CREATE INDEX ix_links ON links(kind,vsf_id);
-        CREATE INDEX ix_item ON links(item);
-        """)
+        db.execute("TRUNCATE links, documents, vicinity, items, meta RESTART IDENTITY")
+        for name, records in rows.items():
+            with db.cursor().copy(f"COPY {name} FROM STDIN") as copy:
+                for record in records:
+                    copy.write_row(record)
+        db.execute("SELECT setval(pg_get_serial_sequence('items','id'),max(id),true) FROM items")
         meta.update(status=dict(counts),linked_ids={k:len(v) for k,v in matched_ids.items()},
                     candidates_within_500m=db.execute("SELECT count(distinct item) FROM vicinity").fetchone()[0],
                     direct_groups=len(docids),total=sum(counts.values()),
@@ -245,16 +242,15 @@ def build(rawfile, refs):
                     differences=db.execute("SELECT count(*) FROM items WHERE changed=1").fetchone()[0])
         if not meta["total"] or not matched_ids["spot"] or not matched_ids["service"]:
             raise ValueError("Couverture Bretagne insuffisante")
-        db.execute("INSERT INTO meta VALUES(?)",(dumps(meta),))
-        db.commit()
-        if db.execute("PRAGMA integrity_check").fetchone()[0]!="ok":
+        db.execute("INSERT INTO meta VALUES(%s)",(dumps(meta),))
+        if db.execute("SELECT count(*) FROM items").fetchone()[0] != meta["total"]:
             raise ValueError("Index incomplet")
         with (run/"comparaison.csv").open("x",encoding="utf-8-sig",newline="") as out:
             w=csv.writer(out,delimiter=";")
             w.writerow(["osm","objet","type","origine","statut","nom","latitude","longitude","ids_vsf","dossiers_par_id","ecart_tags"])
             for row in db.execute("""SELECT key,kind,category,mode,status,name,lat,lon,
-                  (SELECT group_concat(vsf_id) FROM links WHERE item=i.id),
-                  (SELECT group_concat(gid) FROM documents WHERE item=i.id AND relation='id'),changed
+                  (SELECT string_agg(vsf_id::text,',' ORDER BY vsf_id) FROM links WHERE item=i.id),
+                  (SELECT string_agg(gid::text,',' ORDER BY gid) FROM documents WHERE item=i.id AND relation='id'),changed
                   FROM items i"""):
                 w.writerow(["'"+s if isinstance(s,str) and s.lstrip().startswith(("=","+","-","@")) else s for s in row])
     (run/"bilan.json").write_text(json.dumps(meta,indent=2,ensure_ascii=False),encoding="utf8")
@@ -267,28 +263,25 @@ def build(rawfile, refs):
 def main(argv=None):
     parser=argparse.ArgumentParser()
     parser.add_argument("pbf",type=Path)
-    parser.add_argument("--previous", type=Path, help="Export VSF qui précède le relevé actif")
+    parser.add_argument("--previous", action="store_true", help="Consulter le schéma VSF précédent")
     args=parser.parse_args(argv)
     if args.previous:
-        update_retirements(args.previous)
+        update_retirements()
     path=args.pbf.resolve()
     if path.parent!=DATA.resolve():
         raise ValueError("Placer le PBF dans data/osm/bretagne")
     seq=header(path)["sequence"]
     refs=references()
-    rawfile=DATA/f"objets-{seq}-{VERSION}.sqlite"
-    if not rawfile.exists():
-        temp=rawfile.with_suffix(".partial")
-        if temp.exists():
-            temp=DATA/(rawfile.name+"."+str(os.getpid())+".partial")
-        extract(path,temp,refs)
-        temp.rename(rawfile)
-    else:
-        from .extract import digest
-        with closing(vsf.connect(rawfile)) as db:
-            if digest(path)!=json.loads(db.execute("SELECT payload FROM meta").fetchone()[0])["sha256"]:
-                raise ValueError("Séquence déjà présente avec un autre fichier")
-    build(rawfile,refs)
+    from .extract import digest
+    with connection("osm_source", readonly=True) as db:
+        exists = db.execute("SELECT to_regclass('osm_source.meta')").fetchone()[0]
+        cached = db.execute("SELECT payload FROM meta").fetchone() if exists else None
+        meta = json.loads(cached[0]) if cached else {}
+    if meta.get("sequence") == seq and digest(path) != meta["sha256"]:
+        raise ValueError("Séquence déjà présente avec un autre fichier")
+    if meta.get("sequence") != seq or meta.get("rules") != VERSION or meta.get("vsf_date") != vsf.snapshot():
+        extract(path, refs)
+    build(refs, seq)
 
 
 if __name__=="__main__":

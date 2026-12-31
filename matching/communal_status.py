@@ -73,7 +73,7 @@ def render(stats):
 def report(review):
     from matching import inventory
     validate(review)
-    stats=inventory.build(review)["stats"] if inventory.DOCUMENTS.is_file() else current(review)
+    stats=inventory.build(review)["stats"]
     return render(stats)
 
 

@@ -1,8 +1,5 @@
 from contextlib import closing
-import json
-from pathlib import Path
-import sqlite3
-import tempfile
+from tests.pg import fixture
 import unittest
 from unittest.mock import patch
 
@@ -26,10 +23,9 @@ def review(rows):
 
 
 def osm_db():
-    db = sqlite3.connect(":memory:")
-    db.row_factory = sqlite3.Row
-    db.executescript("""CREATE TABLE links(item,kind,vsf_id);
-        CREATE TABLE items(id,key,mode,version,ts,tags,category,lat,lon,kind);
+    db = fixture()
+    db.execute("""CREATE TABLE links(item bigint,kind text,vsf_id bigint);
+        CREATE TABLE items(id bigint,key text,mode text,version int,ts text,tags text,category text,lat float,lon float,kind text);
         INSERT INTO items VALUES (1,'way:1','objet',2,'2026-10-25','{"motorhome":"yes","fee":"yes"}',
             'camp_site',48.696925,-3.00146,'spot');
         INSERT INTO items VALUES (2,'way:1','indice',2,'2026-10-25','{"fee":"yes","power_supply":"yes"}',
@@ -86,11 +82,7 @@ class CoverageTests(unittest.TestCase):
         p = point()
         doc = dict(title=p["name"],url="https://www.guingamp-paimpol.com/fiche",
                    coordinates=[dict(latitude=p["lat"],longitude=p["lon"])])
-        with tempfile.TemporaryDirectory() as folder, patch.object(c,"DOCUMENTS",Path(folder)/"docs.db"):
-            with closing(sqlite3.connect(c.DOCUMENTS)) as db:
-                db.execute("CREATE TABLE documents(id PRIMARY KEY,document_json)")
-                db.execute("INSERT INTO documents VALUES (1,?)",(json.dumps(doc),))
-                db.commit()
+        with patch.object(c, "iter_documents", return_value=[dict(doc, id=1)]):
             index = c.web_index()
         p["slug"]="plehedel"
         self.assertTrue(next(c.web_matches(p,index))[1])

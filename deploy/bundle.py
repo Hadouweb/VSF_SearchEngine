@@ -24,10 +24,10 @@ with tarfile.open("data/deployment/app.tar.gz", "w:gz") as archive:
     for name in files:
         if Path(name).suffix in {".js", ".css", ".py", ".png", ".html", ".json", ".txt"}:
             add_source(archive, name)
-    for name in ("Dockerfile", "Caddyfile", "refresh.py", "index.py", "check_postgis.py", "30-discovery.sh", "prepare_db.py"):
+    for name in ("Dockerfile", "Caddyfile", "refresh.py", "index.py", "check_postgis.py", "30-discovery.sh", "prepare_db.py", "schemas.sql"):
         add_source(archive, "deploy/" + name)
     add_source(archive, "deploy/compose.yaml", "compose.yaml")
-    settings = b"storage: {database: data/database/documents.db}\nsearch: {engine: postgresql}\n"
+    settings = b"search: {engine: postgresql}\n"
     entry = tarfile.TarInfo("config/settings.yaml")
     entry.size = len(settings)
     archive.addfile(entry, io.BytesIO(settings))

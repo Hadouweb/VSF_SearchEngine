@@ -7,35 +7,6 @@ def encode(value):
     return json.dumps(value, ensure_ascii=False)
 
 
-def initialize_repository():
-
-    with get_connection() as conn:
-
-        columns = {
-            row["name"]
-            for row in conn.execute(
-                "PRAGMA table_info(documents)"
-            )
-        }
-
-        additions = {
-            "full_content": "TEXT",
-            "document_json": "TEXT",
-            "content_format": "TEXT",
-            "page_count": "INTEGER",
-            "compressed_size_bytes": "INTEGER"
-        }
-
-        for name, datatype in additions.items():
-
-            if name not in columns:
-
-                conn.execute(
-                    f"ALTER TABLE documents "
-                    f"ADD COLUMN {name} {datatype}"
-                )
-
-
 def save_document(doc):
 
     with get_connection() as conn:
@@ -43,14 +14,14 @@ def save_document(doc):
         conn.execute(
             """
             INSERT INTO domains(hostname, discovery_source)
-            VALUES (?, 'document_import')
+            VALUES (%s, 'document_import')
             ON CONFLICT(hostname) DO NOTHING
             """,
             (doc["domain"],)
         )
 
         domain_id = conn.execute(
-            "SELECT id FROM domains WHERE hostname=?",
+            "SELECT id FROM domains WHERE hostname=%s",
             (doc["domain"],)
         ).fetchone()["id"]
 
@@ -64,7 +35,7 @@ def save_document(doc):
                 etag, last_modified, raw_hash,
                 last_checked_at
             )
-            VALUES (?, ?, ?, 'processed', ?, ?, ?, ?, ?,
+            VALUES (%s, %s, %s, 'processed', %s, %s, %s, %s, %s,
                     CURRENT_TIMESTAMP)
             ON CONFLICT(url) DO UPDATE SET
                 status='processed',
@@ -89,12 +60,12 @@ def save_document(doc):
         )
 
         url_id = conn.execute(
-            "SELECT id FROM urls WHERE url=?",
+            "SELECT id FROM urls WHERE url=%s",
             (doc["url"],)
         ).fetchone()["id"]
 
         previous = conn.execute(
-            "SELECT * FROM documents WHERE url_id=?",
+            "SELECT * FROM documents WHERE url_id=%s",
             (url_id,)
         ).fetchone()
 
@@ -110,12 +81,12 @@ def save_document(doc):
 
             version = conn.execute(
                 """
-                SELECT COALESCE(MAX(version_number), 0)+1
+                SELECT COALESCE(MAX(version_number), 0)+1 AS next_version
                 FROM document_versions
-                WHERE document_id=?
+                WHERE document_id=%s
                 """,
                 (previous["id"],)
-            ).fetchone()[0]
+            ).fetchone()["next_version"]
 
             conn.execute(
                 """
@@ -125,7 +96,7 @@ def save_document(doc):
                     raw_hash, text_hash, raw_file_path,
                     snapshot_json
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 (
                     previous["id"],
@@ -181,7 +152,7 @@ def save_document(doc):
         }
 
         columns = ", ".join(fields)
-        placeholders = ", ".join("?" for _ in fields)
+        placeholders = ", ".join("%s" for _ in fields)
 
         updates = ", ".join(
             f"{name}=excluded.{name}"
@@ -199,12 +170,12 @@ def save_document(doc):
         )
 
         document_id = conn.execute(
-            "SELECT id FROM documents WHERE url_id=?",
+            "SELECT id FROM documents WHERE url_id=%s",
             (url_id,)
         ).fetchone()["id"]
 
         conn.execute(
-            "DELETE FROM document_images WHERE document_id=?",
+            "DELETE FROM document_images WHERE document_id=%s",
             (document_id,)
         )
 
@@ -212,11 +183,11 @@ def save_document(doc):
 
             conn.execute(
                 """
-                INSERT OR IGNORE INTO document_images(
+                INSERT INTO document_images(
                     document_id, image_url, alt_text,
                     caption, credit, license, metadata_json
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                VALUES (%s, %s, %s, %s, %s, %s, %s) ON CONFLICT (document_id,image_url) DO NOTHING
                 """,
                 (
                     document_id,
@@ -230,7 +201,7 @@ def save_document(doc):
             )
 
         conn.execute(
-            "DELETE FROM document_links WHERE document_id=?",
+            "DELETE FROM document_links WHERE document_id=%s",
             (document_id,)
         )
 
@@ -238,11 +209,11 @@ def save_document(doc):
 
             conn.execute(
                 """
-                INSERT OR IGNORE INTO document_links(
+                INSERT INTO document_links(
                     document_id, target_url,
                     anchor_text, is_external
                 )
-                VALUES (?, ?, ?, ?)
+                VALUES (%s, %s, %s, %s) ON CONFLICT (document_id,target_url) DO NOTHING
                 """,
                 (
                     document_id,
@@ -262,7 +233,7 @@ def get_document(document_id):
         row = conn.execute(
             """
             SELECT id, document_json
-            FROM documents WHERE id=?
+            FROM documents WHERE id=%s
             """,
             (document_id,)
         ).fetchone()
@@ -278,27 +249,15 @@ def get_document(document_id):
 
 def iter_documents(batch_size=100):
 
-    with get_connection() as conn:
-
-        cursor = conn.execute(
-            """
+    with get_connection() as conn, conn.cursor(name="documents") as cursor:
+        cursor.itersize = batch_size
+        cursor.execute("""
             SELECT id, document_json
             FROM documents
             WHERE document_json IS NOT NULL
             ORDER BY id
-            """
-        )
-
-        while True:
-
-            rows = cursor.fetchmany(batch_size)
-
-            if not rows:
-                break
-
-            for row in rows:
-
-                doc = json.loads(row["document_json"])
-                doc["id"] = row["id"]
-
-                yield doc
+        """)
+        for row in cursor:
+            doc = json.loads(row["document_json"])
+            doc["id"] = row["id"]
+            yield doc

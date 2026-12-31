@@ -1,32 +1,31 @@
 """GET only. No import, download or external connection from these routes."""
-from contextlib import closing
 import json
-from pathlib import Path
-import re
 
 from fastapi import APIRouter, HTTPException
+from psycopg import OperationalError
+from psycopg.errors import UndefinedTable
 
-from matching import vsf_reader as vsf
+from storage.discovery import connection
 
-ROOT=Path(__file__).resolve().parents[1]
-DATA=ROOT/"data/osm/bretagne"
-router=APIRouter()
+router = APIRouter()
 
 
 def connect():
     try:
-        name=(DATA/"actif.txt").read_text(encoding="ascii").strip()
-        if re.fullmatch(r"\d+-\d{8}T\d{6}_\d{6}Z",name):
-            path=DATA/"runs"/name/"index.sqlite"
-            if path.is_file():
-                return closing(vsf.connect(path))
-    except FileNotFoundError:
-        pass
-    raise HTTPException(503,"Index Bretagne indisponible. Relancer la construction locale.")
+        db = connection("osm", readonly=True, mappings=True)
+        try:
+            if not db.execute("SELECT 1 FROM meta").fetchone():
+                raise HTTPException(503, "Index Bretagne vide")
+            return db
+        except BaseException:
+            db.close()
+            raise
+    except (OperationalError, UndefinedTable) as error:
+        raise HTTPException(503, "Index Bretagne indisponible") from error
 
 
 def meta(db):
-    return json.loads(db.execute("SELECT payload FROM meta").fetchone()[0])
+    return json.loads(db.execute("SELECT payload FROM meta").fetchone()["payload"])
 
 
 def detail(db, row):
@@ -34,17 +33,17 @@ def detail(db, row):
     for k in ("tags","reasons","nearby"):
         data[k]=json.loads(data[k])
     data.pop("search")
-    data["vsf"]=[dict(json.loads(info),changes=json.loads(diff)) for info,diff in db.execute(
-        "SELECT info,changes FROM links WHERE item=?",(row["id"],))]
+    data["vsf"]=[dict(json.loads(link["info"]),changes=json.loads(link["changes"])) for link in db.execute(
+        "SELECT info,changes FROM links WHERE item=%s ORDER BY vsf_id",(row["id"],))]
     # Les anciens index conservent le tag partagé avec le parking.
     if data["kind"] == "service":
         data["tags"].pop("maxstay", None)
         for ref in data["vsf"]:
             ref.pop("maxstay", None)
             ref["changes"].pop("maxstay", None)
-    data["docs"]=[dict(r) for r in db.execute("SELECT gid,relation,distance FROM documents WHERE item=? ORDER BY relation DESC,distance",(row["id"],))]
+    data["docs"]=[dict(r) for r in db.execute("SELECT gid,relation,distance FROM documents WHERE item=%s ORDER BY relation DESC,distance NULLS FIRST,gid",(row["id"],))]
     if "candidates_within_500m" in meta(db):
-        data["vicinity"]=[dict(r) for r in db.execute("SELECT spot,name,distance FROM vicinity WHERE item=? ORDER BY distance",(row["id"],))]
+        data["vicinity"]=[dict(r) for r in db.execute("SELECT spot,name,distance FROM vicinity WHERE item=%s ORDER BY distance",(row["id"],))]
     return data
 
 
@@ -52,9 +51,9 @@ def detail(db, row):
 def dossier(gid:int,kind:str="spot",target:int=0):
     with connect() as db:
         rows=db.execute("""SELECT i.* FROM items i JOIN links l ON i.id=l.item
-               WHERE l.kind=? AND l.vsf_id=? ORDER BY i.key LIMIT 6""",(kind,target)).fetchall()
+               WHERE l.kind=%s AND l.vsf_id=%s ORDER BY i.key LIMIT 6""",(kind,target)).fetchall()
         nearby=db.execute("""SELECT i.key,i.kind,i.category,i.name,d.distance FROM items i
-               JOIN documents d ON i.id=d.item WHERE d.gid=? AND d.relation='distance'
-               AND i.kind=? AND i.mode='objet' ORDER BY d.distance LIMIT 4""",(gid,kind)).fetchall()
+               JOIN documents d ON i.id=d.item WHERE d.gid=%s AND d.relation='distance'
+               AND i.kind=%s AND i.mode='objet' ORDER BY d.distance LIMIT 4""",(gid,kind)).fetchall()
         return {"date":meta(db)["date"],"items":[detail(db,r) for r in rows],
                 "nearby":[dict(r) for r in nearby]}

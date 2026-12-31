@@ -591,7 +591,7 @@ class KnowledgeSpider(scrapy.Spider):
 
         doc = result["document"]
 
-        # Le texte complet est transitoire, même dans la file SQLite du collecteur.
+        # Le texte complet est transitoire, même dans la file PostgreSQL du collecteur.
         from crawler.observations import place_facts
         doc = {**{k:doc[k] for k in ("title", "url", "domain", "canonical_url", "raw_hash",
                "text_hash", "mime_type", "extracted_at", "language", "categories", "document_type",

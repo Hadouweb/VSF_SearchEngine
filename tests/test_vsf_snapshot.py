@@ -1,5 +1,5 @@
 import json
-import sqlite3
+from tests.pg import fixture
 import unittest
 from contextlib import closing
 from unittest.mock import patch
@@ -10,17 +10,16 @@ from matching.service_evidence import service_evidence
 from scripts.export_vsf import clean, domain, sanitize, DDL, INDEXES, validate
 
 
-class ServiceTests(unittest.TestCase):
+class ServiceQueries(unittest.TestCase):
     def setUp(self):
-        self.db = sqlite3.connect(":memory:")
+        self.db = fixture()
         self.addCleanup(self.db.close)
-        self.db.row_factory = sqlite3.Row
-        self.db.executescript("""
-        CREATE TABLE spots(id PRIMARY KEY, name, lat, lon);
-        CREATE TABLE services(id PRIMARY KEY, service_type, lat, lon, pricing_type,
-            access_type,owner_spot_id,is_paid,is_restricted);
-        CREATE TABLE spot_services(spot_id,service_id,distance_m);
-        CREATE TABLE retired_points(kind,id,keeper);
+        self.db.execute("""
+        CREATE TABLE spots(id bigint PRIMARY KEY, name text, lat float, lon float);
+        CREATE TABLE services(id bigint PRIMARY KEY, service_type text, lat float, lon float, pricing_type text,
+            access_type text,owner_spot_id bigint,is_paid int,is_restricted int);
+        CREATE TABLE spot_services(spot_id bigint,service_id bigint,distance_m float);
+        CREATE TABLE retired_points(kind text,id bigint,keeper bigint);
         INSERT INTO spots VALUES(1,'A',48,0),(2,'B',48,0);
         INSERT INTO services VALUES
             (11,'water',48.1,0,'included','customers',1,1,0),
@@ -62,13 +61,15 @@ class ServiceTests(unittest.TestCase):
         self.assertIsNone(vsf.retirement(self.db, "spot", 21))
         self.assertIsNone(e["other_or_unassigned"][0]["is_paid"])
 
+
+class ServiceTests(unittest.TestCase):
     def test_unknown_price(self):
         for row in ({"is_paid":0},{"is_paid":1,"pricing_type":"unknown"}):
             self.assertIsNone(vsf.normalize_terms(row,"spot")["is_paid"])
 
     def test_schema(self):
-        with closing(sqlite3.connect(":memory:")) as db:
-            db.executescript(DDL+INDEXES)
+        with closing(fixture()) as db:
+            db.execute(DDL+INDEXES)
             validate(db)
 
     def test_redact(self):

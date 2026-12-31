@@ -78,7 +78,6 @@ processing:
     remove_near_duplicates: false
 
 storage:
-  database: "data/database/documents.db"
   raw_directory: "data/raw"
   processed_directory: "data/processed"
   crawl_state_directory: "data/crawl_state"

@@ -1,18 +1,14 @@
 """Un dossier par (nature, id) VSF. Aucun accès réseau ni écriture."""
 from collections import defaultdict
-from contextlib import closing
 from datetime import date
 import json
-from pathlib import Path
-import sqlite3
+from storage.document_repository import iter_documents
 
 from matching import communal_status, pilot_urls, apports
 from matching import datatourisme as dt, exploration, fiabilite, identite, tarifs
 from matching.service_evidence import distance_m
 from matching.territoire import COMMUNES, locate
 from osm_bretagne.routes import connect
-
-DOCUMENTS = Path(__file__).resolve().parents[1] / "data/database/documents.db"
 
 
 def key(p):
@@ -37,8 +33,8 @@ def osm_sources(items):
         for k, point in items.items():
             origin = str(point.get("originId") or "")
             rows = db.execute("""SELECT DISTINCT i.key,i.mode,i.version,i.ts,i.tags,i.category,i.lat,i.lon
-                FROM items i WHERE i.id IN (SELECT item FROM links WHERE kind=? AND vsf_id=?)
-                OR (i.key=? AND i.kind=? AND (i.kind='spot' OR i.category=?))""",
+                FROM items i WHERE i.id IN (SELECT item FROM links WHERE kind=%s AND vsf_id=%s)
+                OR (i.key=%s AND i.kind=%s AND (i.kind='spot' OR i.category=%s)) ORDER BY i.key, i.category, i.mode""",
                 (*k, origin, point["kind"], point["type"]))
             for row in rows:
                 if point["kind"] == "service" and row["category"] != point["type"]:
@@ -52,27 +48,24 @@ def osm_sources(items):
 def web_index():
     """Lire les documents en flux, y compris les pages sans dossier associé."""
     result = defaultdict(list)
-    if not DOCUMENTS.is_file():
-        return None
-    with closing(sqlite3.connect(DOCUMENTS.as_uri()+"?mode=ro", uri=True)) as db:
-        for doc_id, raw in db.execute("SELECT id,document_json FROM documents WHERE document_json IS NOT NULL"):
-            doc = json.loads(raw)
-            title = doc.get("title") or ""
-            if not title:
+    for doc in iter_documents():
+        doc_id = doc['id']
+        title = doc.get("title") or ""
+        if not title:
+            continue
+        positions = doc.get("coordinates") or []
+        towns = {identite.name_key(a.get("locality") or "") for a in doc.get("addresses") or []}
+        coords = [dict(lat=v.get("latitude"), lon=v.get("longitude")) for v in positions
+                  if isinstance(v.get("latitude"), (int,float)) and isinstance(v.get("longitude"), (int,float))]
+        located = [(locate(v),v) for v in coords]
+        for slug, (city, _, _) in COMMUNES.items():
+            in_town = identite.name_key(city) in towns
+            here = [v for slug_id,v in located if slug_id==slug]
+            if not here and not in_town:
                 continue
-            positions = doc.get("coordinates") or []
-            towns = {identite.name_key(a.get("locality") or "") for a in doc.get("addresses") or []}
-            coords = [dict(lat=v.get("latitude"), lon=v.get("longitude")) for v in positions
-                      if isinstance(v.get("latitude"), (int,float)) and isinstance(v.get("longitude"), (int,float))]
-            located = [(locate(v),v) for v in coords]
-            for slug, (city, _, _) in COMMUNES.items():
-                in_town = identite.name_key(city) in towns
-                here = [v for slug_id,v in located if slug_id==slug]
-                if not here and not in_town:
-                    continue
-                result[slug].append((identite.name_key(title), here, len(coords),
-                    dict(id=doc_id, url=doc["url"], date=(doc.get("extracted_at") or "")[:10],
-                         hash=doc.get("raw_hash"), extrait=title[:180])))
+            result[slug].append((identite.name_key(title), here, len(coords),
+                dict(id=doc_id, url=doc["url"], date=(doc.get("extracted_at") or "")[:10],
+                     hash=doc.get("raw_hash"), extrait=title[:180])))
     return result
 
 

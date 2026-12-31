@@ -1,17 +1,17 @@
 """Export carte VSF via SSH. Uniquement des SELECT et COPY TO STDOUT en production."""
 from collections import Counter
-from contextlib import closing
-from datetime import datetime
+import argparse
 import hashlib
 import json
 from pathlib import Path
 import re
-import sqlite3
 import subprocess
 from urllib.parse import urlsplit
 
+from storage.discovery import connection
+from storage.regional import DDL, INDEXES
+
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'data/database'
 SSH_CONFIG = ROOT / 'config/export_vsf.local.json'
 KEYS = """osm_id osm_type parent_osm_id parent_osm_type member_osm_ids anfr_station_id
 support_id support_type_id support_nature_id height_m operator_slugs group_radius_m table_count
@@ -55,41 +55,7 @@ QUERIES = {
         "public.content_translations WHERE status='published' AND field_name IN ('name','description')"),
     'retired_points': ('kind,id,keeper','vsf_carte_reprise.plan')
 }
-BASE = """id INTEGER PRIMARY KEY, source TEXT NOT NULL, source_id TEXT NOT NULL,
- lat REAL NOT NULL CHECK(lat BETWEEN -90 AND 90),lon REAL NOT NULL CHECK(lon BETWEEN -180 AND 180),
- name TEXT NOT NULL,description TEXT,content_locale TEXT,score_confiance INTEGER,
- is_paid INTEGER,opening_hours TEXT,charge TEXT,maxstay TEXT,seasonal TEXT,website TEXT,
- created_at TEXT,updated_at TEXT,pricing_type TEXT NOT NULL"""
-END = "raw TEXT NOT NULL CHECK(json_valid(raw)), UNIQUE(source,source_id)"
-DDL = f"""
-CREATE TABLE spots({BASE} CHECK(pricing_type IN ('unknown','free','paid')),
- spot_type TEXT NOT NULL,admin_score INTEGER,height_limit_m REAL,{END});
-CREATE TABLE services({BASE} CHECK(pricing_type IN ('unknown','free','paid','included')),
- service_type TEXT NOT NULL,sub_type TEXT,is_restricted INTEGER,proximity_keys TEXT NOT NULL CHECK(json_valid(proximity_keys)),
- access_type TEXT NOT NULL CHECK(access_type IN ('public','customers')),owner_spot_id INTEGER REFERENCES spots(id),
- {END}, CHECK(NOT (access_type='public' AND pricing_type='included' OR access_type='customers' AND pricing_type='free')));
-CREATE TABLE spot_services(id INTEGER PRIMARY KEY,spot_id INTEGER NOT NULL REFERENCES spots(id),
- service_id INTEGER NOT NULL REFERENCES services(id),service_type TEXT NOT NULL,
- service_key TEXT NOT NULL,distance_m REAL NOT NULL,UNIQUE(spot_id,service_key));
-CREATE TABLE photos(id INTEGER PRIMARY KEY,target_type TEXT,target_id INTEGER,display_order INTEGER,created_at TEXT);
-CREATE TABLE rating_summary(target_type TEXT,target_id INTEGER,review_count INTEGER,average_rating REAL,PRIMARY KEY(target_type,target_id));
-CREATE TABLE content_translations(id INTEGER PRIMARY KEY,target_type TEXT,target_id INTEGER,field_name TEXT,
- locale TEXT,text TEXT,source TEXT,status TEXT CHECK(status='published'),created_at TEXT,updated_at TEXT);
-CREATE TABLE retired_points(kind TEXT CHECK(kind IN ('spot','service')),id INTEGER,keeper INTEGER,PRIMARY KEY(kind,id));
-CREATE TABLE export_metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL);
-"""
-INDEXES = """
-CREATE INDEX spot_type ON spots(spot_type);
-CREATE INDEX service_type ON services(service_type);
-CREATE INDEX spots_geo ON spots(lat,lon);
-CREATE INDEX services_geo ON services(lat,lon);
-CREATE INDEX service_owner ON services(owner_spot_id,service_type) WHERE owner_spot_id IS NOT NULL;
-CREATE UNIQUE INDEX unique_reserved ON services(owner_spot_id,service_type) WHERE access_type='customers';
-CREATE INDEX proximity_service ON spot_services(service_id);
-CREATE INDEX proximity_key ON spot_services(service_key);
-CREATE INDEX photos_target ON photos(target_type,target_id);
-CREATE INDEX translations_target ON content_translations(target_type,target_id);
-"""
+
 SENSITIVE = re.compile(
     r"(?i)(?:https?://|www\.)\S+|[^\s@]+@[^\s@]+|@[\w.-]+|(?:\+?\d[\s()./-]*){8,}\d"
     r"|\b(?:digicode|pin|code(?: d.acc[eè]s)?|password|mdp|mot de passe|wifi)\s*[:= -]*\s*(?=\w*\d)\w{3,}")
@@ -174,8 +140,11 @@ def receive(stream,db):
                     return
                 yield sanitize(table,json.loads(line),redacted)
             raise EOFError(table)
-        n=len(db.execute(f'PRAGMA table_info({table})').fetchall())
-        total=db.executemany(f"INSERT INTO {table} VALUES({','.join('?'*n)})",records()).rowcount
+        total = 0
+        with db.cursor().copy(f"COPY {table} FROM STDIN") as copy:
+            for row in records():
+                copy.write_row(row)
+                total += 1
         if total!=expected:
             raise RuntimeError((table,total,expected))
         counts[table]=total
@@ -185,56 +154,79 @@ def receive(stream,db):
     meta=dict(snapshot_utc=stamp,production_transaction_read_only=readonly,isolation=isolation,
               migration=migration,source='VanSpot Finder PostgreSQL production',
               coordinate_system='WGS84 / EPSG:4326',expected_counts=compact(counts),redactions=compact(redacted))
-    db.executemany('INSERT INTO export_metadata VALUES(?,?)',meta.items())
+    db.cursor().executemany('INSERT INTO export_metadata VALUES(%s,%s)',meta.items())
     return meta
 
 def validate(db):
-    if db.execute('PRAGMA integrity_check').fetchall()!=[('ok',)] or db.execute('PRAGMA foreign_key_check').fetchone():
-        raise RuntimeError('Intégrité SQLite')
+    db.execute("SET CONSTRAINTS ALL IMMEDIATE")
     for table in ('photos','rating_summary','content_translations'):
         if db.execute(f"""SELECT 1 FROM {table} t WHERE NOT
             ((target_type='spot' AND EXISTS(SELECT 1 FROM spots WHERE id=t.target_id))
             OR (target_type='service' AND EXISTS(SELECT 1 FROM services WHERE id=t.target_id))) LIMIT 1""").fetchone():
             raise RuntimeError('Cible absente '+table)
     for kind in ('spot','service'):
-        if db.execute(f"""SELECT 1 FROM retired_points r WHERE kind=? AND
+        if db.execute(f"""SELECT 1 FROM retired_points r WHERE kind=%s AND
            (EXISTS(SELECT 1 FROM {kind}s WHERE id=r.id) OR
            (keeper IS NOT NULL AND NOT EXISTS(SELECT 1 FROM {kind}s WHERE id=r.keeper))) LIMIT 1""",(kind,)).fetchone():
             raise RuntimeError('Renvoi ambigu')
     if db.execute("""SELECT 1 FROM spot_services l JOIN services s ON s.id=l.service_id
-       WHERE l.service_type<>s.service_type OR (s.access_type='customers' AND s.owner_spot_id IS NOT l.spot_id)
+       WHERE l.service_type<>s.service_type OR (s.access_type='customers' AND s.owner_spot_id IS DISTINCT FROM l.spot_id)
        LIMIT 1""").fetchone():
         raise RuntimeError('Proximité incohérente')
 
+TABLES = (*QUERIES, "export_metadata")
+
+
+def fingerprint(db):
+    result = hashlib.sha256()
+    for table in TABLES:
+        result.update(table.encode())
+        with db.cursor().copy(f"COPY (SELECT * FROM {table} ORDER BY 1,2) TO STDOUT") as copy:
+            for block in copy:
+                result.update(block)
+    return result.hexdigest()
+
+
+def activate(db, expected):
+    validate(db)
+    if not re.fullmatch("[0-9a-f]{64}", expected) or fingerprint(db) != expected:
+        raise ValueError("Empreinte de la référence inattendue")
+    if db.execute("SELECT to_regclass('vsf_reference.export_metadata')").fetchone()[0]:
+        if db.execute("SELECT to_regclass('vsf_previous.export_metadata')").fetchone()[0]:
+            raise RuntimeError("Vérifier et libérer la référence précédente avant activation")
+        for table in TABLES:
+            db.execute(f"ALTER TABLE vsf_reference.{table} SET SCHEMA vsf_previous")
+    for table in TABLES:
+        db.execute(f"ALTER TABLE vsf_candidate.{table} SET SCHEMA vsf_reference")
+
+
 def main():
-    ssh = json.loads(SSH_CONFIG.read_bytes())
-    tmp=OUT/('vsf_'+datetime.now().strftime('%Y%m%d_%H%M%S_%f')+'.partial')
-    tmp.touch(exist_ok=False)
-    with closing(sqlite3.connect(tmp)) as db:
-        db.executescript('PRAGMA temp_store=MEMORY;PRAGMA cache_size=-128000;PRAGMA foreign_keys=ON;'+DDL)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--activate", metavar="SHA256", help="Activer le candidat vérifié sans contacter VSF")
+    args = parser.parse_args()
+    with connection("vsf_candidate") as db:
+        db.execute("SET LOCAL statement_timeout='30min'")
+        db.execute("SELECT pg_advisory_xact_lock(927124)")
+        if args.activate:
+            activate(db, args.activate)
+            return
+        ssh = json.loads(SSH_CONFIG.read_bytes())
+        db.execute(DDL)
         with subprocess.Popen(ssh,stdin=subprocess.PIPE,stdout=subprocess.PIPE) as proc:
             try:
-                proc.stdin.write(('\n'.join(sql())+'\n').encode())
+                proc.stdin.write(("\n".join(sql())+"\n").encode())
                 proc.stdin.close()
-                meta=receive(proc.stdout,db)
+                receive(proc.stdout,db)
                 if proc.wait(timeout=30):
-                    raise RuntimeError('SSH')
+                    raise RuntimeError("SSH")
             finally:
                 if proc.poll() is None:
                     proc.kill()
-        db.commit()
-        db.executescript(INDEXES)
+        db.execute(INDEXES)
         validate(db)
-    stamp=datetime.fromisoformat(meta['snapshot_utc']).strftime('%Y%m%dT%H%M%SZ')
-    path=OUT/f'vsf_spots_{stamp}.db'
-    with tmp.open('rb') as f:
-        meta['sha256']=hashlib.file_digest(f,'sha256').hexdigest()
-    if path.exists():
-        raise FileExistsError(path)
-    tmp.rename(path)
-    with path.with_suffix('.json').open('x',encoding='utf8') as f:
-        json.dump(meta,f,indent=2,ensure_ascii=False)
-    print(path,meta['sha256'],flush=True)
+        checksum = fingerprint(db)
+    print("Candidat validé", checksum, flush=True)
 
-if __name__=='__main__':
+
+if __name__ == "__main__":
     main()

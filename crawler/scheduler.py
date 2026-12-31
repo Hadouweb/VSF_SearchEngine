@@ -8,14 +8,14 @@ def register_url(url, domain, discovered_from=None, priority=0):
         conn.execute(
             """
             INSERT INTO domains(hostname, discovery_source)
-            VALUES (?, 'crawler')
+            VALUES (%s, 'crawler')
             ON CONFLICT(hostname) DO NOTHING
             """,
             (domain,)
         )
 
         domain_id = conn.execute(
-            "SELECT id FROM domains WHERE hostname=?",
+            "SELECT id FROM domains WHERE hostname=%s",
             (domain,)
         ).fetchone()["id"]
 
@@ -24,7 +24,7 @@ def register_url(url, domain, discovered_from=None, priority=0):
             INSERT INTO urls(
                 domain_id, url, discovered_from, priority
             )
-            VALUES (?, ?, ?, ?)
+            VALUES (%s, %s, %s, %s)
             ON CONFLICT(url) DO NOTHING
             """,
             (domain_id, url, discovered_from, priority)
@@ -42,7 +42,7 @@ def get_url_state(url):
             FROM urls
             LEFT JOIN documents
                 ON documents.url_id=urls.id
-            WHERE urls.url=?
+            WHERE urls.url=%s
             """,
             (url,)
         ).fetchone()
@@ -57,11 +57,11 @@ def mark_checked(url, status, http_status=None, error=None):
         conn.execute(
             """
             UPDATE urls
-            SET status=?,
-                http_status=?,
+            SET status=%s,
+                http_status=%s,
                 last_checked_at=CURRENT_TIMESTAMP,
-                last_error=?
-            WHERE url=?
+                last_error=%s
+            WHERE url=%s
             """,
             (status, http_status, error, url)
         )
@@ -71,10 +71,10 @@ def register_external_domains(domains):
 
     with get_connection() as conn:
 
-        conn.executemany(
+        conn.cursor().executemany(
             """
             INSERT INTO domains(hostname, discovery_source)
-            VALUES (?, 'external_link')
+            VALUES (%s, 'external_link')
             ON CONFLICT(hostname) DO NOTHING
             """,
             [(domain,) for domain in domains if domain]

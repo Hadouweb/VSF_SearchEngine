@@ -11,17 +11,19 @@ Avec Python 3.12, depuis la racine du dépôt sous Windows, sur un poste disposa
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe deploy/prepare_db.py data/pg-secrets
+docker compose up -d --wait postgres
 .\Revue-VSF.ps1 -HorsLigne -Port 8017
 ```
 
-[Ouvrir la revue locale](http://127.0.0.1:8017/vsf/revue). Le mode hors ligne lit `data/revue/docker.json`. La carte détaillée utilise le SDK MapTiler local et une clé de navigateur fournie par l’environnement. Un plan relatif reste disponible hors ligne.
+[Ouvrir la revue locale](http://127.0.0.1:8017/vsf/revue). Le poste utilise par défaut PostgreSQL sur `127.0.0.1:55432` avec le secret privé `data/pg-secrets/app`. La première initialisation crée les schémas vides. Restaurer la sauvegarde privée avant de consulter les données. Le mode hors ligne lit `data/revue/docker.json`. La carte détaillée utilise le SDK MapTiler local et une clé de navigateur fournie par l’environnement. Un plan relatif reste disponible hors ligne.
 
 Pour initialiser la copie depuis une sélection de preuves, utiliser `python scripts/read_local_vsf.py --proofs fichier.json`. Ce fichier privé contient `cards` et `events`. Chaque carte doit avoir un groupe unique et au moins un document géolocalisé. La lecture cible la base Docker locale en transaction de lecture seule. Sans argument, la sélection courante est réutilisée. Le nombre de groupes dépend des entrées.
 
 ## Données
 
 - PostgreSQL 17 et PostGIS portent les index de recherche, les dossiers géographiques et les traces des URL. Une panne de la base configurée remonte à l’appelant.
-- Le texte intégral et les références aux originaux compressés restent dans `data/database/documents.db` et `data/raw`. Les preuves complémentaires locales de `data/evidence` sont des lignes JSON compressées, consultables hors ligne. Elles ne sont jamais publiées par le serveur.
+- Le schéma `corpus` conserve le texte intégral, les versions, les liens, les images et les références aux originaux compressés dans `data/raw`. Les schémas `osm`, `osm_source` et `vsf_reference` portent la comparaison, les objets régionaux et la copie VSF locale. Les preuves complémentaires locales de `data/evidence` sont des lignes JSON compressées, consultables hors ligne. Elles ne sont jamais publiées par le serveur.
 - Les sources publiques validées sont regroupées par le moteur de rapprochement. Sur le VPS, un lot accepté est monté en lecture seule. La collecte est exclusivement manuelle et distincte de la synchronisation VSF.
 - Le client DATAtourisme utilise le coffre Windows ou la variable `DATATOURISME_API_KEY`. La revue lit le dernier catalogue préparé. Les coordonnées seules ne suffisent jamais à confirmer un lieu.
 - Consulter les guides [OpenStreetMap et export VSF](osm_bretagne/README.md) et [déploiement](deploy/README.md).
@@ -33,4 +35,4 @@ Pour initialiser la copie depuis une sélection de preuves, utiliser `python scr
 node --test tests/*.mjs
 ```
 
-Les tests de lecture réseau utilisent des réponses simulées. Les vérifications facultatives de Tika et de PostGIS nécessitent des services de test locaux et les indicateurs `DISCOVERY_TEST_TIKA=1` et `DISCOVERY_TEST_POSTGIS=1`. Une vérification d’expiration utilise l’horloge POSIX.
+Pour exécuter les tests SQL, définir `DISCOVERY_TEST_POSTGIS=1`, `DISCOVERY_PG_HOST=127.0.0.1` et `DISCOVERY_PG_PORT=55432`. Les fixtures utilisent `discovery_tests` avec annulation de la transaction. Les tests de lecture réseau utilisent des réponses simulées. Les vérifications facultatives de Tika et de PostGIS nécessitent des services de test locaux et les indicateurs `DISCOVERY_TEST_TIKA=1` et `DISCOVERY_TEST_POSTGIS=1`. Une vérification d’expiration utilise l’horloge POSIX.

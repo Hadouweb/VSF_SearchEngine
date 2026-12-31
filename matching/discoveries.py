@@ -78,8 +78,9 @@ def location_index(capture,groups):
             for kind,table in vsf_reader.TABLES.items():
                 extra = "owner_spot_id" if kind=="service" else "NULL"
                 for row in db.execute(f"""SELECT id,{kind}_type AS type,name,lat,lon,website,{extra} AS owner
-                    FROM {table} WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?""",
-                    (south-.06,north+.06,west-.09,east+.09)):
+                    FROM {table} WHERE ST_Point(lon,lat,4326) && ST_MakeEnvelope(%s,%s,%s,%s,4326)
+                    AND lat BETWEEN %s AND %s AND lon BETWEEN %s AND %s""",
+                    (west-.09,south-.06,east+.09,north+.06,south-.06,north+.06,west-.09,east+.09)):
                     if kind=="service" and row["type"] not in SERVICES:
                         continue
                     points.setdefault((kind,row["id"]),dict(row,kind=kind,archive=True))
@@ -96,9 +97,10 @@ def location_index(capture,groups):
                                  if f["metier"]["cible"]["type"]=="service"}))
     with osm_connect() as db:
         for row in db.execute("""SELECT key,kind,category,lat,lon,status,linked FROM items
-                WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?
-                AND (kind='service' OR category IN ('camp_site','parking_cc'))""",
-                (south-.06,north+.06,west-.09,east+.09)):
+                WHERE ST_Point(lon,lat,4326) && ST_MakeEnvelope(%s,%s,%s,%s,4326)
+                    AND lat BETWEEN %s AND %s AND lon BETWEEN %s AND %s
+                AND (kind='service' OR category IN ('camp_site','parking_cc')) ORDER BY id""",
+                (west-.09,south-.06,east+.09,north+.06,south-.06,north+.06,west-.09,east+.09)):
             index.add(dict(row,kind="osm",target=row["kind"]))
     return index,owned
 

@@ -8,7 +8,6 @@ from scrapy.crawler import CrawlerProcess
 from crawler.spider import KnowledgeSpider
 
 from storage.database import initialize_database
-from storage.document_repository import initialize_repository
 from search.indexer import initialize_index
 
 
@@ -72,7 +71,6 @@ def main():
     )[:args.domains]
 
     initialize_database()
-    initialize_repository()
     initialize_index()
 
     crawler = CONFIG["crawler"]

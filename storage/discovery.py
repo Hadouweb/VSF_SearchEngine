@@ -1,5 +1,4 @@
 """Private Discovery store. Never use a VSF DSN or the PostgreSQL admin role."""
-from contextlib import contextmanager
 import os
 from pathlib import Path
 from time import perf_counter
@@ -25,23 +24,41 @@ CREATE TABLE IF NOT EXISTS discovery.snapshots (
 
 
 def enabled():
-    return bool(os.getenv("DISCOVERY_PG_HOST"))
+    return bool(os.getenv("DISCOVERY_PG_HOST") or (ROOT/"data/pg-secrets/app").is_file())
 
 
-@contextmanager
-def connection():
+SCHEMAS = {"discovery", "corpus", "osm", "osm_source", "vsf_reference", "vsf_candidate", "vsf_previous", "discovery_tests"}
+
+
+def connection(schema="discovery", *, readonly=False, mappings=False):
+    """Dedicated Discovery database. Context manager commits or rolls back and closes."""
     import psycopg
-    host = os.environ["DISCOVERY_PG_HOST"]
+    from psycopg.rows import dict_row
+    if schema not in SCHEMAS:
+        raise ValueError("Schéma Discovery inconnu")
+    host = os.getenv("DISCOVERY_PG_HOST", "127.0.0.1")
+    port = int(os.getenv("DISCOVERY_PG_PORT", "5432" if os.getenv("DISCOVERY_PG_HOST") else "55432"))
+    role = "discovery_sync" if os.getenv("DISCOVERY_SYNC") == "1" else "discovery_app"
+    if role == "discovery_sync" and (not readonly or schema not in {"osm", "corpus"}):
+        raise PermissionError("Lecture de la revue uniquement")
     secret = Path(os.environ.get("DISCOVERY_PG_PASSWORD_FILE", ROOT/"data/pg-secrets/app"))
-    with psycopg.connect(host=host, port=int(os.environ.get("DISCOVERY_PG_PORT", "5432")),
-                         dbname="discovery", user="discovery_app", password=secret.read_text().strip(),
-                         connect_timeout=4, options="-c statement_timeout=30000") as db:
-        ok, = db.execute("""SELECT current_database()='discovery' AND current_user='discovery_app'
-                            AND NOT rolsuper AND postgis_version() IS NOT NULL
-                            FROM pg_roles WHERE rolname=current_user""").fetchone()
+    db = psycopg.connect(host=host, port=port, dbname="discovery", user=role,
+                         password=secret.read_text().strip(), connect_timeout=4,
+                         options=f"-c statement_timeout=30000 -c search_path={schema},public")
+    try:
+        db.read_only = readonly
+        db.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ if readonly else None
+        ok, = db.execute("""SELECT current_database()='discovery' AND current_user=%s
+                            AND current_schema()=%s AND NOT rolsuper AND postgis_version() IS NOT NULL
+                            FROM pg_roles WHERE rolname=current_user""", (role, schema)).fetchone()
         if not ok:
             raise RuntimeError("Base Discovery isolée requise")
-        yield db
+        if mappings:
+            db.row_factory = dict_row
+        return db
+    except BaseException:
+        db.close()
+        raise
 
 
 def initialize():

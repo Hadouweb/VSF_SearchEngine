@@ -1,8 +1,8 @@
 """Préparer hors Git les documents, les archives de la revue et les deux lectures fixes."""
-from contextlib import closing
 import json
 from pathlib import Path
-import sqlite3
+from storage.discovery import connection
+from storage.regional import OSM_TABLES
 import tarfile
 import tempfile
 
@@ -25,35 +25,44 @@ def package():
     # Même instant de référence pour la revue et le contrôle des doublons.
     sql = query(cards).split("ROLLBACK;")[0] + zone[zone.index("SELECT json_build_object"):]
     (OUT / "read.sql").write_bytes(sql.encode("ascii"))
-    osm = DATA / "osm/bretagne"
-    active = (osm / "actif.txt").read_text().strip()
     catalog = max((DATA / "datatourisme").glob("*.json.gz"))
-    files = [osm / "actif.txt", osm / "runs" / active / "index.sqlite", catalog,
+    files = [catalog,
              DATA / "explorations/preuves.json", DATA / "revue/sdk/maptiler.js",
              DATA / "revue/sdk/maptiler.css"]
     with tempfile.TemporaryDirectory(dir=OUT) as directory:
         tmp = Path(directory)
         (tmp / "proofs.json").write_text(json.dumps(dict(cards=cards, events=capture["events"],
             bounds=bounds, source_sha256=capture["source_sha256"]), ensure_ascii=False), encoding="utf-8")
-        uri = (DATA / "database/documents.db").as_uri() + "?mode=ro"
-        with closing(sqlite3.connect(uri, uri=True)) as src, closing(sqlite3.connect(tmp / "documents.db")) as db:
-            db.execute("CREATE TABLE documents(id INTEGER PRIMARY KEY,document_json TEXT)")
-            for i, raw in src.execute("SELECT id,document_json FROM documents WHERE document_json IS NOT NULL"):
-                doc = json.loads(raw)
-                if i in ids:
-                    path = (ROOT / doc["raw_file_path"]).resolve()
-                    if not path.is_relative_to(DATA / "raw"):
-                        raise ValueError("Archive hors du corpus")
-                    files.append(path)
-                    ids.remove(i)
-                else:
-                    doc.pop("raw_file_path", None)
-                db.execute("INSERT INTO documents VALUES (?,?)", (i, json.dumps(doc,ensure_ascii=False)))
-            db.commit()
+        payload = tmp / "import"
+        payload.mkdir()
+        counts = {}
+        with connection("osm", readonly=True) as db:
+            with db.cursor(name="documents") as cur, (payload/"corpus.jsonl").open("w",encoding="utf-8") as out:
+                counts["corpus"] = 0
+                cur.itersize = 50
+                for i, raw in cur.execute("SELECT id,document_json FROM corpus.documents WHERE document_json IS NOT NULL ORDER BY id"):
+                    doc = json.loads(raw)
+                    if i in ids:
+                        path = (ROOT / doc["raw_file_path"]).resolve()
+                        if not path.is_relative_to(DATA / "raw") or not path.is_file():
+                            raise ValueError("Archive hors du corpus ou absente")
+                        files.append(path)
+                        ids.remove(i)
+                    else:
+                        doc.pop("raw_file_path", None)
+                    print(json.dumps([i,doc],ensure_ascii=False),file=out)
+                    counts["corpus"] += 1
             if ids:
                 raise ValueError("Archives manquantes")
+            for table in OSM_TABLES:
+                counts[table] = db.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
+                with (payload/(table+".copy")).open("wb") as stream, db.cursor().copy(
+                        f"COPY {table} TO STDOUT") as copy:
+                    for block in copy:
+                        stream.write(block)
+        (payload/"counts.json").write_text(json.dumps(counts),encoding="ascii")
         with tarfile.open(OUT / "inputs.tar.gz", "w:gz", compresslevel=3) as bundle:
-            bundle.add(tmp / "documents.db", "database/documents.db")
+            bundle.add(payload, "import")
             bundle.add(tmp / "proofs.json", "proofs.json")
             for path in set(files):
                 bundle.add(path, path.relative_to(DATA), recursive=False)
