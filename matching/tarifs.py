@@ -17,7 +17,7 @@ WEB_RATES = {"Nuitée", "Forfait journalier", "Forfait camping-car", "Tarif de n
              "Tarif électricité", "Électricité · prix", "Forfait borne", "Tarif de la borne"}
 WEB_FEES = {"Stationnement", "Stationnement gratuit", "Stationnement FR",
             "Stationnement EN", "Stationnement DE", "Services gratuits"}
-MONEY = re.compile(r"(?:€|EUR)\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(?:€|EUR)", re.I)
+MONEY = re.compile(r"(?:(?:€|EUR)\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(?:€|EUR))", re.I)
 DAY = re.compile(r"journalier|daily|/ ?jour|par jour|/ ?day", re.I)
 NIGHT = re.compile(r"nuit|night", re.I)
 
@@ -41,6 +41,11 @@ def freshness(valid, as_of):
 
 def amounts(text):
     return [int(Decimal((a or b).replace(",", "."))*100) for a, b in MONEY.findall(str(text))]
+
+
+def positive_rate(text):
+    numbers = amounts(text)
+    return bool(numbers) and all(numbers) and not re.search(r"(?<!\d)[-−]\s*(?:\d|€|EUR)", text, re.I)
 
 
 def unit(text):
@@ -115,6 +120,34 @@ def candidates(field, observations):
     return sorted(result, key=lambda c: -c["score"])
 
 
+def daily_total(fact, document):
+    """Relier une nuitée de 24 h à son total journalier, taxe comprise."""
+    if fact["champ"] not in ("Nuitée", "Tarif de nuit") or fact["tag"] == "conflict":
+        return None
+    summary = " ".join(str(fact["documentaire"]).split())
+    if not re.fullmatch(MONEY.pattern + r" dont (?:la )?taxe (?:de séjour )?de "
+                        + MONEY.pattern + r"(?:, services inclus)?", summary, re.I):
+        return None
+    total, tax = amounts(summary)
+    text = " ".join((document or fact.get("extrait") or "").split())
+    # La fenêtre courte de l'observation peut omettre le détail du calcul.
+    # Exiger un seul décompte explicite, sans fourchette ni tarif conditionnel.
+    matches = list(re.finditer(
+        r"\bnuitée de 24\s*(?:h|heures?)\b.{0,240}?\btaxe de séjour\b.{0,180}?"
+        r"\bau total\b[^€]{0,40}?" + MONEY.pattern + r"\s*(?:par|/)\s*jour\b", text, re.I))
+    if len(matches) != 1:
+        return None
+    detail = matches[0][0]
+    if re.search(r"\b(?:saison|dès|à partir|sauf|selon|par personne|supplément)\b", detail, re.I):
+        return None
+    prices = amounts(detail)
+    if not (0 < tax < total and prices == [total-tax, tax, total]):
+        return None
+    # Garder le détail de la taxe et des prestations, sans les ajouter au total.
+    value = MONEY.sub(lambda m: m[0]+" / 24 h", summary, count=1)
+    return value, detail
+
+
 def web_values(fact):
     label, text = fact["champ"], str(fact["documentaire"]).strip()
     if label not in WEB_FEES | WEB_RATES:
@@ -143,7 +176,7 @@ def web_values(fact):
         text += " / vidange"
     if label == "Forfait journalier" and not DAY.search(text):
         text += " / jour"
-    if not all(numbers) or (len(numbers) > 1 and numbers[-1] < numbers[0] and "dont taxe" not in text):
+    if not positive_rate(text) or (len(numbers) > 1 and numbers[-1] < numbers[0] and "dont taxe" not in text):
         issue = "Montant ou fourchette incohérente"
     if re.search(r"cabanétape|locatif", text, re.I):
         issue = "Prestation potentiellement différente"
@@ -198,7 +231,7 @@ def osm_values(obj, point, host):
     issue = "Conditions OSM à vérifier" if conditional else ""
     if fee in ("yes", "no"):
         yield "pricing", "paid" if fee == "yes" else "free", src, issue if fee == "no" or prefix+"fee:conditional" in conditional else ""
-    if charge and amounts(charge) and all(amounts(charge)):
+    if charge and positive_rate(charge):
         yield "charge", charge, src, issue
         if fee != "yes":
             yield "pricing", "paid", src, issue
@@ -306,19 +339,39 @@ def evaluate(point, observations, blocker="", *, scores=None):
     if scores is None and point.get("id") and point.get("kind"):
         scores = confiance.reference(point)["vsf"]
     pricing = point.get("pricing")
+    current_rate = point.get("charge")
+    rates = options["charge"]
+    # Un montant positif qualifié prouve le caractère payant pour cette cible
+    # seulement. Réutiliser la preuve, sans créer un second vote.
+    if not options["pricing"] and confiance.blank(pricing) and rates:
+        positive = []
+        for obs in observations:
+            if obs["champ"] == "charge" and not obs["reserve"] and positive_rate(obs["valeur"]):
+                source = obs["source"].copy()
+                source.pop("observation", None)  # Seul le tarif peut valider l'observation du montant.
+                positive.append(dict(obs, champ="pricing", valeur="paid", source=source))
+        options["pricing"] = candidates("pricing", positive)
     fee = decide("pricing", pricing, options["pricing"], blocker, scores=scores)
-    rate_blocker = blocker
-    if fee["proposition"] == "free":
-        if not confiance.blank(point.get("charge")) or options["charge"]:
-            fee = decide("pricing", pricing, options["pricing"], "Montant présent malgré la gratuité", scores=scores)
+    if fee["proposition"] in ("free", "included"):
+        if not confiance.blank(current_rate) or rates:
+            fee = decide("pricing", pricing, options["pricing"], "Montant incompatible avec la gratuité ou l’inclusion", scores=scores)
         elif fee["action"] == "ajouter" and point.get("paidFlag"):
             fee = decide("pricing", pricing, options["pricing"], "Mention de paiement à vérifier", scores=scores)
+    # Le tarif dépend de la tarification finale. Une information Payant
+    # reste valide même si le montant est absent ou encore à arbitrer.
+    effective = fee["proposition"] or pricing
+    rate_blocker = blocker
     if fee["action"] in ("arbitrer", "maintenir"):
         rate_blocker = rate_blocker or "Tarification à résoudre avant le montant"
-    if pricing in ("free", "included") and options["charge"] and fee["proposition"] != "paid":
-        rate_blocker = "Vérifier la gratuité ou l'inclusion avant d'ajouter un prix"
-    return dict(pricing=fee, charge=decide("charge", point.get("charge"), options["charge"], rate_blocker,
-                                         scores=scores))
+    elif rates and effective != "paid":
+        rate_blocker = rate_blocker or "Un tarif exige une tarification payante pour cette prestation"
+    elif rates and not positive_rate(rates[0]["valeur"]):
+        rate_blocker = rate_blocker or "Aucun montant positif identifié"
+    rate = decide("charge", current_rate, rates, rate_blocker, scores=scores)
+    if effective == "paid" and confiance.blank(current_rate) and not rates and not rate_blocker:
+        rate["motif"] = "Montant facultatif, à compléter si disponible"
+        rate["facultatif"] = True
+    return dict(pricing=fee, charge=rate)
 
 
 def analyse_group(group, objects, as_of, *, practical=False, identity=False, pilot=None, detailed=True):
@@ -354,7 +407,12 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False, pil
                     source["position"] = (doc["lat"], doc["lon"])
                 observations[key].append(evidence(field,value,source,as_of,issue,precision))
     for index, fact in enumerate(group["facts"]):
-        pairs = web_values(fact)
+        total = daily_total(fact, docs.get(fact.get("document"), {}).get("extrait"))
+        if total:
+            fact = dict(fact, extrait=total[1])
+            pairs = [("pricing", "paid", ""), ("charge", total[0], "")]
+        else:
+            pairs = web_values(fact)
         if practical:
             pairs += pratique.web_values(fact)
         if identity:
@@ -382,7 +440,7 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False, pil
             if src["validite"] and int(src["validite"]) != as_of.year:
                 issue = "Autre année tarifaire"
             source = src.copy()
-            if field in pratique.SPOT or field in pratique.SERVICE or (field == "pricing" and value == "free"):
+            if field in pratique.SPOT or field in pratique.SERVICE or field == "charge" or (field == "pricing" and value == "free"):
                 source["observation"] = index
             observations[k].append(evidence(field, value, source, as_of, issue))
     results = []

@@ -41,6 +41,7 @@ export function decisionTarget(item){
 }
 export function decisionButton(target,key){
     const d=target?.decisions[key];
+    if(d?.facultatif)return `<small class="muted">${esc(d.motif)}</small>`;
     if(!d?.valeurs.length)return "";
     const scores=d.valeurs.map(c=>c.score+"/100").join(" · ");
     const change=["ajouter","modifier"].includes(d.action);

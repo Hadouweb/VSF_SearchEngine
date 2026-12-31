@@ -1,7 +1,8 @@
 from datetime import date
 import unittest
 
-from matching.tarifs import candidates, evaluate, evidence, freshness, osm_values, web_values
+from matching.revue_tarifs import confirmed_facts
+from matching.tarifs import analyse_group, candidates, daily_total, evaluate, evidence, freshness, osm_values, web_values
 
 TODAY = date(2026, 12, 29)
 
@@ -61,6 +62,58 @@ class TestTarifs(unittest.TestCase):
         result = evaluate({}, obs)
         self.assertEqual(result["pricing"]["action"], "ajouter")
         self.assertEqual(result["charge"]["action"], "arbitrer")
+
+    def test_paid_does_not_require_a_price(self):
+        point = dict(kind="service", id=9, pricing="unknown")
+        result = evaluate(point, [proof("pricing", "paid", "osm")])
+        self.assertEqual(result["pricing"]["action"], "ajouter")
+        self.assertEqual(result["charge"]["action"], "sans_preuve")
+        self.assertTrue(result["charge"]["facultatif"])
+        self.assertFalse(result["charge"]["valeurs"])
+
+    def test_price_needs_compatible_pricing(self):
+        rate = proof("charge", "7 € / nuit")
+        for fee in ("free", "included"):
+            free = proof("pricing", fee)
+            for point, observations in (({"pricing":"unknown"}, [free, rate]),
+                                        ({"pricing":fee}, [rate]),
+                                        ({"pricing":"paid", "charge":"7 €"}, [free])):
+                result = evaluate(point, observations)
+                self.assertIsNone(result["charge"]["proposition"])
+                self.assertIsNone(result["pricing"]["proposition"])
+                self.assertIn("arbitrer", [d["action"] for d in result.values()])
+        point = dict(kind="spot", id=3, pricing="unknown")
+        result = evaluate(point, [rate])
+        self.assertEqual(result["pricing"]["proposition"], "paid")
+        self.assertEqual(result["charge"]["proposition"], "7 € / nuit")
+        for bad in (dict(rate, reserve="Unité à préciser"), proof("charge", "0 €"), proof("charge", "-5 €")):
+            result = evaluate(point, [bad])
+            self.assertIsNone(result["pricing"]["proposition"])
+            self.assertEqual(result["charge"]["action"], "arbitrer")
+
+    def test_total_for_24_hours_includes_tax_only_once(self):
+        text = ("Une nuitée de 24h est de 8,50€, services inclus. La taxe de séjour est de 1€ "
+                "par camping-car et par nuit, soit au total, un tarif de 9,50 € par jour.")
+        fact = dict(champ="Nuitée", documentaire="9,50 € dont taxe de 1 €, services inclus",
+                    extrait="Un tarif de 9,50 € par jour.", tag="review", document=1,
+                    url="https://www.capderquy-valandre.com/aire", date="2026-12-19",
+                    services=[], indirect=[], metier=dict(cible=dict(type="spot")))
+        group = dict(info=dict(groupe=393, nom="Aire", commune="Jugon-les-Lacs"),
+                     spot=dict(kind="spot", id=128711, pricing="unknown"), strong=True,
+                     docs=[dict(id=1, extrait=text)], facts=[fact], tags={"review":1}, services=[])
+        targets = analyse_group(group, {}, TODAY)["cibles"]
+        decisions = targets[0]["decisions"]
+        self.assertEqual(decisions["pricing"]["proposition"], "paid")
+        rate = decisions["charge"]
+        self.assertEqual(rate["action"], "ajouter")
+        self.assertEqual(rate["proposition"], "9,50 € / 24 h dont taxe de 1 €, services inclus")
+        self.assertIn("8,50", rate["valeurs"][0]["preuves"][0]["source"]["extrait"])
+        self.assertEqual(confirmed_facts(group, targets)["tags"], {"enrich":1})
+        self.assertEqual(fact["tag"], "review")
+        for invalid in (text.replace("24h", "12h"), text.replace("8,50", "9"),
+                        text.replace("1€", "2€"), text.replace("8,50", "dès 8,50"), text + text, ""):
+            self.assertIsNone(daily_total(fact, invalid))
+        self.assertIsNone(daily_total(dict(fact, tag="conflict"), text))
 
     def test_unknown_pricing_is_independent_of_conflicting_rate_units(self):
         fact = dict(champ="Nuitée", documentaire="9,50 € dont taxe de 1 €, services inclus",

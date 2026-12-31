@@ -128,6 +128,12 @@ def retain(record, decisions):
         elif field not in record.get("conflits", ()) and (not previous or best["score"] > previous["score"]):
             record["retenus"][field] = dict(valeur=d["proposition"], score=best["score"],
                                              action=d["action"], refs=refs)
+    # Un autre dossier peut avoir validé le montant sur cette même fiche.
+    selected = record["retenus"]
+    if "charge" in selected and ("pricing" in record.get("conflits", ())
+                                 or selected.get("pricing", {}).get("valeur") in ("free", "included")):
+        selected.pop("charge")
+        record.setdefault("conflits", []).append("charge")
 
 
 def index(groups, *, detailed=True):

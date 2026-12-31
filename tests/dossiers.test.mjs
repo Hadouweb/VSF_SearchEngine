@@ -3,6 +3,14 @@ import assert from "node:assert/strict";
 import {integrate} from "../frontend/dossiers.js";
 import {confidenceLine,decisionButton,decisionDetails} from "../frontend/tarifs.js";
 
+test("un montant facultatif est une indication sans arbitrage",()=>{
+    const target={decisions:{charge:{action:"sans_preuve",valeurs:[],facultatif:true,
+        motif:"Montant facultatif, à compléter si disponible"}}};
+    const output=decisionButton(target,"charge");
+    assert.match(output,/Montant facultatif/);
+    assert.doesNotMatch(output,/button|arbitrer/);
+});
+
 test("scores distincts pour VSF et Discovery, sans note inventée",()=>{
     const record={vsf:{name:70,website:null,existence:550},utilisateur:true,
         retenus:{name:{valeur:"<nouveau>",score:85,action:"modifier"}}};

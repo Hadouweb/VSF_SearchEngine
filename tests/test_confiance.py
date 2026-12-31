@@ -166,6 +166,17 @@ class ConfidenceTests(unittest.TestCase):
         self.assertEqual(json.loads(json.dumps(snapshot)), confiance.index([group,group]))
         self.assertEqual(p,before)
 
+    def test_conflicting_pricing_between_groups_withholds_price(self):
+        p = point(origin="osm", pricing="unknown")
+        paid = tarifs.evaluate(p, [proof("charge", "9 €/nuit")])
+        free = tarifs.evaluate(p, [proof("pricing", "free")])
+        for decisions in ((paid, free, paid), (free, paid, free)):
+            record = confiance.reference(p)
+            for decision in decisions:
+                confiance.retain(record, decision)
+            self.assertEqual(record["retenus"], {})
+            self.assertCountEqual(record["conflits"], ["pricing", "charge"])
+
     def test_contradiction_between_groups_does_not_depend_on_order(self):
         p = point(origin="osm", charge="7 €/nuit")
         def group(amount):
