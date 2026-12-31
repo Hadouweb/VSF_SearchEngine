@@ -1,4 +1,4 @@
-import {titles,titleFor,decisionTarget,decisionButton,sourceScores,decisionDetails} from "./tarifs.js";
+import {titles,titleFor,decisionTarget,decisionButton,decisionLabel,sourceScores,decisionDetails} from "./tarifs.js";
 import {showArea} from "./voisinage.js";
 import {pictos} from "./pictos.js";
 import {scoreCard,scoreBadge,scoreProofs} from "./fiabilite.js";
@@ -356,6 +356,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
         const key=row.key;
         if(g.compact){
             const decision=item.record.decisions[key];
+            if(decision?.implicite)return missing;
             if(p&&decision?.actuel!=null)return esc(display(decision.actuel));
             if(key==="gps")return (service&&!p?"Lieu · ":"")+coords(item.record);
             if(key==="category"&&service)return esc(types[item.serviceType]||item.serviceType);
@@ -370,8 +371,8 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
     function reviewDecision(row){
         const d=item.record?.decisions[row.key];
         if(!d||!g.compact)return decisionButton(target,row.key);
-        const label={ajouter:"Ajouter",modifier:"Modifier",conserver:"Conserver",arbitrer:"À vérifier"};
-        return `<button class="price-choice ${esc(d.action)}" data-reading="${esc(row.key)}"><span>${esc(label[d.action])} ›</span></button>`;
+        const label=d.action==="arbitrer"?"À vérifier":decisionLabel(d);
+        return `<button class="price-choice ${esc(d.action)}" data-reading="${esc(row.key)}"><span>${esc(label)} ›</span></button>`;
     }
     function sectionHeading(section,num){
         const title=sections[section];
@@ -389,9 +390,10 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
                 !(row.key==="gps"&&coords(item.record))&&!(p&&["name","category","id","owner"].includes(row.key)))return false;
             if(row.section==="notes"&&!item.record?.decisions[row.key]&&!dtValues[row.key]&&!row.facts.length&&!noteValue(p,row.key)&&
                 !objects.some(o=>o.mode==="objet"&&noteValue({extra:o.tags},row.key)))return false;
-            return !onlyChanges||
-            ["arbitrer","ajouter","modifier"].includes((g.compact?item.record:target)?.decisions[row.key]?.action)||row.facts.some(n=>facts[n].tag!=="confirm"||classification(facts[n])==="indirect")||
-            objects.some(o=>osmDelta(o,row,p));
+            const decision=(g.compact?item.record:target)?.decisions[row.key];
+            return !onlyChanges||["arbitrer","ajouter","modifier"].includes(decision?.action)||
+                row.facts.some(n=>classification(facts[n])!=="confirm")||
+                (!decision?.implicite&&objects.some(o=>osmDelta(o,row,p)));
         });
         panel.querySelector("[data-notes]").hidden=!filtered.some(r=>r.section==="notes");
         const docHeaders=groups.map((s,idx)=>`<th scope="col" class="web"><button data-doc="${idx}">

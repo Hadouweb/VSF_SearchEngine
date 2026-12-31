@@ -196,7 +196,7 @@ def osm_values(obj, point, host):
             yield "pricing", "paid", src, issue
 
 
-def decide(field, current, choices, blocker):
+def decide(field, current, choices, blocker, *, allow_implicit=True):
     def result(action, reason, value=None):
         return dict(actuel=current, action=action, proposition=value, motif=reason, valeurs=choices)
     if not choices:
@@ -218,6 +218,10 @@ def decide(field, current, choices, blocker):
     issue = next((p["reserve"] for p in best["preuves"] if p["reserve"]), "")
     if issue:
         return result("arbitrer", issue)
+    if (allow_implicit and current in (None, "") and field in pratique.IMPLICIT
+            and value == pratique.IMPLICIT[field]):
+        return dict(result("conserver", "Aucune restriction à préciser. Le champ reste vide."),
+                    implicite=True)
     if current and value_key(field, current) == value_key(field, value):
         return result("conserver", "Valeur déjà présente", current)
     if best["score"] < CONFIG["thresholds"]["add"]:
@@ -257,7 +261,7 @@ def evaluate(point, observations, blocker=""):
     return dict(pricing=fee, charge=decide("charge", point.get("charge"), options["charge"], rate_blocker))
 
 
-def analyse_group(group, objects, as_of, *, practical=False, identity=False, pilot=None):
+def analyse_group(group, objects, as_of, *, practical=False, identity=False, pilot=None, detailed=True):
     """Une cible principale et les services rattachés ou explicitement cités."""
     info = group["info"]
     spot = group["spot"]
@@ -285,7 +289,7 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False, pil
                 if field=="gps":
                     source["position"] = (doc["lat"], doc["lon"])
                 observations[key].append(evidence(field,value,source,as_of,issue,precision))
-    for fact in group["facts"]:
+    for index, fact in enumerate(group["facts"]):
         pairs = web_values(fact)
         if practical:
             pairs += pratique.web_values(fact)
@@ -313,7 +317,10 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False, pil
         for field, value, issue in pairs:
             if src["validite"] and int(src["validite"]) != as_of.year:
                 issue = "Autre année tarifaire"
-            observations[k].append(evidence(field, value, src.copy(), as_of, issue))
+            source = src.copy()
+            if field in pratique.SPOT or field in pratique.SERVICE:
+                source["observation"] = index
+            observations[k].append(evidence(field, value, source, as_of, issue))
     results = []
     for k,(p,status) in targets.items():
         nature, ident, function = k
@@ -375,8 +382,18 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False, pil
             decisions["capacity"]=decide("capacity",p.get("capacity"),candidates("capacity",obs),
                                           blocker or ("Capacité non lue" if "capacity" not in p else ""))
         if practical:
+            known = (detailed and bool(ident) and group["strong"] and not p.get("partial")
+                     and (nature == "spot" or p.get("linked")))
             for field in pratique.SERVICE if nature == "service" else pratique.SPOT:
-                decisions[field] = decide(field, p.get(field), candidates(field, obs), scope((field,)))
+                restriction = scope((field,))
+                if field in pratique.IMPLICIT and p.get(field) in (None, ""):
+                    if not detailed or p.get("partial"):
+                        restriction = restriction or "Champ VSF non lu"
+                    elif p.get("restrictedFlag") or (field == "hours" and
+                            (p.get("extra") or {}).get("motorhome:overnight") in ("no", "private")):
+                        restriction = restriction or "Restriction à vérifier sur la fiche VSF"
+                decisions[field] = decide(field, p.get(field), candidates(field, obs), restriction,
+                                          allow_implicit=known)
         if identity:
             for field in identite.FIELDS:
                 options = candidates(field, obs)

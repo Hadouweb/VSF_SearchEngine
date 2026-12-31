@@ -5,6 +5,7 @@ export const titles={capacity:"Capacité",charge:"Tarif",pricing:"Tarification",
 export const titleFor=(key,nature)=>key==="category"&&nature==="service"?"Type de service":titles[key];
 const distance=c=>c.distance_m==null?"":c.distance_m.toLocaleString("fr-FR",{maximumFractionDigits:1})+" m de la position VSF";
 const actions={ajouter:"Ajouter",modifier:"Modifier",conserver:"Conserver",arbitrer:"À arbitrer"};
+export const decisionLabel=d=>d.implicite?"Confirmation implicite":actions[d.action];
 const criteria={autorite:"Autorité",lieu:"Lieu",actualite:"Actualité",precision:"Précision",confirmation:"Confirmation"};
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const value=x=>esc(({free:"Gratuit",paid:"Payant",included:"Inclus",unknown:"Inconnu","24/7":"24 h/24 · 7 j/7",public:"Public",customers:"Réservé aux clients"})[x]??x??"Non renseigné");
@@ -20,7 +21,7 @@ export function decisionButton(target,key){
     const scores=d.valeurs.map(c=>c.score+"/100").join(" · ");
     const change=["ajouter","modifier"].includes(d.action);
     return `<button type="button" class="price-choice ${d.action}" data-price="${key}" aria-haspopup="dialog">
-        <span>Moteur · ${actions[d.action]}</span><b>${scores} ›</b>
+        <span>Moteur · ${decisionLabel(d)}</span><b>${scores} ›</b>
         ${change?`<strong>${value(d.proposition)}</strong>`:""}</button>`;
 }
 export function sourceScores(target,key,refs,showValue){
@@ -52,7 +53,7 @@ function decisionDetail(target,key,link){
     const change=["ajouter","modifier"].includes(d.action);
     const format=x=>key==="website"&&x?link(x,x):value(x);
     return `<section class="price-detail">
-        <div class="price-head"><b>${titleFor(key,target.nature)}</b><span>${actions[d.action]}</span></div>
+        <div class="price-head"><b>${titleFor(key,target.nature)}</b><span>${decisionLabel(d)}</span></div>
         <p>VSF · ${target.id?format(d.actuel):"Fiche à créer ou à identifier"}${change?" → <b>"+format(d.proposition)+"</b>":""}</p>
         <p>${esc(d.motif)}${d.action==="arbitrer"?" · Aucun changement proposé.":""}</p>
         ${d.valeurs.map(c=>`<article class="price-candidate">

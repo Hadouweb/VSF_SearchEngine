@@ -1,8 +1,10 @@
 from datetime import date
+from copy import deepcopy
 import unittest
 
-from matching import pratique
-from matching.tarifs import candidates, decide, evidence
+from matching import pratique, revue
+from matching.revue_tarifs import confirmed_facts
+from matching.tarifs import analyse_group, candidates, decide, evidence
 
 
 class TestPratique(unittest.TestCase):
@@ -22,7 +24,70 @@ class TestPratique(unittest.TestCase):
     def test_season(self):
         for year in (2025, 2027):
             self.assertEqual(self.decision("seasonal", None, f"Du 1 avril {year} au 10 août {year}")["action"], "arbitrer")
-        self.assertEqual(self.decision("seasonal", None, "Toute l’année")["action"], "ajouter")
+        self.assertEqual(self.decision("seasonal", None, "Toute l’année")["action"], "conserver")
+
+    def test_implicit_opening_does_not_fill_field(self):
+        for field, variants in (("hours", ["Ouverture 24/24", "24/7", "Ouvert 24h/24 7j/7",
+                                            "24 heures sur 24", "Ouvert 24 h sur 24 7 jours sur 7"]),
+                                ("seasonal", ["Toute l’année", "Ouverte à l'année", "no",
+                                               "Ouverture toute l'année", "365 jours par an"])):
+            for empty in (None, ""):
+                decision = self.decision(field, empty, *variants)
+                self.assertEqual(decision["action"], "conserver")
+                self.assertTrue(decision["implicite"])
+                self.assertEqual(decision["actuel"], empty)
+                self.assertIsNone(decision["proposition"])
+                self.assertEqual(len(decision["valeurs"][0]["preuves"]), len(variants))
+        for field, current, values in (
+                ("hours", None, ["24/7", "Fermé la nuit"]), ("seasonal", "Apr-Oct", ["Toute l’année"]),
+                ("hours", "08:00-20:00", ["24/24"]), ("hours", "masked", ["24/24"]),
+                ("hours", None, ["24 h/24 sauf dimanche"]), ("hours", None, ["7j/7"]),
+                ("seasonal", None, ["Toute l’année 2027"]), ("hours", None, [])):
+            self.assertNotEqual(self.decision(field, current, *values)["action"], "conserver")
+        for field, value in (("pricing", "free"), ("maxstay", "24 h"), ("access", "public")):
+            self.assertEqual(self.decision(field, None, value)["action"], "ajouter")
+
+    def reading(self, *, status="À contrôler", current=None, detail=1, strong=True,
+                excerpt="Ouverture 24/24", **extra):
+        url = "https://www.guingamp-paimpol.com/parking/"
+        info = dict(groupe=1, spot=2, nom="Parking test", commune="Paimpol",
+                    categorie="Correspondance forte" if strong else "À qualifier")
+        fact = dict(document=10, champ="Ouverture 24 h/24", documentaire="Ouverture 24/24",
+                    url=url, date="2026-12-01", extrait=excerpt, vsf="", statut=status)
+        card = dict(info=info, docs=[dict(id=10, url=url)], faits=[fact])
+        point = dict(group=1, id=2, kind="spot", hours=current, **extra)
+        data = dict(meta=dict(detail_version=detail), cards=[card], points=[point], events=[])
+        group = revue.build(data)["groups"][0]
+        before = deepcopy(group)
+        targets = analyse_group(group, {}, date(2026, 12, 31), practical=True, detailed=detail==1)["cibles"]
+        decision = targets[0]["decisions"]["hours"]
+        result = confirmed_facts(group, targets)
+        self.assertEqual(group, before)
+        return decision, result
+
+    def test_review_and_counts_follow_final_decision(self):
+        for status in ("À contrôler", "Confirmation", "Apport"):
+            decision, group = self.reading(status=status)
+            self.assertTrue(decision["implicite"])
+            self.assertEqual(group["tags"], {"confirm":1})
+            self.assertEqual(group["facts"][0]["tag"], "confirm")
+            self.assertEqual(group["facts"][0]["statut"], status)
+            self.assertIsNone(group["spot"]["hours"])
+        for case in (dict(strong=False), dict(detail=0), dict(partial=True), dict(restrictedFlag=True),
+                     dict(status="Conflit documentaire"), dict(status="Restriction à vérifier"),
+                     dict(excerpt="Ouverture 24/24 sauf dimanche"), dict(current="08:00-22:00"),
+                     dict(extra={"motorhome:overnight":"no"})):
+            decision, group = self.reading(**case)
+            self.assertEqual(decision["action"], "arbitrer", case)
+            self.assertNotIn("confirm", group["tags"])
+
+    def test_score_only_for_explicit_matches(self):
+        for current, score, expected in ((None, 45, "confirm"), ("24/7", 64, "review"), ("24/7", 65, "confirm")):
+            decision, _ = self.reading(current=current)
+            decision["valeurs"][0]["score"] = score
+            group = dict(facts=[dict(tag="review")], tags={"review":1})
+            result = confirmed_facts(group, [dict(decisions={"hours":decision})])
+            self.assertEqual(result["facts"][0]["tag"], expected)
 
     def test_shared_osm(self):
         obj = dict(mode="objet", key="way:1", version=1, ts="2025-01-01",

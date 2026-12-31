@@ -1,5 +1,5 @@
 {
-  "thresholds": {"add": 65, "replace": 85},
+  "thresholds": {"confirm": 65, "add": 65, "replace": 85},
   "authority": {
     "gestionnaire": 35, "office": 30, "organisme": 25, "specialiste": 20,
     "osm": 15, "blog": 10, "commentaire": 5, "inconnu": 0

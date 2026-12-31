@@ -5,6 +5,12 @@ import re
 
 SPOT = ("hours", "seasonal", "maxstay", "height")
 SERVICE = ("hours", "seasonal", "access")
+IMPLICIT = {"hours": "24 h/24", "seasonal": "Toute l’année"}
+CONTINUOUS = re.compile(
+    r"(?:(?:ouverture(?: borne)?|ouverte?) )?24\s*(?:h|heures)?\s*(?:/|sur)\s*"
+    r"(?:7|24(?:\s*h)?(?:[ ,·]+7\s*(?:j|jours)?\s*(?:/|sur)\s*7)?)"
+)
+YEAR_ROUND = re.compile(r"(?:(?:ouverte?|ouverture) )?(?:(?:toute|à) l'année|365 jours (?:par an|sur 365))")
 TAGS = dict(hours="opening_hours", seasonal="seasonal", maxstay="maxstay", height="maxheight", access="access")
 LABELS = {
     "hours": {"Ouverture 24 h/24", "Ouverture", "Fermeture", "Fermeture de nuit du terrain",
@@ -22,6 +28,21 @@ MONTH = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{1,2})?"
 SEASON_ONLY = re.compile(rf"{MONTH}\s*-\s*{MONTH}(?: off)?", re.I)
 
 
+def simple_confirmation(fact, key, value):
+    """Seule une lecture certaine permet de lever une ancienne demande générique."""
+    if fact["tag"] != "review" or fact["metier"]["cible"].get("statut") not in ("fort", "rattache"):
+        return False
+    reading = next((r for r in fact["metier"].get("lectures", []) if r["champ_copie"] == key), {})
+    normalized, _, caution = normalize(key, value)
+    if caution:
+        return False
+    generic = fact.get("statut") == "À contrôler" and not fact.get("reason")
+    if reading.get("etat_lecture") == "vide_verifie_copie":
+        return normalized == IMPLICIT.get(key) and (generic or fact.get("statut") == "Confirmation")
+    return (reading.get("etat_lecture") == "renseigne" and (generic or fact.get("statut") == "Apport")
+            and normalize(key, reading["valeur_actuelle"])[0] == normalized)
+
+
 def web_values(fact):
     label = fact["champ"]
     value = str(fact["documentaire"]).strip()
@@ -34,7 +55,7 @@ def web_values(fact):
     if key not in (SERVICE if service else SPOT):
         return []
     issue = ""
-    if fact["tag"] in ("conflict", "review"):
+    if fact["tag"] in ("conflict", "review", "restrict") and not simple_confirmation(fact, key, value):
         issue = fact.get("reason") or "Observation signalée à vérifier"
     if label == "Fermeture de nuit du terrain":
         value = "Terrain fermé la nuit"
@@ -105,7 +126,7 @@ def normalize(field, value):
         if text in ("customers", "réservé aux clients", "clients uniquement"):
             return "customers", 15, ""
     if field == "hours":
-        if re.fullmatch(r"(?:ouverture (?:borne )?)?24\s*h?\s*/\s*(?:7|24)(?:\s*h)?", text):
+        if CONTINUOUS.fullmatch(text):
             return "24 h/24", 15, ""
         m = re.fullmatch(r"(?:mo-su )?([01]?\d|2[0-3])[:h]([0-5]\d)\s*[-–]\s*([01]?\d|2[0-3])[:h]([0-5]\d)", text)
         if m:
@@ -113,7 +134,7 @@ def normalize(field, value):
     if field == "seasonal":
         if SEASON_ONLY.fullmatch(text):
             return text.title().replace(" Off", " off"), 10, "Période OSM sans année précisée"
-        if text in ("non", "no", "toute l'année", "ouverte à l'année", "ouvert toute l'année"):
+        if text in ("non", "no") or YEAR_ROUND.fullmatch(text):
             return "Toute l’année", 15, ""
         if text == "yes":
             return "Saisonnier", 5, "Période non précisée"
@@ -124,6 +145,10 @@ def normalize(field, value):
 
 def measure(field, value, source, as_of, issue):
     normalized, precision, caution = normalize(field, value)
+    if normalized == IMPLICIT.get(field) and re.search(
+            r"\b(?:sauf|excepté|uniquement|interdit\w*|fermé\w*|fermeture|hors saison|sur réservation)\b",
+            source.get("extrait") or "", re.I):
+        issue = issue or "Condition d’ouverture à vérifier dans l’extrait"
     if field == "seasonal":
         m = RANGE.fullmatch(normalized.lower())
         if m:
@@ -138,7 +163,7 @@ def measure(field, value, source, as_of, issue):
             elif start > as_of:
                 issue = "Saison à venir. Vérifier la période avant publication."
         elif normalized == "Toute l’année":
-            year = re.search(r"(?:toute l.année|à l.année)\s+(20\d\d)", source["extrait"], re.I)
+            year = re.search(r"(?:toute l.année|à l.année|365 jours par an)\s*[(]?(20\d\d)", source.get("extrait") or "", re.I)
             if year:
                 source["validite"] = year[1]
                 normalized += " " + year[1]

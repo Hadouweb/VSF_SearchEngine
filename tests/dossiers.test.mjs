@@ -1,10 +1,29 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {integrate} from "../frontend/dossiers.js";
+import {decisionButton,decisionDetails} from "../frontend/tarifs.js";
 
 const proof={url:"https://example.org/aire",field:"name",value:"Parking",date:"2026-01-01"};
 const record={id:"spot-7",kind:"spot",vsf:7,name:"Parking",state:"known",groups:[168],city:"Lanloup",
     decisions:{},aliases:["web-abc-spot"],proofs:[proof]};
+
+test("l’ouverture implicite conserve un champ vide et une preuve consultable",()=>{
+    const hours={action:"conserver",implicite:true,actuel:null,proposition:null,
+        motif:"Aucune restriction à préciser. Le champ reste vide.",
+        valeurs:[{valeur:"24 h/24",score:55,detail:{},preuves:[]}]};
+    const target={nature:"spot",id:7,decisions:{hours}};
+    const button=decisionButton(target,"hours");
+    assert.match(button,/Confirmation implicite/);
+    assert.doesNotMatch(button,/Ajouter|Modifier|À arbitrer/);
+    const detail=decisionDetails([target],"hours",{},()=>"",{date_moteur:"2026-12-31",date_osm:"2026-12-31"});
+    assert.match(detail,/VSF · Non renseigné/);
+    assert.match(detail,/champ reste vide/);
+    assert.match(detail,/24 h\/24/);
+    const item={kind:"spot",action:"edit",point:{id:7},g:{info:{groupe:168}},facts:[],tags:{}};
+    integrate([item],[{...record,decisions:{hours},proofs:[{...proof,field:"hours",value:"24 h/24"}]}]);
+    assert.equal(item.facts[0].tag,"confirm");
+    assert.deepEqual(item.tags,{confirm:1});
+});
 
 test("une fiche historique et son ancienne adresse web partagent le même tableau",()=>{
     const item={kind:"spot",action:"edit",point:{id:7},g:{info:{groupe:168}},facts:[],tags:{}};

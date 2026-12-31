@@ -93,7 +93,8 @@ def existing(p):
                decisions=p["decisions"], score=p["score"], level=p["niveau"], partial=p["partial"],
                parent=f'spot-{p["owner"]}' if p.get("owner") else None)
     for f in p["contributions"]:
-        add_source(row,dict(f,checked=f["date"]), f["field"], f["value"], f["excerpt"], f["reason"],f["page"])
+        issue = "" if f["status"] == "confirmed" else f["reason"]
+        add_source(row,dict(f,checked=f["date"]), f["field"], f["value"], f["excerpt"], issue, f["page"])
     for s in p["sources"] + p["pistes"]:
         add_source(row,dict(s,checked=s.get("date")), "source", s.get("ref"), s.get("extrait"),s.get("motif"))
     return row

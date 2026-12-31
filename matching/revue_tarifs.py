@@ -1,11 +1,11 @@
 """Décisions sur les preuves locales de Découvertes et des essais hors ligne."""
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date
 import json
 
 from fastapi import HTTPException
 from matching import fiabilite, exploration, datatourisme
-from matching.tarifs import analyse_group, source_for
+from matching.tarifs import CONFIG, analyse_group, source_for
 from osm_bretagne.routes import connect, meta
 
 
@@ -24,6 +24,30 @@ def osm_index(groups):
     return stamp, objects
 
 
+def confirmed_facts(group, targets):
+    """Reclasser seulement les observations qui ont servi à la décision finale."""
+    facts = list(group["facts"])
+    tags = Counter(group["tags"])
+    for target in targets:
+        for decision in target["decisions"].values():
+            if decision["action"] != "conserver" or len(decision["valeurs"]) != 1:
+                continue
+            choice = decision["valeurs"][0]
+            if not decision.get("implicite") and choice["score"] < CONFIG["thresholds"]["confirm"]:
+                continue
+            for proof in choice["preuves"]:
+                index = proof["source"].get("observation")
+                if index is None or proof["reserve"]:
+                    continue
+                fact = facts[index]
+                if fact["tag"] not in ("enrich", "review") or fact.get("indirect"):
+                    continue
+                tags[fact["tag"]] -= 1
+                tags["confirm"] += 1
+                facts[index] = dict(fact, tag="confirm", reason=decision["motif"])
+    return dict(group, facts=facts, tags=+tags)
+
+
 def with_decisions(review, as_of=None):
     # Ne pas modifier le relevé mis en cache ni considérer un index manquant comme une confirmation.
     groups = review["groups"]
@@ -40,12 +64,15 @@ def with_decisions(review, as_of=None):
     for group in groups:
         dt = datatourisme.match(group,data,source_for)
         group = {**group, "datatourisme":dt}
-        targets = analyse_group(group, objects, as_of, practical=True, identity=True)["cibles"]
+        targets = analyse_group(group, objects, as_of, practical=True, identity=True,
+                                detailed=review["meta"].get("detail_version") == 1)["cibles"]
         supported = [target for target in targets if any(
             decision["valeurs"] for decision in target["decisions"].values())]
+        group = confirmed_facts(group, supported)
         enriched.append({**group, "moteur": supported, "fiabilite": fiabilite.evaluate(group, objects, as_of, index)})
     counts = {k:sum((g["datatourisme"] or {}).get("etat")==k for g in enriched)
               for k in ("rapproche","piste","absent")}
-    return {**review, "groups": enriched, "meta": {**review["meta"],
+    return {**review, "groups": enriched, "counts": Counter(k for g in enriched for k in g["tags"]),
+            "meta": {**review["meta"],
             "datatourisme":dict(date=data[0],total=len(data[2]),**counts),
             "date_moteur": as_of.isoformat(), "date_osm": stamp, "fiabilite": fiabilite.compare(enriched)}}

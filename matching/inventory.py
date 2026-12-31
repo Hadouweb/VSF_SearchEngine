@@ -103,7 +103,7 @@ def references(groups):
     return refs
 
 
-def dossier(p, parent, groups, osm, catalog, web, today, explorations, assigned=()):
+def dossier(p, parent, groups, osm, catalog, web, today, explorations, assigned=(), *, detailed=True):
     k = key(p)
     city = COMMUNES[p["slug"]][0]
     spot = p if p["kind"]=="spot" else parent
@@ -151,7 +151,7 @@ def dossier(p, parent, groups, osm, catalog, web, today, explorations, assigned=
         proof = fiabilite.osm_proof(p,obj,spot)
         evidence[proof["ref"]] = dict(proof,channel="osm")
     result = fiabilite.score(p,list(evidence.values()),today)
-    analysis = tarifs.analyse_group(group,{k:osm},today,practical=True,identity=True,
+    analysis = tarifs.analyse_group(group,{k:osm},today,practical=True,identity=True,detailed=detailed,
                                      pilot=(k,list(apports.evidence(assigned,today))))
     target = next(t for t in analysis["cibles"] if (t["nature"],t["id"])==k)
     choices = {}
@@ -164,10 +164,12 @@ def dossier(p, parent, groups, osm, catalog, web, today, explorations, assigned=
                               valeurs=[dict(valeur=v["valeur"],score=v["score"],
                                             refs=sorted({x["source"]["ref"] for x in v["preuves"]}))
                                        for v in d["valeurs"]])
+        if d.get("implicite") and not p["partial"]:
+            choices[field]["implicite"] = True
     contributions=list(apports.results(target["decisions"],p["partial"]))
     # Comparer la même fiche et les mêmes sources sans les pages du pilote.
     if any(item["status"]=="new" for item in contributions):
-        before=tarifs.analyse_group(group,{k:osm},today,practical=True,identity=True)
+        before=tarifs.analyse_group(group,{k:osm},today,practical=True,identity=True,detailed=detailed)
         baseline=next(t["decisions"] for t in before["cibles"] if (t["nature"],t["id"])==k)
         for item in contributions:
             if item["status"]!="new":
@@ -179,7 +181,7 @@ def dossier(p, parent, groups, osm, catalog, web, today, explorations, assigned=
     # Isoler les ajouts dus aux mairies des propositions déjà portées par le reste du pilote.
     if any(f["municipal"] and f["status"]=="new" for f in contributions):
         others=[pair for pair in assigned if not pair[0].get("municipal")]
-        before=tarifs.analyse_group(group,{k:osm},today,practical=True,identity=True,
+        before=tarifs.analyse_group(group,{k:osm},today,practical=True,identity=True,detailed=detailed,
                                     pilot=(k,list(apports.evidence(others,today))))
         decisions=next(t["decisions"] for t in before["cibles"] if (t["nature"],t["id"])==k)
         for f in contributions:
@@ -209,7 +211,8 @@ def build(review):
     records = []
     for k,p in items.items():
         parent = items.get(("spot",p.get("owner")))
-        records.append(dossier(p,parent,refs[k],osm[k],catalog,web or {},today,explorations,assigned[k]))
+        records.append(dossier(p,parent,refs[k],osm[k],catalog,web or {},today,explorations,assigned[k],
+                               detailed=review["meta"].get("detail_version") == 1))
     has_municipal=any(page.get("municipal") for page in directory["pages"])
     analysed=bool(directory["pages"]) and all("facts" in page for page in directory["pages"])
     zone = "territoire" in (review.get("nouveautes_dt") or {})
