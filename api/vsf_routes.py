@@ -122,7 +122,7 @@ def _dossiers(path, stamp, choices):
 
 @router.get("/api/vsf/revue")
 def local_review(section: str = ""):
-    if section not in ("", "dossiers", "status", "status.txt"):
+    if section not in ("", "dossiers", "status", "status.txt", "version"):
         raise HTTPException(404, "Rubrique inconnue")
     try:
         if os.getenv("DISCOVERY_READONLY") == "1":
@@ -144,7 +144,12 @@ def local_review(section: str = ""):
                 return JSONResponse(result["stats"], headers={"Cache-Control": "no-store"})
             with _coverage_lock:
                 data = _review(path, path.stat().st_mtime_ns, discovery.gps_reviews())
+            if section == "version":
+                return JSONResponse({k:data["meta"][k] for k in ("date","gps_version")},
+                                    headers={"Cache-Control":"no-store"})
             return JSONResponse(data, headers={"Cache-Control": "no-store"})
+        if section == "version":
+            return JSONResponse({"date":read_review()["meta"]["date"]}, headers={"Cache-Control":"no-store"})
         if section in ("status","status.txt"):
             raise HTTPException(503, "Statistiques de production indisponibles en local")
         data = with_decisions(read_review())

@@ -56,6 +56,11 @@ export function ratingLine(rating,action,label="Indicatif · hors calcul"){
     return action?`<button class="price-source" ${action} title="${esc(detail)}" aria-haspopup="dialog">${text} ›</button>`:
         `<small class="price-source" title="${esc(detail)}">${text}</small>`;
 }
+function carryLabel(key,year){
+    if(!year)return "";
+    return key==="charge"?"Tarif 2026 reconduit en "+year:
+        key==="pricing"?"Tarification 2026 reconduite en "+year:"Reconduite en "+year;
+}
 export function sourceScores(target,key,refs,showValue,fact){
     const d=target?.decisions[key];
     if(!d)return "";
@@ -67,30 +72,33 @@ export function sourceScores(target,key,refs,showValue,fact){
         if(!proofs.length&&archive)return ratingLine(archive,`data-price="${key}"`,"Archive · hors calcul");
         if(!proofs.length)return "";
         const renewed=proofs.find(p=>p.source.reconduction);
-        if(renewed&&!showValue&&d.action==="conserver")return ratingLine(renewed,`data-price="${key}"`,"Reconduite en "+renewed.source.reconduction);
+        const carried=renewed&&d.action==="arbitrer"?"Source 2026 · à vérifier":carryLabel(key,renewed?.source.reconduction);
         const scores=proofs.map(p=>p.score);
         const show=showValue||proofs.some(p=>p.source.tag);
         const values=[...new Set(proofs.map(p=>value(p.valeur)))];
         return `<button class="price-source" data-price="${key}" aria-haspopup="dialog">
-            ${show?"<strong>"+values.join("<br>")+"</strong>":""}${distance(c)?distance(c)+" · ":""}Confiance ${Math.max(...scores)}/100 ›</button>`;
+            ${show?"<strong>"+values.join("<br>")+"</strong>":""}${distance(c)?distance(c)+" · ":""}Confiance ${Math.max(...scores)}/100${carried?" · "+esc(carried):""} ›</button>`;
     }).join("");
 }
 export function factScore(target,key,f,n,alert,dtRating){
     const action=`data-fact="${n}"`;
-    if(f.confidence!=null)return ratingLine({score:f.confidence},action,"");
+    if(f.confidence!=null)return ratingLine({score:f.confidence},action,carryLabel(key,f.reconduction));
     if(f.fact_index!=null){
+        const archived=target?.decisions[key]?.remplacees?.find(p=>p.source.fact_index===f.fact_index);
+        if(archived)return ratingLine(archived,action,"Archive · hors calcul");
         const score=sourceScores(target,key,["D"+f.document],false,f);
         if(score)return score;
     }
     const rating=f.indicative??(f.url?.startsWith("/api/vsf/datatourisme/")?dtRating:null);
     return ratingLine(rating,action,alert&&!f.short?"Hors calcul · lieu à vérifier":undefined);
 }
-function renderProof(proof,target,link){
+function renderProof(proof,target,link,active=true){
     const s=proof.source,osm=s.type==="osm",same=osm&&target.origine==="osm"&&s.ref===target.objet;
     const original=same?" · Origine de la fiche VSF":"";
     const stamp=osm?"Version "+esc(s.version)+" du "+date(s.revision):"Collecté le "+date(s.collecte);
     return `<div class="price-proof"><b>${link(s.url,osm?"OpenStreetMap · "+s.ref:s.producteur?"DATAtourisme · "+s.producteur:s.ref+" · "+s.origine)}</b>
         <small>Source · ${proof.score}/100 · ${stamp}${s.maj?" · Mise à jour "+date(s.maj):""}${original} · ${s.validite?"Validité · "+esc(s.validite):"Validité non datée"}</small>
+        ${s.reconduction&&active?`<p>Projection pour 2027 à partir de la source de 2026. Le score reste celui de la source.</p>`:""}
         <blockquote>${esc(s.extrait)}</blockquote>
         ${proof.reserve?`<p class="price-note">${esc(proof.reserve)}</p>`:""}
         ${!osm&&/^D\d+$/.test(s.ref)?`<button data-page="${s.ref.slice(1)}">Lire le document complet →</button>`:""}</div>`;
@@ -110,7 +118,7 @@ function decisionDetail(target,key,link){
             <div class="price-parts">${Object.entries(c.detail).map(([k,n])=>`<span>${criteria[k]} <b>+${n}</b></span>`).join("")}</div>
             ${c.preuves.map(proof=>renderProof(proof,target,link)).join("")}
             ${c.archives?.length?`<p>Archives concordantes, exclues du calcul du score</p>${c.archives.map(p=>renderProof(p,target,link)).join("")}`:""}
-            ${c.remplacees?.length?`<p>Ancienne saison remplacée par une information plus récente, hors calcul</p>${c.remplacees.map(p=>renderProof(p,target,link)).join("")}`:""}
+            ${c.remplacees?.length?`<p>Source remplacée par une information plus récente, hors calcul</p>${c.remplacees.map(p=>renderProof(p,target,link,false)).join("")}`:""}
         </article>`).join("")}
     </section>`;
 }

@@ -109,6 +109,12 @@ def documented_night(value, excerpt):
 
 def simple_confirmation(fact, key, value):
     """Seule une lecture certaine permet de lever une ancienne demande générique."""
+    if (key == "seasonal" and fact["tag"] == "review" and not fact.get("reason")
+            and fact.get("statut") in ("Donnée datée", "Fait candidat", "À contrôler")
+            and fact["metier"]["cible"].get("statut") in ("fort", "rattache", "candidat")
+            and all(RANGE.fullmatch(p.lower()) for p in value.split(PERIOD_SEPARATOR))):
+        # Le millésime et la cohérence du calendrier sont contrôlés dans measure.
+        return True
     if fact["tag"] not in ("review", "restrict") or fact["metier"]["cible"].get("statut") not in ("fort", "rattache"):
         return False
     reading = next((r for r in fact["metier"].get("lectures", []) if r["champ_copie"] == key), {})
@@ -250,26 +256,42 @@ def annual_with_payment(value):
         r"(?:stationnement )?payant du \d{1,2}/\d{1,2} au \d{1,2}/\d{1,2}", fee.strip()))
 
 
-def annual_fallback(proofs):
-    """En 2027 uniquement, reconduire une ouverture annuelle 2026 sans condition."""
-    past = [p for p in proofs if p["source"].get("report_possible") and p["source"].get("annee_passee")]
+def published_2027(proof):
+    """Une collecte récente ne date pas le contenu d’une source."""
+    src = proof["source"]
+    if src.get("reconduction") or src.get("annee_passee"):
+        return False
+    if src.get("validite"):
+        return str(src["validite"])[:4] == "2027" or (
+            proof["champ"] == "seasonal" and "2027" in proof["valeur"])
+    return any(str(src.get(k, ""))[:4] == "2027" for k in ("maj", "revision"))
+
+
+def season_fallback(proofs):
+    """Arbitrer entre les calendriers d’une même cible avant de compter les votes."""
+    past = [p for p in proofs if (p["source"].get("report_possible") and p["source"].get("annee_passee")) or p["source"].get("reconduction")]
     if not past:
         return proofs, []
     current = [p for p in proofs if p not in past]
-    # La date de collecte ne prouve pas une mise à jour des horaires.
-    newer = any(re.search(r"\b2027\b", p["valeur"]) or
-                any(str(p["source"].get(k, ""))[:4] == "2027" for k in ("validite", "maj", "revision"))
-                for p in current)
-    if newer:
+    if any(published_2027(p) for p in current):
         return current, past
     if any(p["valeur"] == IMPLICIT["seasonal"] and not p["reserve"] for p in current):
         # La confirmation directe suffit, sans bonus pour le calendrier précédent.
         return proofs, []
     for proof in past:
+        if proof["source"].get("reconduction"):
+            current.append(proof)
+            continue
         source = dict(proof["source"], reconduction="2027")
         source.pop("annee_passee")
         current.append(dict(proof, source=source, valeur=IMPLICIT["seasonal"], reserve=""))
     return current, []
+
+
+def calendar_text(periods):
+    return PERIOD_SEPARATOR.join(
+        f"Du {a.day} {MONTHS[a.month-1]} {a.year} au {b.day} {MONTHS[b.month-1]} {b.year}"
+        for a,b in periods)
 
 
 def measure(field, value, source, as_of, issue):
@@ -292,14 +314,27 @@ def measure(field, value, source, as_of, issue):
                                         for i in (1,4)) for m in matches})
             except (ValueError, KeyError):
                 return normalized, 5, "Dates non reconnues"
-            normalized = PERIOD_SEPARATOR.join(
-                f"Du {start.day} {MONTHS[start.month-1]} {start.year} au {end.day} {MONTHS[end.month-1]} {end.year}"
-                for start,end in periods)
+            normalized = calendar_text(periods)
+            if any(end < start for start,end in periods):
+                return normalized, 5, "Période incohérente"
+            if as_of.year == 2027:
+                # Une période à cheval sur le Nouvel An est déjà applicable en 2027.
+                explicit = [(a,b) for a,b in periods if a.year <= 2027 <= b.year]
+                if explicit:
+                    if explicit != periods:
+                        source["valeur_origine"] = normalized
+                        periods = explicit
+                elif all(a.year == b.year == 2026 for a,b in periods):
+                    source.update(reconduction="2027", valeur_origine=normalized,
+                                  validite=periods[0][0].isoformat())
+                    periods = [(a.replace(year=2027), b.replace(year=2027)) for a,b in periods]
+                normalized = calendar_text(periods)
             active = next((start for start,end in periods if start <= as_of <= end), None)
-            source["validite"] = (active or periods[0][0]).isoformat()
-            if any(end < start for start,end in periods) or all(end < as_of for _,end in periods):
+            if not source.get("reconduction"):
+                source["validite"] = (active or periods[0][0]).isoformat()
+            if all(end < as_of for _,end in periods):
                 issue = "Période terminée ou incohérente. Ne pas reconduire les dates."
-            elif not active:
+            elif not active and not (as_of.year == 2027 and all(a.year <= 2027 <= b.year for a,b in periods)):
                 issue = "Saison à venir. Vérifier la période avant publication."
         elif normalized == "Toute l’année":
             years = {y for text in (str(value), excerpt) for y in ANNUAL_DATE.findall(text.replace("’", "'"))}

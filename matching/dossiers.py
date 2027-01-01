@@ -32,13 +32,18 @@ def add_source(row, source, field, value, excerpt="", issue="", page=None):
                 issue=issue, page=page)
     if source.get("confidence") is not None:
         fact["confidence"] = source["confidence"]
+    if source.get("reconduction"):
+        fact.update(reconduction=source["reconduction"],original=source.get("original"))
     # La même capture arrive par les décisions (jour) puis par les pages
     # archivées (horodatage complet). Conserver le détail et les réserves.
     for existing in row["proofs"]:
         if existing == fact:
             return
         if not fact["sha256"] or any(existing[k] != fact[k] for k in
-                                    ("url", "sha256", "page", "field", "value", "excerpt")):
+                                    ("url", "sha256", "page", "field", "excerpt")):
+            continue
+        if (existing["value"] != value and existing.get("original") != value
+                and fact.get("original") != existing["value"]):
             continue
         old, new = existing["date"] or "", fact["date"] or ""
         if old != new and not (min(len(old),len(new)) == 10 and old[:10] == new[:10]):
@@ -47,6 +52,8 @@ def add_source(row, source, field, value, excerpt="", issue="", page=None):
             existing["date"] = new
         if "confidence" in fact:
             existing["confidence"] = fact["confidence"]
+        if "reconduction" in fact:
+            existing.update(reconduction=fact["reconduction"],original=fact["original"],value=value)
         if issue and issue not in (existing["issue"] or ""):
             existing["issue"] = " · ".join(filter(None, (existing["issue"], issue)))
         return

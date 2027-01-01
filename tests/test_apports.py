@@ -119,13 +119,16 @@ class ImpactTests(TestCase):
         obs=list(apports.evidence([rate],date(2026,12,30)))
         self.assertEqual({o["champ"] for o in obs},{"pricing","charge"})
 
-    def test_only_annual_season_can_carry_over_from_pilot(self):
+    def test_price_and_season_carry_over_from_pilot_but_not_hours(self):
         page = dict(url="https://www.guingamp-paimpol.com/aire",checked="2026-12-19",sha256="test")
-        for field,value in (("seasonal","Toute l’année"),("charge","10 EUR / nuit"),("hours","24/7")):
+        for field,value in (("seasonal","Toute l’année"),("seasonal","Du 1 mai 2026 au 30 juin 2026"),
+                            ("charge","10 EUR / nuit"),("pricing","paid"),("hours","24/7")):
             fact = dict(field=field,value=value,year="2026",excerpt=value)
             proof, = apports.evidence([(page,fact)],date(2027,1,1))
             choice, = tarifs.candidates(field,[proof])
-            self.assertEqual(bool(choice["preuves"][0]["reserve"]),field!="seasonal")
+            self.assertEqual(bool(choice["preuves"][0]["reserve"]),field=="hours")
+            if field!="hours":
+                self.assertEqual(choice["preuves"][0]["source"]["reconduction"],"2027")
 
     def test_new_confirmation_conflict_and_partial(self):
         hit=next((p,f) for p in self.pages for f in p["facts"] if f["value"]=="free")

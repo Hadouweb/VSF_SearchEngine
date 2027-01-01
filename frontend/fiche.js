@@ -322,6 +322,8 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
     }
     function baseline(row){
         const key=row.key;
+        if(key==="seasonal"&&(g.compact?item.record:target)?.decisions[key]?.implicite)
+            return '<span class="blank">Toute l’année par défaut</span>';
         if(g.compact){
             const decision=item.record.decisions[key];
             if(decision?.implicite)return missing;

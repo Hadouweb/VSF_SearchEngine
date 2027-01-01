@@ -127,7 +127,8 @@ def evidence(assigned,today):
             pairs=tarifs.web_values(dict(champ="Forfait journalier",documentaire=f["value"],tag="info"))
         for field,value,issue in pairs:
             proof = tarifs.evidence(field,value,src.copy(),today,issue)
-            if f.get("year") and int(f["year"])!=today.year and not proof["source"].get("report_possible"):
+            if (f.get("year") and int(f["year"])!=today.year and not proof["source"].get("report_possible")
+                    and not proof["source"].get("reconduction")):
                 proof["reserve"]="Grille d’une autre année · "+str(f["year"])
             yield proof
 
@@ -166,6 +167,7 @@ def results(decisions,partial):
                         outcome="conflict"
                 yield dict(municipal=src.get("municipal",False),page=src.get("page"),field=field,value=proof["valeur"],url=src["url"],date=src["collecte"],
                            excerpt=src["extrait"],ref=src["ref"],sha256=src["empreinte"],confidence=proof["score"],status=outcome,label=LABELS[outcome],
+                           reconduction=src.get("reconduction"), original=src.get("valeur_origine"),
                            reason=proof["reserve"] or d["motif"])
 
 

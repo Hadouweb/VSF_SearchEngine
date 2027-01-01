@@ -35,6 +35,15 @@ test("G275 précise que la preuve de 2026 est reconduite en 2027 ou remplacée",
     assert.match(sourceScores(target,"seasonal",["D275"]),/Archive · hors calcul/);
 });
 
+test("les tarifs et les calendriers transposés affichent leur provenance",()=>{
+    for(const key of ["charge","pricing","seasonal"]){
+        const proof={source:{ref:"D431",reconduction:"2027"},score:72};
+        const target={decisions:{[key]:{action:"ajouter",valeurs:[{preuves:[proof]}]}}};
+        assert.match(sourceScores(target,key,["D431"]),/72\/100.*2027/);
+        assert.match(factScore(null,key,{confidence:72,reconduction:"2027"},0),/72\/100.*2027/);
+    }
+});
+
 test("G285 distingue le calendrier archivé de la preuve OSM active",()=>{
     const option={score:55,preuves:[{source:{ref:"way:337064987"},score:55}],
         archives:[{source:{ref:"D285"},score:77}]};

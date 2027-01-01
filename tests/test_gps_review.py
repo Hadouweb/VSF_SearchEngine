@@ -1,3 +1,4 @@
+import json
 import os
 import unittest
 from unittest.mock import patch
@@ -21,6 +22,14 @@ class GPSReviewTests(unittest.TestCase):
                         patch.object(api,"REVIEW")):
             context.start()
             self.addCleanup(context.stop)
+
+    @patch.object(api,"_review")
+    def test_version_exposes_only_snapshot_and_gps_revision(self, view):
+        version = dict(date="2027-01-01T10:00:00Z",gps_version="d")
+        view.return_value={"meta":dict(version,private=True),"groups":[{"info":self.info}]}
+        response = api.local_review("version")
+        self.assertEqual(json.loads(response.body),version)
+        self.assertEqual(response.headers["cache-control"],"no-store")
 
     @patch.object(api.discovery,"save_gps_review")
     @patch.object(api,"_review")

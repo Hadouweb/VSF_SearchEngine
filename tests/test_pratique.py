@@ -157,7 +157,7 @@ class TestPratique(unittest.TestCase):
                                 annee_passee=False),now)
         self.assertEqual(result(conditional,osm)["action"],"arbitrer")
 
-    def test_2026_fallback_only_for_annual_opening_without_newer_information(self):
+    def test_2026_annual_opening_without_newer_information(self):
         src = dict(type="office",lieu=20,origine="office",observation=0)
         now = date(2027,6,1)
         def proof(value, when=now, **extra):
@@ -169,7 +169,7 @@ class TestPratique(unittest.TestCase):
         self.assertTrue(result(proof("Toute l’année",validite="2026"))["implicite"])
         for old in (proof("Toute l’année 2026",date(2028,1,1)), proof("Toute l’année 2025"),
                     proof("Toute l’année 2026",extrait="Fermé le dimanche"),
-                    proof("Du 1 avril 2026 au 31 octobre 2026")):
+                    proof("Du 1 avril 2025 au 31 octobre 2025")):
             self.assertEqual(result(old)["action"],"arbitrer")
         for new in (proof("Du 1 avril 2027 au 31 octobre 2027",observation=1),
                     proof("Apr-Oct",revision="2027-01-12",observation=1),
@@ -185,6 +185,42 @@ class TestPratique(unittest.TestCase):
                 group = confirmed_facts(dict(facts=[dict(tag="review"),dict(tag="review")],tags={"review":2}),
                                         [dict(decisions={"seasonal":decision})])
                 self.assertEqual(group["facts"][0]["tag"],"archive")
+
+    def test_transpose_calendar_as_one_block_unless_published_for_2027(self):
+        now = date(2027,1,1)
+        src = dict(type="office",lieu=20,origine="office",collecte="2027-01-01")
+        def proof(text,when=now,**kw):
+            return evidence("seasonal",text,dict(src,**kw),when)
+        def result(*obs):
+            return decide("seasonal",None,candidates("seasonal",obs),"",scores={"seasonal":0})
+        calendar = "Du 1 avril 2026 au 30 juin 2026 · Du 4 juillet 2026 au 1 novembre 2026"
+        past = proof(calendar)
+        d = result(past)
+        self.assertEqual(d["action"],"ajouter")
+        self.assertEqual(d["proposition"],calendar.replace("2026","2027"))
+        self.assertEqual(past["source"]["valeur_origine"],calendar)
+        self.assertEqual(past["source"]["validite"],"2026-04-01")
+        self.assertEqual(past["source"]["reconduction"],"2027")
+        self.assertNotIn("reconduction",src)
+        current = "Du 10 avril 2027 au 20 octobre 2027"
+        newer = proof(current)
+        for pair in ((past,newer),(newer,past)):
+            decision = result(*pair)
+            self.assertEqual(decision["proposition"],current)
+            option, = decision["valeurs"]
+            self.assertEqual(option["remplacees"],[past])
+            self.assertEqual(option["score"],newer["score"])
+        mixed = proof(calendar+" · "+current)
+        self.assertEqual(result(mixed)["proposition"],current)
+        self.assertNotIn("reconduction",mixed["source"])
+        winter = "Du 19 décembre 2026 au 3 janvier 2027"
+        self.assertEqual(result(proof(winter))["proposition"],winter)
+        self.assertEqual(result(proof(winter+" · "+current))["proposition"],winter+" · "+current)
+        for obs in (proof(calendar,date(2028,1,1)), proof("Du 30 juin 2026 au 1 avril 2026"),
+                    proof("Du 31 avril 2026 au 15 mai 2026"),proof(calendar,date(2027,12,31))):
+            self.assertEqual(result(obs)["action"],"arbitrer")
+        self.assertEqual(result(past,proof("Apr-Oct",revision="2027-01-01"))["valeurs"][0]["valeur"],"Apr-Oct")
+        self.assertEqual(result(past,proof("Apr-Oct"))["action"],"arbitrer")
 
     def test_annual_opening_and_overnight_parking_are_independent(self):
         url = "https://www.bretagne-cotedegranitrose.com/aire/"

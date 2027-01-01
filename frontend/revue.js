@@ -204,7 +204,7 @@ function restore(){
     if(current&&["moteur","fiabilite","datatourisme"].includes(panel))$("detail").querySelector(`[data-panel="${panel}"]`)?.click();
     else if(current&&Object.hasOwn(titles,panel))$("detail").querySelector(`.price-choice[data-price="${panel}"]`)?.click();
 }
-function start({data,web}){
+function indexReview({data,web}){
     groups=data.groups;meta=data.meta;
     groups.sort((a,b)=>a.info.nom.localeCompare(b.info.nom,"fr"));
     const all=proposals(groups);
@@ -236,16 +236,58 @@ function start({data,web}){
         x.terms=fold([title(x),x.record?.city,x.g.info.nom,x.g.info.commune,x.point?.id,x.g.info.spot,x.record?.keywords,
             x.g.datatourisme?.fields?.name,x.g.datatourisme?.producteur,...x.facts.flatMap(f=>[f.champ,f.documentaire,f.document,f.url])].join(" "));
     }
-    const production=meta.source==="production", captured=new Date(meta.date);
-    const refreshStamp=()=>{
-        const stale=production && Date.now()-captured.getTime()>35*60*1000;
-        $("stamp").textContent=(production?"Production · ":"")+"VSF en lecture seule · "+
-            captured.toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"})+
-            (stale?" · Données à actualiser":"");
-    };
-    refreshStamp();
-    if(production) setInterval(refreshStamp,60000);
     $("summary").textContent=web?"Spots et services":"Sources web indisponibles";
+    refreshStamp();
+}
+function refreshStamp(){
+    const production=meta.source==="production", captured=new Date(meta.date);
+    const stale=production && Date.now()-captured.getTime()>35*60*1000;
+    $("stamp").textContent=(production?"Production · ":"")+"VSF en lecture seule · "+
+        captured.toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"})+
+        (stale?" · Données à actualiser":"");
+}
+let checking=false;
+function busy(){
+    return document.hidden||document.activeElement===$("query")||
+        document.querySelector("dialog[open], [data-gps]:disabled");
+}
+async function checkReview(){
+    if(checking||busy())return;
+    checking=true;
+    try{
+        const response=await fetch("/api/vsf/revue?section=version",{cache:"no-store"});
+        if(!response.ok)return;
+        const latest=await response.json();
+        if(!latest.date||latest.date===meta.date&&latest.gps_version===meta.gps_version)return;
+        const next=await readReview();
+        if(busy()||!next.web)return;
+        const y=window.scrollY,left=document.querySelector(".matrix")?.scrollLeft;
+        const changes=document.querySelector('[data-mode="changes"][aria-pressed="true"]');
+        const expanded=[...document.querySelectorAll('[data-fold][aria-expanded="true"]')].map(b=>b.dataset.fold);
+        const before=current;
+        indexReview(next);
+        restore();
+        if(before&&current&&groupId(before)===groupId(current)){
+            if(changes)document.querySelector('[data-mode="changes"]')?.click();
+            for(const section of expanded)document.querySelector(`[data-fold="${section}"][aria-expanded="false"]`)?.click();
+            const matrix=document.querySelector(".matrix");
+            if(matrix&&left)matrix.scrollLeft=left;
+            window.scrollTo(0,y);
+        }
+    }catch{
+        // Garder la fiche consultable si une synchronisation est en cours.
+    }finally{
+        checking=false;
+    }
+}
+function start(initial){
+    indexReview(initial);
+    if(meta.source==="production"){
+        setInterval(()=>{refreshStamp();checkReview();},60000);
+        document.addEventListener("visibilitychange",checkReview);
+        window.addEventListener("focus",checkReview);
+        window.addEventListener("pageshow",e=>{if(e.persisted)checkReview();});
+    }
     $("filters").onclick=e=>{
         const b=e.target.closest("[data-action]");if(!b)return;
         action=b.dataset.action;

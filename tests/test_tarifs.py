@@ -36,6 +36,40 @@ class TestTarifs(unittest.TestCase):
         self.assertEqual(freshness("2026-10-10", TODAY), 15)
         self.assertEqual(freshness("2022-10-10", TODAY), 2)
 
+    def test_2026_rate_and_class_yield_to_more_recent_evidence(self):
+        def dated(field,value,year="2026",issue="",when=date(2027,1,1),**kw):
+            src=dict(type="office",lieu=20,origine="office",validite=year,**kw)
+            return evidence(field,value,src,when,issue)
+        point=dict(id=1,kind="spot",pricing="unknown")
+        fee=dated("pricing","paid")
+        rate=dated("charge","De 14,00 € à 20,00 € / jour")
+        d=evaluate(point,[fee,rate])
+        self.assertEqual(d["charge"]["proposition"],rate["valeur"])
+        self.assertEqual(d["pricing"]["proposition"],"paid")
+        self.assertEqual(rate["source"]["validite"],"2026")
+        self.assertEqual(rate["source"]["reconduction"],"2027")
+        self.assertEqual(rate["detail"]["actualite"],12)
+        current=dated("charge","25 € / jour","2027")
+        d=evaluate(point,[dated("pricing","free"),current])
+        self.assertEqual(d["pricing"]["proposition"],"paid")
+        self.assertEqual(d["charge"]["proposition"],"25 € / jour")
+        for pair in ((rate,current),(current,rate)):
+            d=evaluate(point,[fee,*pair])
+            self.assertEqual(d["charge"]["proposition"],"25 € / jour")
+            self.assertEqual(d["charge"]["valeurs"][0]["remplacees"],[rate])
+        for free in (dated("pricing","free","2027"),dated("pricing","free",None,revision="2027-01-01")):
+            d=evaluate(point,[fee,rate,free])
+            self.assertEqual(d["pricing"]["proposition"],"free")
+            self.assertIsNone(d["charge"]["proposition"])
+            self.assertEqual(d["charge"]["remplacees"],[rate])
+        self.assertEqual(evaluate(point,[rate,dated("pricing","paid","2027")])["charge"]["proposition"],rate["valeur"])
+        self.assertEqual(evaluate(point,[rate,dated("pricing","free",None,collecte="2027-01-01")])["charge"]["action"],"arbitrer")
+        for bad in (dated("charge","14 € / jour",issue="Prestation à vérifier"),
+                    dated("charge","19 € à 0 € / jour"),dated("charge","14 € / jour","2025"),
+                    dated("charge","14 € / jour",when=date(2028,1,1))):
+            self.assertIsNone(evaluate(point,[fee,bad])["charge"]["proposition"])
+        self.assertEqual(dated("charge","Tarif 2026 · 2026 € / nuit")["valeur"],"Tarif 2027 · 2026 € / nuit")
+
     def test_comparable_official_correction(self):
         data = [proof("charge", "9 € / nuit", "gestionnaire", validite="2026-12-01")]
         for old, action in [("7 €/nuit", "modifier"), ("7 EUR", "arbitrer"),

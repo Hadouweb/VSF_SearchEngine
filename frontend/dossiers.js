@@ -24,7 +24,7 @@ function evidence(item,row){
         if(item.facts.some(x=>x.document===document&&x.field===f.field&&x.documentaire===value&&x.extrait===f.excerpt&&x.page===f.page))continue;
         item.facts.push({short:true,field:f.field,champ:fields[f.field]||f.field,document,documentaire:value,
             date:f.date,extrait:f.excerpt,url:f.url,sha256:f.sha256,page:f.page,tag,
-            confidence:f.confidence,indicative:f.indicative,
+            confidence:f.confidence,indicative:f.indicative,reconduction:f.reconduction,
             reason:f.issue||decision?.motif||row.reason,current:decision?.actuel,indirect:[],services:[]});
         item.tags[tag]=(item.tags[tag]||0)+1;
     }

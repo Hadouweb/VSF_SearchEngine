@@ -20,6 +20,7 @@ WEB_FEES = {"Stationnement", "Stationnement gratuit", "Stationnement FR",
 MONEY = re.compile(r"(?:(?:€|EUR)\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(?:€|EUR))", re.I)
 DAY = re.compile(r"journalier|daily|/ ?jour|par jour|/ ?day", re.I)
 NIGHT = re.compile(r"nuit|night", re.I)
+RATE_YEAR = re.compile(r"\b(?:tarifs?|rates?|prix)\s+(20\d\d)\b(?!\s*(?:€|EUR))", re.I)
 
 
 def source_for(url):
@@ -86,6 +87,18 @@ def evidence(field, value, source, as_of, issue="", precision=15):
     elif field not in FIELDS:
         value, precision, issue = pratique.measure(field, value, source, as_of, issue)
     else:
+        # Seule l'année de la grille tarifaire fait foi. Une collecte en 2026
+        # ou une date d'ouverture voisine ne suffit pas à dater un prix.
+        source = source.copy()
+        valid = str(source.get("validite") or "")
+        if valid:
+            source["validite"] = valid
+            if as_of.year == 2027 and valid[:4] == "2026":
+                source.update(reconduction="2027", valeur_origine=value)
+                if field == "charge":
+                    value = RATE_YEAR.sub(lambda m: m[0][:-4]+"2027" if m[1]=="2026" else m[0],value)
+            elif valid[:4] != str(as_of.year):
+                issue = issue or "Autre année tarifaire"
         period = unit(value)
         if field == "pricing" or period == "nuit" or (period and "camping" in value.lower()):
             precision = 15
@@ -111,7 +124,10 @@ def candidates(field, observations):
     selected = [obs for obs in observations if obs["champ"] == field]
     superseded = []
     if field == "seasonal":
-        selected, superseded = pratique.annual_fallback(selected)
+        selected, superseded = pratique.season_fallback(selected)
+    elif field in FIELDS and any(pratique.published_2027(p) for p in selected):
+        superseded = [p for p in selected if p["source"].get("reconduction")]
+        selected = [p for p in selected if not p["source"].get("reconduction")]
     for obs in selected:
         grouped[value_key(field, obs["valeur"])].append(obs)
     historical = []
@@ -222,9 +238,13 @@ def web_source(fact, doc, location):
     kind, family = source_for(fact["url"])
     # Seul un millésime de grille tarifaire lié à l'extrait peut dater le tarif.
     valid = None
-    if fact["champ"] in ("Forfait camping-car", "Forfait journalier"):
+    if fact["champ"] in WEB_FEES | WEB_RATES:
+        years = set(RATE_YEAR.findall(str(fact["documentaire"])))
+        if len(years) == 1:
+            valid = years.pop()
+    if not valid and fact["champ"] in ("Forfait camping-car", "Forfait journalier"):
         before = re.split("forfait journalier|daily rate", doc["extrait"], maxsplit=1, flags=re.I)
-        years = set(re.findall(r"(?:tarifs?|rates?)\s+(20\d\d)\b", before[0], re.I))
+        years = set(RATE_YEAR.findall(before[0]))
         if len(years) == 1 and len(before) > 1:
             valid = years.pop()
     return dict(ref=f"D{fact['document']}", type=kind, origine=family, lieu=location,
@@ -376,18 +396,34 @@ def ranked(point, field, observations):
 
 
 def evaluate(point, observations, blocker="", *, scores=None):
+    # Un montant récent peut être la seule indication de paiement. Il remplace
+    # une ancienne classe 2026, jamais une gratuité elle aussi attestée en 2027.
+    if (any(p["champ"]=="pricing" and p["source"].get("reconduction") for p in observations)
+            and not any(p["champ"]=="pricing" and pratique.published_2027(p) for p in observations)):
+        observations = [*observations, *(dict(p,champ="pricing",valeur="paid",
+                        source={k:v for k,v in p["source"].items() if k!="observation"})
+                        for p in observations if p["champ"]=="charge" and pratique.published_2027(p)
+                        and not p["reserve"] and positive_rate(p["valeur"]))]
     options = {k:ranked(point,k,observations) for k in FIELDS}
     if scores is None and point.get("id") and point.get("kind"):
         scores = confiance.reference(point)["vsf"]
     pricing = point.get("pricing")
     current_rate = point.get("charge")
     rates = options["charge"]
+    # Une gratuité récente rend le montant 2026 caduc. Un simple « payant »
+    # ne renseigne pas le montant et laisse le tarif transposé utilisable.
+    obsolete = []
+    if any(p["valeur"] in ("free","included") and pratique.published_2027(p)
+           for c in options["pricing"] for p in c["preuves"]):
+        obsolete = [p for c in rates for p in c["preuves"] if p["source"].get("reconduction")]
+        if obsolete:
+            rates = ranked(point,"charge",[p for p in observations if p not in obsolete])
     # Un montant positif qualifié prouve le caractère payant pour cette cible
     # seulement. Réutiliser la preuve, sans créer un second vote.
     if not options["pricing"] and confiance.blank(pricing) and rates:
         positive = []
-        for obs in observations:
-            if obs["champ"] == "charge" and not obs["reserve"] and positive_rate(obs["valeur"]):
+        for obs in (p for c in rates for p in c["preuves"]):
+            if not obs["reserve"] and positive_rate(obs["valeur"]):
                 source = obs["source"].copy()
                 source.pop("observation", None)  # Seul le tarif peut valider l'observation du montant.
                 positive.append(dict(obs, champ="pricing", valeur="paid", source=source))
@@ -409,6 +445,8 @@ def evaluate(point, observations, blocker="", *, scores=None):
     elif rates and not positive_rate(rates[0]["valeur"]):
         rate_blocker = rate_blocker or "Aucun montant positif identifié"
     rate = decide("charge", current_rate, rates, rate_blocker, scores=scores)
+    if obsolete:
+        rate["remplacees"] = obsolete
     if effective == "paid" and confiance.blank(current_rate) and not rates and not rate_blocker:
         rate["motif"] = "Montant facultatif, à compléter si disponible"
         rate["facultatif"] = True
@@ -480,8 +518,6 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False, pil
         location = 20 if status == "candidat" or (group["strong"] and p) else 10 if p else 5
         src = web_source(fact, docs[fact["document"]], location)
         for field, value, issue in pairs:
-            if src["validite"] and int(src["validite"]) != as_of.year:
-                issue = "Autre année tarifaire"
             source = dict(src, fact_index=index)
             if field in pratique.SPOT or field in pratique.SERVICE or field == "charge" or (field == "pricing" and value == "free"):
                 source["observation"] = index
@@ -553,7 +589,7 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False, pil
                 return "Lien au service à confirmer"
             return blocker
         rate_blocker = scope(FIELDS)
-        if not rate_blocker and len({o["valeur"] for o in obs if o["champ"]=="pricing"}) > 1:
+        if not rate_blocker and len(candidates("pricing",obs)) > 1:
             rate_blocker = "Contradiction sur le caractère payant"
         scores = confiance.reference(p, detailed=detailed)["vsf"] if ident else None
         decisions = evaluate(p, obs, rate_blocker, scores=scores)
