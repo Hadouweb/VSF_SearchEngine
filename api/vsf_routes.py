@@ -4,7 +4,11 @@ from threading import Lock
 import os
 import json
 from pathlib import Path
-from fastapi import APIRouter, HTTPException
+from typing import Literal
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, Field
+from matching import rapprochements
+from storage import discovery
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from matching.revue import read_review
 from matching.revue_tarifs import with_decisions
@@ -29,14 +33,65 @@ def datatourisme_record(uuid: str):
 
 
 _coverage_lock = Lock()
+REVIEW = Path("/cache/review.json")
 
 
 @lru_cache(maxsize=1)
-def _coverage(path, stamp):
+def _review(path, stamp, choices):
+    review = json.loads(path.read_bytes())
+    try:
+        result = rapprochements.apply(review, dict(choices), path.with_name("production.json"))
+    except ValueError as exc:
+        raise HTTPException(503, "Recalcul indisponible") from exc
+    if path.stat().st_mtime_ns != stamp:
+        raise HTTPException(503, "Actualisation en cours")
+    return result
+
+
+class GPSReview(BaseModel):
+    group: int
+    key: str = Field(pattern=r"^[a-f0-9]{64}$")
+    decision: Literal["accept","reject","undo"]
+    previous: Literal["accept","reject"] | None = None
+
+
+@router.post("/api/vsf/rapprochement")
+def review_gps(request: Request, body: GPSReview):
+    if (os.getenv("DISCOVERY_READONLY") != "1" or not discovery.enabled()
+            or request.url.hostname != "discovery.vanspotfinder.com"
+            or request.headers.get("x-forwarded-proto") != "https"
+            or request.headers.get("origin") != "https://discovery.vanspotfinder.com"
+            or request.headers.get("sec-fetch-site") != "same-origin"
+            or request.headers.get("x-vsf-review") != "gps"):
+        raise HTTPException(403, "Revue privée requise")
+    with _coverage_lock:
+        if not REVIEW.is_file():
+            raise HTTPException(503, "Première lecture de production en attente")
+        stamp = REVIEW.stat().st_mtime_ns
+        choices = discovery.gps_reviews()
+        data = _review(REVIEW, stamp, choices)
+        info = next((g["info"] for g in data["groups"] if g["info"]["groupe"] == body.group), None)
+        if (not info or info.get("gps_key") != body.key or info.get("gps_resolution") != body.previous
+                or (body.decision == "undo") != bool(body.previous)):
+            raise HTTPException(409, "Rapprochement déjà traité ou source modifiée")
+        # Vérifier le recalcul avant de conserver le choix. Aucun accès en écriture à VSF.
+        updated = dict(choices)
+        if body.decision == "undo":
+            del updated[body.key]
+        else:
+            updated[body.key] = body.decision
+        _review(REVIEW, stamp, tuple(sorted(updated.items())))
+        if REVIEW.stat().st_mtime_ns != stamp or not discovery.save_gps_review(
+                body.key, body.group, info.get("gps_previous") or info["spot"], body.decision, body.previous):
+            raise HTTPException(409, "La revue a changé")
+    return {"ok":True}
+
+
+@lru_cache(maxsize=1)
+def _coverage(path, stamp, choices):
     # Construire une seule fois par lecture VSF, sans charger la revue sur mobile.
     from matching.inventory import build
-    with path.open(encoding="utf-8") as stream:
-        review=json.load(stream)
+    review = _review(path, stamp, choices)
     from matching.communal_status import validate
     validate(review)
     return build(review)
@@ -46,25 +101,23 @@ def prepare_review():
     # Le rafraîchissement peut précéder ou suivre le démarrage du conteneur.
     if os.getenv("DISCOVERY_READONLY") == "1":
         try:
-            path = Path("/cache/review.json")
-            if path.is_file():
-                from storage.discovery import enabled
-                if enabled():
-                    with _coverage_lock:
-                        _dossiers(path, path.stat().st_mtime_ns)
+            if discovery.enabled():
+                with _coverage_lock:
+                    discovery.initialize()
+                    if REVIEW.is_file():
+                        _dossiers(REVIEW, REVIEW.stat().st_mtime_ns, discovery.gps_reviews())
         except Exception as exc:
             logging.getLogger(__name__).warning("Préparation de la revue indisponible (%s)", type(exc).__name__)
 
 
 @lru_cache(maxsize=1)
-def _dossiers(path, stamp):
+def _dossiers(path, stamp, choices):
     from matching.dossiers import build
-    with path.open(encoding="utf-8") as file:
-        review = json.load(file)
-    cov = _coverage(path, stamp)
+    review = _review(path, stamp, choices)
+    cov = _coverage(path, stamp, choices)
     if path.stat().st_mtime_ns != stamp or review["meta"]["date"] != cov["date"]:
         raise HTTPException(503, "Actualisation en cours")
-    return build(cov, review.get("nouveautes_dt"))
+    return dict(build(cov, review.get("nouveautes_dt")), gps_version=review["meta"]["gps_version"])
 
 
 @router.get("/api/vsf/revue")
@@ -73,23 +126,25 @@ def local_review(section: str = ""):
         raise HTTPException(404, "Rubrique inconnue")
     try:
         if os.getenv("DISCOVERY_READONLY") == "1":
-            path = Path("/cache/review.json")
+            path = REVIEW
             if not path.is_file():
                 raise HTTPException(503, "Première lecture de production en attente")
             if section == "dossiers":
                 with _coverage_lock:
-                    result = _dossiers(path, path.stat().st_mtime_ns)
+                    result = _dossiers(path, path.stat().st_mtime_ns, discovery.gps_reviews())
                 return JSONResponse(result, headers={"Cache-Control":"no-store"})
             if section in ("status","status.txt"):
                 with _coverage_lock:
-                    result = _coverage(path, path.stat().st_mtime_ns)
+                    result = _coverage(path, path.stat().st_mtime_ns, discovery.gps_reviews())
                 if section == "status.txt":
                     from matching.communal_status import render
                     return PlainTextResponse(render(result["stats"]),headers={
                         "Cache-Control":"no-store",
                         "Content-Disposition":'attachment; filename="discovery-status.txt"'})
                 return JSONResponse(result["stats"], headers={"Cache-Control": "no-store"})
-            return FileResponse(path, media_type="application/json", headers={"Cache-Control": "no-store"})
+            with _coverage_lock:
+                data = _review(path, path.stat().st_mtime_ns, discovery.gps_reviews())
+            return JSONResponse(data, headers={"Cache-Control": "no-store"})
         if section in ("status","status.txt"):
             raise HTTPException(503, "Statistiques de production indisponibles en local")
         data = with_decisions(read_review())

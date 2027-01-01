@@ -127,6 +127,42 @@ function followPage(){
 }
 window.addEventListener("scroll",followPage,{passive:true});
 window.addEventListener("resize",followPage);
+function gpsControls(g){
+    const i=g.info;
+    if(!i.gps_key&&!i.gps_alert)return "";
+    const done=i.gps_resolution;
+    const buttons=done?'<button data-gps="undo">Annuler la décision</button>':
+        `<button data-gps="accept">Valider le rapprochement</button>
+         <button data-gps="reject">Refuser et proposer un nouveau spot</button>`;
+    return `<section class="gps-review${done?" resolved":""}">
+        <div><b>${done?esc(i.decision):"Rapprochement GPS à vérifier"}</b>
+        ${done?"":`<p>${esc(i.gps_alert)} Les données restent en attente.</p>`}
+        <p>${esc(i.nom)} · ${esc([...new Set(g.docs.map(d=>host(d.url)))].join(", "))}</p></div>
+        ${i.gps_key?`<div class="gps-actions">${buttons}</div><span role="status"></span>`:""}
+    </section>`;
+}
+
+async function decideGPS(button,info){
+    const box=button.closest(".gps-review"),status=box.querySelector("[role=status]");
+    box.querySelectorAll("button").forEach(b=>b.disabled=true);
+    status.textContent="Recalcul de la fiche…";
+    try{
+        const response=await fetch("/api/vsf/rapprochement",{method:"POST",
+            headers:{"Content-Type":"application/json","X-VSF-Review":"gps"},
+            body:JSON.stringify({group:info.groupe,key:info.gps_key,previous:info.gps_resolution,decision:button.dataset.gps})});
+        if(response.status===409){
+            status.innerHTML='La fiche a changé. <a href="">Actualiser la revue</a>';
+            return;
+        }
+        if(!response.ok||!(await response.json()).ok)throw Error();
+        if(box.isConnected)location.replace("?groupe="+encodeURIComponent(info.groupe));
+        else location.reload();
+    }catch{
+        status.textContent="Décision non confirmée. Actualisez la revue ou réessayez.";
+        box.querySelectorAll("button").forEach(b=>b.disabled=false);
+    }
+}
+
 export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,price,link,proof}){
     const panel=$("detail"),i=g.info,p=item.point,service=item.kind==="service";
     const showNotes=location.hash==="#description";
@@ -183,7 +219,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
           <button id="copy" aria-label="Copier le lien" title="Copier le lien">${icon("share")}</button>
         </div>
       </div>
-      ${i.gps_alert?`<p class="price-note"><b>Rapprochement GPS à vérifier</b> · ${esc(i.gps_alert)} Les données de la source restent en attente.</p>`:""}
+      ${service?"":gpsControls(g)}
       ${item.reliability?scoreCard(reliability,meta.fiabilite):""}
       <div class="overview">
         ${item.owner?`<button data-target="${esc(item.owner.record.id)}">${icon("back")} ${esc(item.owner.g.info.nom)}</button>`:
@@ -441,6 +477,8 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
     }
     const jumps={};
     panel.querySelector(".profile").onclick=async e=>{
+        const gps=e.target.closest("[data-gps]");
+        if(gps)return decideGPS(gps,i);
         const jump=e.target.closest("[data-jump]")?.dataset.jump;
         if(jump){
             if(onlyChanges)mode(false);

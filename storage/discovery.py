@@ -6,6 +6,11 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS discovery.gps_reviews (
+ source_key text PRIMARY KEY, group_id integer NOT NULL, spot_id bigint NOT NULL,
+ decision text NOT NULL CHECK(decision IN ('accept','reject')),
+ decided_at timestamptz NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS discovery.urls (
  url text PRIMARY KEY, domain text NOT NULL, sha256 text, checked timestamptz NOT NULL,
  etag text, modified text, extractor text, status text NOT NULL
@@ -65,6 +70,22 @@ def initialize():
     with connection() as db:
         db.execute("SELECT pg_advisory_xact_lock(927120)")
         db.execute(SCHEMA)
+
+
+def gps_reviews():
+    with connection(readonly=True) as db:
+        return tuple(db.execute("SELECT source_key, decision FROM discovery.gps_reviews ORDER BY source_key"))
+
+
+def save_gps_review(key, group, spot, decision, previous):
+    with connection() as db:
+        if decision == "undo":
+            result = db.execute("DELETE FROM discovery.gps_reviews WHERE source_key=%s AND decision=%s",
+                                (key, previous))
+        else:
+            result = db.execute("""INSERT INTO discovery.gps_reviews(source_key, group_id, spot_id, decision)
+                                   VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING""", (key, group, spot, decision))
+        return result.rowcount == 1
 
 
 def track(db, rows):

@@ -62,13 +62,15 @@ test("une identité GPS douteuse suspend les propositions par champ et par servi
     const items=proposals([g]);
     assert.equal(items.length,1);
     assert.equal(items[0].kind,"spot");
-    assert.deepEqual(items[0].tags,{review:1});
+    assert.equal(items[0].action,"gps");
+    assert.deepEqual(items[0].tags,{gps:1});
     assert.equal(items[0].facts.length,3);
     const sheet=sheetObservations(items[0]);
-    assert.equal(sheet.filters.review,1);
+    assert.equal(sheet.filters.gps,1);
+    assert.equal(sheet.filters.review,undefined);
     assert.equal(sheet.tags.notes,1);
     assert.equal(sheet.tags.mentions,1);
-    assert.equal(sheet.tags.review,1);
+    assert.equal(sheet.tags.gps,1);
 });
 
 test("une fiche par service proposé, preuves et tarif distincts du spot",()=>{

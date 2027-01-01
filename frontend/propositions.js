@@ -30,8 +30,8 @@ export function proposals(groups){
     for(const g of groups){
         const {facts,services}=g;
         if(g.info.gps_alert&&g.spot){
-            const site=entry(g,"edit","spot",facts,{point:g.spot,candidates:[],related:[]});
-            site.tags={review:1};
+            const site=entry(g,"gps","spot",facts,{point:g.spot,candidates:[],related:[]});
+            site.tags={gps:1};
             entries.push(site);
             continue;
         }
@@ -84,7 +84,7 @@ export function proposals(groups){
         });
         const site=entry(g,action,"spot",siteFacts,{point:g.spot,candidates,related});
         // Un dossier limité à un service ou à un retrait ne compte pas comme modification du spot.
-        if(action==="edit"&&!siteFacts.length)site.contextOnly=true;
+        if(action==="edit"&&!siteFacts.length&&!g.info.gps_resolution)site.contextOnly=true;
         entries.push(site);
     }
     return entries;

@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from matching import candidates, datatourisme, fiabilite, inventory, proximite, revue, tarifs
 from matching.revue_tarifs import document_scores
+from matching.rapprochements import source_key
 
 
 class TestProximite(unittest.TestCase):
@@ -79,6 +80,29 @@ class TestProximite(unittest.TestCase):
         self.assertEqual(next(fiabilite.web_proofs(g, self.spot))["web"], 0)
         targets = tarifs.analyse_group(g, {}, date(2026, 12, 31), identity=True)["cibles"]
         self.assertFalse(any(d["valeurs"] for t in targets for d in t["decisions"].values()))
+
+    def test_manual_gps_decision_only_changes_pending_link(self):
+        data = dict(meta={}, cards=[self.card], events=[], points=[self.spot])
+        pending = revue.build(data)["groups"][0]
+        self.assertTrue(source_key(pending))
+        accepted = revue.build(data, resolutions={970:"accept"})["groups"][0]
+        self.assertTrue(accepted["strong"])
+        self.assertNotIn("gps_alert", accepted["info"])
+        self.assertEqual(accepted["spot"]["id"],self.spot["id"])
+        self.assertNotIn("gps_extended",accepted["info"])
+        refused = revue.build(data, resolutions={970:"reject"})["groups"][0]
+        self.assertFalse(refused["strong"])
+        self.assertIsNone(refused["spot"])
+        self.assertEqual(refused["info"]["categorie"],"Lieu candidat")
+        self.assertEqual(refused["tags"]["spot"],1)
+        self.assertEqual(refused["neighbors"],[self.spot])
+        self.assertEqual(source_key(pending),source_key(revue.build(data)["groups"][0]))
+        for change in (dict(spot=dict(self.spot,lat=49)),dict(docs=[dict(self.doc,url="https://other.fr/")])):
+            self.assertNotEqual(source_key(pending),source_key(dict(pending,**change)))
+        data["points"].append(self.other)
+        matched = revue.build(data, resolutions={970:"reject"})["groups"][0]
+        self.assertTrue(matched["strong"])
+        self.assertIsNone(source_key(matched))
 
     def test_g234_scores_without_reinstating_rejected_evidence(self):
         g = self.group(self.spot)

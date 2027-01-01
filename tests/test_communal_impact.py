@@ -63,7 +63,8 @@ class CommunalImpactTests(unittest.TestCase):
     def test_private_export(self):
         from api import vsf_routes as api
         data=status.summary([],False,"2026-12-30T12:00:00Z")
-        with patch.dict("os.environ",DISCOVERY_READONLY="1"),patch.object(api,"Path",return_value=Path(__file__)), \
+        with patch.dict("os.environ",DISCOVERY_READONLY="1"),patch.object(api,"REVIEW",Path(__file__)), \
+                patch.object(api.discovery,"gps_reviews",return_value=()), \
                 patch.object(api,"_coverage",return_value=dict(stats=data,records=["secret"])):
             result=api.local_review("status.txt")
             self.assertEqual(result.body.decode(),status.render(data))

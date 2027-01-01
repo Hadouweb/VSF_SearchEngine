@@ -177,7 +177,7 @@ def retarget(fact):
     return dict(fact, vsf="", statut=status)
 
 
-def build(data):
+def build(data, *, resolutions=None):
     points, events = defaultdict(list), defaultdict(list)
     for p in data["points"]:
         if p["kind"] == "service" and "maxstay" in p:
@@ -193,7 +193,20 @@ def build(data):
         spots = [p for p in points[gid] if p["kind"] == "spot"]
         services = {p["id"]: dict(p) for p in points[gid] if p["kind"] == "service"}
         info, spot, strong = match_spot(card, spots)
-        changed = strong and info["spot"] != card["info"]["spot"]
+        resolution = (resolutions or {}).get(gid)
+        if resolution and info.get("gps_alert") and spot:
+            info = dict(info, gps_resolution=resolution, gps_previous=spot["id"])
+            info.pop("gps_alert")
+            if resolution == "accept":
+                strong = True
+                info.update(categorie="Correspondance forte", decision=f"Rapprochement validé avec le spot #{spot['id']}.")
+            elif resolution == "reject":
+                info.update(categorie="Lieu candidat", spot=None, nom_vsf=None, distance_m=None, proche=None,
+                            decision=f"Rapprochement refusé avec le spot #{spot['id']}. Nouveau spot proposé depuis la source.")
+                spot = None
+            else:
+                raise ValueError("Décision de rapprochement inconnue")
+        changed = (strong or info.get("gps_resolution") == "reject") and info["spot"] != card["info"]["spot"]
         retired = {int(e["ancien_service"]) for e in events[gid]}
         facts = [compare(retarget(f) if changed else f, spot, strong, services, retired)
                  for f in pratique.opening_facts(card["faits"]) if f["champ"] != "Site web"

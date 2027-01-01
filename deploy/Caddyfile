@@ -26,6 +26,23 @@ https://discovery.vanspotfinder.com {
         X-Robots-Tag noindex
     }
     encode zstd gzip
+    @gps {
+        method POST
+        path /api/vsf/rapprochement
+        header Origin https://discovery.vanspotfinder.com
+        header Sec-Fetch-Site same-origin
+        header X-VSF-Review gps
+        header Content-Type application/json
+    }
+    handle @gps {
+        request_body {
+            max_size 2KB
+        }
+        reverse_proxy engine:8017 {
+            header_up -Authorization
+            header_up -Cookie
+        }
+    }
     @review {
         method GET HEAD
         path / /vsf/revue /static/* /api/vsf/revue /api/vsf/datatourisme/* /api/vsf/fond /api/search /api/documents/* /api/osm/bretagne/dossier/*

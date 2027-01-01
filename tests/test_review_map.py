@@ -41,11 +41,13 @@ class MapTests(unittest.TestCase):
         allowed = {"/", "/vsf", "/vsf/revue", "/api/vsf/revue", "/api/vsf/fond",
                    "/api/vsf/datatourisme/{uuid}", "/api/documents/{document_id}",
                    "/api/documents/{document_id}/raw", "/api/search", "/static/{asset:path}",
-                   "/api/osm/bretagne/dossier/{gid}"}
+                   "/api/osm/bretagne/dossier/{gid}", "/api/vsf/rapprochement"}
         from fastapi.routing import APIRoute
         from api.main import vsf_router, osm_router
         routes = [*app.routes, *vsf_router.routes, *osm_router.routes]
         self.assertEqual({r.path for r in routes if isinstance(r, APIRoute)}, allowed)
+        self.assertEqual({r.path for r in routes if isinstance(r, APIRoute) and "POST" in r.methods},
+                         {"/api/vsf/rapprochement"})
         self.assertIn("/api/vsf/revue", app.openapi()["paths"])
         for asset in (ROOT / "frontend").iterdir():
             if asset.suffix not in (".html", ".js", ".css"):

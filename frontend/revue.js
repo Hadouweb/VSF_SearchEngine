@@ -17,6 +17,7 @@ function link(url, label="") {
     return esc(url);
 }
 const labels = {
+    gps:"Rapprochement en attente",
     all:"Tous", enrich:"Enrichissement", correct:"Correction", spot:"Nouveau spot",
     service:"Nouveau service", restrict:"Restriction", conflict:"Contradiction",
     delete:"Suppression proposée", history:"Retrait ou fusion", confirm:"Confirmation",
@@ -80,7 +81,7 @@ function proof(f,open,focusId){
         <p>Lecture initiale · ${esc(f.statut)} · ${esc(reference)}</p>
         <small class="hash">SHA-256 · ${esc(f.sha256)}</small></details></section>`;
 }
-const sections={edit:"Modifications",new:"Nouveaux"};
+const sections={edit:"Modifications",new:"Nouveaux",gps:"Rapprochements à vérifier"};
 const kinds={spot:"Spots",service:"Services"};
 const tags=["enrich","correct","conflict","review","restrict","confirm","delete",...contextTags];
 const groupId=item=>item.g.info.groupe;
@@ -97,6 +98,7 @@ function itemButton(x){
     const keys=[filter,...order].filter((k,pos,list)=>x.tags[k]&&list.indexOf(k)===pos);
     let chips=keys.slice(0,2).map(k=>badge(k,x.tags[k]>1?x.tags[k]:"")).join("");
     if(x.action==="new")chips=x.uncertain?badge("review"):badge(x.kind);
+    if(x.action==="gps")chips=badge("gps");
     const ref=x.point?(x.kind==="service"?"Service":"Spot")+" #"+x.point.id:x.g.compact?"":"G"+i.groupe;
     return `<button class="result" data-index="${x.index}" aria-pressed="${current===x}">
         <span class="line"><small>${esc(i.commune)}</small><small>${esc(ref)}</small></span>
@@ -117,12 +119,12 @@ function updateFilters(){
     const base=scope.filter(x=>x.kind===kind);
     const options=(pairs,v)=>pairs.map(([key,name])=>`<option value="${esc(key)}" ${v===key?"selected":""}>${esc(name)}</option>`).join("");
     const equipment=[...new Set(base.map(x=>x.serviceType).filter(Boolean))].map(k=>[k,types[k]||k]);
-    $("facets").innerHTML=`<div class="scope">${Object.entries(kinds).map(([k,name])=>
+    $("facets").innerHTML=`<div class="scope" ${action==="gps"?"hidden":""}>${Object.entries(kinds).map(([k,name])=>
         `<button data-kind="${k}" aria-pressed="${k===kind}">${name} <b>${scope.filter(x=>x.kind===k).length}</b></button>`).join("")}</div>
         <select id="city" aria-label="Commune"><option value="">Toutes les communes</option>
         ${options([...cities].sort((a,b)=>a[1].localeCompare(b[1],"fr")),city)}</select>
         ${kind==="service"?`<select id="category" aria-label="Équipement"><option value="">Tous les équipements</option>${options(equipment,category)}</select>`:""}
-        <select id="change" aria-label="Observation"><option value="all">Toutes les observations</option>
+        <select id="change" aria-label="Observation" ${action==="gps"?"hidden":""}><option value="all">Toutes les observations</option>
         ${options(tags.filter(k=>base.some(x=>x.tags[k])).map(k=>[k,labels[k]]),filter)}</select>`;
     $("city").onchange=e=>{city=e.target.value;reset();};
     $("change").onchange=e=>{filter=e.target.value;current=null;refresh(true,true);};
@@ -180,20 +182,21 @@ function restore(){
     const p=new URLSearchParams(location.search);
     const group=p.get("groupe"),id=p.get("service"),spot=p.get("spot"),candidate=p.get("nouveau");
     const legacy=p.get("section");
-    action=legacy==="new"||legacy==="unassigned"||candidate?"new":"edit";
+    action=legacy==="gps"?"gps":legacy==="new"||legacy==="unassigned"||candidate?"new":"edit";
     kind=p.get("cible")==="service"||id||candidate?"service":"spot";
     const requested=p.get("fiche")||group;
     current=byId.get(requested)||byId.get(group+"/"+(candidate||"spot"))||entries.find(x=>String(groupId(x))===group&&x.kind===kind&&
         (!candidate||x.serviceType===candidate)&&(!id||x.point?.id===Number(id)));
     if(!current&&id)current=byId.get("service-"+id);
-    if(!current&&spot)current=byId.get("spot-"+spot);
+    if(!current&&spot)current=byId.get("spot-"+spot)||entries.find(x=>x.action==="gps"&&x.point.id===Number(spot));
     if(!current&&p.has("document"))current=entries.find(x=>x.g.docs.some(d=>d.id===Number(p.get("document"))));
     if(!current&&!p.size)current=entries.find(x=>x.action===action&&x.kind===kind)??entries[0];
     missing=!!(requested||id||spot)&&!current;
     if(current){kind=current.kind;action=current.action;}
+    if(action==="gps")kind="spot";
     city=entries.some(x=>town(x)===p.get("commune"))?p.get("commune"):"";
     category=kind==="service"&&Object.hasOwn(types,p.get("equipement"))?p.get("equipement"):"";
-    filter=tags.includes(p.get("type"))?p.get("type"):legacy==="remove"?"delete":"all";
+    filter=action==="gps"?"all":tags.includes(p.get("type"))?p.get("type"):legacy==="remove"?"delete":"all";
     $("query").value=p.get("q")||"";
     const panel=location.hash==="#tarifs"?"moteur":location.hash.slice(1);
     refresh();
@@ -235,7 +238,7 @@ function start({data,web}){
     const production=meta.source==="production", captured=new Date(meta.date);
     const refreshStamp=()=>{
         const stale=production && Date.now()-captured.getTime()>35*60*1000;
-        $("stamp").textContent=(production?"Production · ":"")+"Lecture seule · "+
+        $("stamp").textContent=(production?"Production · ":"")+"VSF en lecture seule · "+
             captured.toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"})+
             (stale?" · Données à actualiser":"");
     };
@@ -244,7 +247,9 @@ function start({data,web}){
     $("summary").textContent=web?"Spots et services":"Sources web indisponibles";
     $("filters").onclick=e=>{
         const b=e.target.closest("[data-action]");if(!b)return;
-        action=b.dataset.action;reset();
+        action=b.dataset.action;
+        if(action==="gps")kind="spot";
+        reset();
     };
     $("facets").onclick=e=>{
         const b=e.target.closest("[data-kind]");if(!b)return;
@@ -255,7 +260,8 @@ function start({data,web}){
         const ref=/^(service|spot|g)\s*#?(\d+)$/i.exec($("query").value.trim());
         if(ref){
             const key=ref[1].toLowerCase(),id=Number(ref[2]);
-            current=key==="g"?parent(groups.find(g=>g.info.groupe===id)):byId.get(key+"-"+id);
+            current=key==="g"?parent(groups.find(g=>g.info.groupe===id)):byId.get(key+"-"+id)||
+                entries.find(x=>x.kind===key&&x.point?.id===id);
             if(current){action=current.action;kind=current.kind;city=category="";filter="all";}
         }
         refresh(true);
@@ -290,7 +296,7 @@ async function readReview(retry=true){
         return response.json();
     };
     const [data,web]=await Promise.all([read(""),read("?section=dossiers").catch(()=>null)]);
-    if(web&&web.date!==data.meta.date){
+    if(web&&(web.date!==data.meta.date||web.gps_version!==data.meta.gps_version)){
         if(retry)return readReview(false);
         return {data,web:null};
     }

@@ -108,16 +108,17 @@ export function sheetObservations(item){
     for(const row of rows){
         for(const n of row.facts){
             const f=facts[n];
-            let tag=item.g.info.gps_alert?"review":f.tag;
+            let tag=item.action==="gps"?"gps":item.g.info.gps_alert?"review":f.tag;
             if(service&&f.indirect?.includes(p.id))tag="indirect";
-            else if(tag==="review"&&contextTags.includes(row.section))tag=row.section;
+            else if(["review","gps"].includes(tag)&&contextTags.includes(row.section))tag=row.section;
             if(tag!==f.tag)facts[n]={...f,tag};
             tags[tag]=(tags[tag]||0)+1;
         }
     }
     // Garder dans les filtres les décisions sans extrait et les contrôles d'identité.
     const filters={...item.tags,...tags};
-    if(item.g.info.gps_alert)filters.review=1;
+    if(item.action==="gps")filters.gps=1;
+    else if(item.g.info.gps_alert)filters.review=1;
     else if(item.uncertain||Object.values(item.record?.decisions||{}).some(d=>d.action==="arbitrer"))
         filters.review=tags.review||1;
     else if(!tags.review)delete filters.review;
