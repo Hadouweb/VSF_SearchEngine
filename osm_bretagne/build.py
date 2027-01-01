@@ -282,6 +282,8 @@ def main(argv=None):
     if meta.get("sequence") != seq or meta.get("rules") != VERSION or meta.get("vsf_date") != vsf.snapshot():
         extract(path, refs)
     build(refs, seq)
+    from .contours import build as build_contours
+    build_contours(path)
 
 
 if __name__=="__main__":

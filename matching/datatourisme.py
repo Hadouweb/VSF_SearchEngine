@@ -8,7 +8,8 @@ import json
 import re
 
 from crawler.datatourisme import DIRECTORY
-from matching.identite import SERVICES, coords, name_key, same_spot, website_key, municipal_homepage, camping_identity
+from matching.identite import SERVICES, coords, name_key, same_spot, website_key, municipal_homepage
+from matching import lieux
 from matching.service_evidence import distance_m
 from matching import proximite
 from matching.pratique import MONTHS, PERIOD_SEPARATOR
@@ -125,9 +126,16 @@ def practical(text, area):
 
 def spot_type(item, title):
     types = set(item["type"])
-    if "Camping" in types or ("CampingAndCaravanning" in types and "camping" in title.lower()):
+    area = "CamperVanArea" in types
+    title_area = re.search(r"^aire (?:d.accueil|de stationnement|de camping.cars?|de services?)", title, re.I)
+    if area and title_area:
+        return "Parking CC"
+    if "Camping" in types or ("CampingAndCaravanning" in types and (
+            not area or re.search(r"\bcamping\b(?![- ]cars?)|yelloh", title, re.I)
+            or any(re.search(r"(?:notre|ce) camping|^camping familial", fr(d.get("description")), re.I)
+                   for d in item.get("hasDescription", [])))):
         return "Camping"
-    if "CamperVanArea" in types:
+    if area:
         return "Parking CC"
 
 
@@ -144,16 +152,23 @@ def match(group, data, source_for):
     # La distance au document web peut être nulle alors que le spot VSF est loin.
     alert = group["info"].get("gps_alert")
     limit = proximite.LIMIT_M
-    identity = group["info"].get("gps_identity")
+    category = spot_type(item, title)
+    target = group.get("spot") or {}
+    identity = group["info"].get("gps_identity") and target.get("type") == "Camping"
+    reason = ""
+    if target and not alert and category == "Camping" and target["type"] != "Camping":
+        alert = "Le camping décrit ne correspond pas au type du spot."
     if group.get("spot") and not alert and identity:
         # La concordance d'un document web ne vaut pas pour un autre producteur.
         sites = [url for c in item.get("hasContact", []) for url in c.get("homepage", [])]
-        candidate = camping_identity([pos], [group["spot"], *group.get("neighbors", ())],
-                                      group["info"]["commune"], [(title, spot_type(item, title), sites)])
-        if not (candidate and candidate[1]["id"] == group["spot"]["id"] and candidate[2]):
-            alert = "La position, le nom, le type ou le site web ne confirme pas le camping retenu."
-        elif candidate[0] > limit:
-            limit = proximite.EXTENDED_LIMIT_M
+        candidate = lieux.camping([pos], [target, *group.get("neighbors", ())],
+                                   group["info"]["commune"], [(title, category, sites)])
+        if not (candidate and candidate.spot["id"] == target["id"] and candidate.confirmed):
+            alert = "Les preuves propres à DATAtourisme ne confirment pas le camping retenu."
+        else:
+            reason = candidate.reason
+            if distance_m(pos["lat"], pos["lon"], target) > limit:
+                limit = proximite.EXTENDED_LIMIT_M
     elif group.get("spot") and not alert:
         if (exact and same_spot(group["spot"], title, spot_type(item, title), group["info"]["commune"])
                 and proximite.located(group["spot"]) and distance_m(pos["lat"], pos["lon"], group["spot"]) > limit):
@@ -164,8 +179,7 @@ def match(group, data, source_for):
     if alert:
         record["motif"] = alert
     elif exact and spot_source:
-        record["motif"] = ("Camping confirmé par le nom, le type et le site web." if identity
-                           else f"Fiche de spot la plus proche à {limit} m maximum")
+        record["motif"] = reason or f"Fiche de spot la plus proche à {limit} m maximum"
         if limit == proximite.EXTENDED_LIMIT_M:
             record["gps_extended"] = True
     return record

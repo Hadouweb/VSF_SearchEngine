@@ -8,7 +8,7 @@ import re
 from matching import datatourisme as dt, vsf_reader
 from matching.identite import name_key, website_key
 from matching.service_evidence import distance_m
-from matching import proximite
+from matching import lieux, proximite
 from osm_bretagne.routes import connect as osm_connect
 
 SERVICES = {"water", "dump", "toilets", "shower", "electricity", "picnic_table"}
@@ -121,11 +121,7 @@ def extract(item,stamp):
         return
     types = set(item["type"])
     area = "CamperVanArea" in types
-    label_area = re.search(r"^aire (?:d.accueil|de stationnement|de camping.cars?|de services?)",name,re.I)
-    camp = "CampingAndCaravanning" in types and not label_area and (
-        not area or "Camping" in types or re.search(r"\bcamping\b(?![- ]cars?)|yelloh",name,re.I)
-        or re.search(r"(?:notre|ce) camping|^camping familial",text,re.I))
-    camp = bool(camp)
+    camp = record["fields"].get("category") == "Camping"
     outdoor = OUTDOOR.search(name) and not set(types).intersection({"BeachClub","AmusementPark","ThemePark","SwimmingPool"})
     if not (camp or area or outdoor):
         return
@@ -169,6 +165,15 @@ def shortlist(p,near,owned):
              (d<=120 or d<=600 and similar(p["key"],q["key"]))]
     match = proximite.closest(spots) if p["spot"] or p["area"] or p["camp"] else None
     host = reference(match[1], match[0]) if match else None
+    if host and p["camp"] and (host["type"] != "Camping" or
+            lieux.competing_camp(p, match[1], p["name"], p["city"])):
+        website = p["record"]["fields"].get("website")
+        choice = lieux.camping([p], [q for d,q in spots if d <= proximite.EXTENDED_LIMIT_M], p["city"],
+                                [(p["name"], "Camping", [website] if website else [])])
+        if choice and choice.confirmed:
+            host = reference(choice.spot, distance_m(p["lat"], p["lon"], choice.spot))
+        else:
+            host["pending"] = True
     osm = [(d,q) for d,q in near if q["kind"]=="osm"]
     suggestions = {}
     rejected = Counter()
@@ -229,7 +234,9 @@ def discover(capture,groups):
         if not proposals:
             continue
         selected.add(dict(p,proposals=proposals,host=host))
-        records.append(dict(dt=p["record"],commune=p["city"],insee=p["insee"],host=host,neighbors=neighbors,
+        pending = host and host.get("pending")
+        records.append(dict(dt=p["record"],commune=p["city"],insee=p["insee"],host=None if pending else host,
+                            pending_host=host if pending else None,neighbors=neighbors,
                             proposals=proposals,spot=p["spot"],camp=p["camp"]))
     summary = dict(collecte=stamp,vsf=capture["meta"]["date"],total=len(catalog),eligible=len(eligible),
                    exclusions=stats,retenus=Counter(k for r in records for k in r["proposals"]))

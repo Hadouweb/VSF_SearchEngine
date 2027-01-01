@@ -8,7 +8,7 @@ import re
 from urllib.parse import urlsplit
 from crawler.versions import translated_documents, version
 from matching.faits import DICTIONARY, LABELS, interpret, service_type
-from matching import identite, pratique, proximite
+from matching import contours, identite, lieux, pratique, proximite
 from matching.service_evidence import distance_m
 
 CACHE = Path(os.getenv("DISCOVERY_CAPTURE") or Path(__file__).resolve().parents[1] / "data/revue/docker.json")
@@ -127,7 +127,7 @@ def preferred_card(card):
     return dict(card, info=info, docs=docs, faits=facts)
 
 
-def match_spot(card, spots):
+def match_spot(card, spots, services=()):
     info = card["info"]
     previous = next((p for p in spots if p["id"] == info["spot"]), None)
     # Les dossiers d'équipements seuls ne décrivent pas un spot.
@@ -138,27 +138,21 @@ def match_spot(card, spots):
                            or d.get("lon") is not None)]
     match = proximite.common(positions, spots)
     extended = False
-    if match and match[1].get("type") == "Parking":
-        alternative = identite.camping_from_docs(positions, spots, info["commune"], card["docs"])
-        if alternative:
-            gap, camping, verified = alternative
-            meters = f"{gap:.1f}".replace(".", ",")
-            parking = f"Parking #{match[1]['id']} à {match[0]:.1f} m".replace(".", ",")
-            spot = dict(camping, distance=round(gap, 1))
-            extended = any(distance_m(pos["lat"], pos["lon"], spot) > proximite.LIMIT_M
-                           for pos in positions)
-            info = dict(info, spot=spot["id"], nom_vsf=spot.get("name"), distance_m=round(gap, 2),
-                        proche=None, gps_identity=True, gps_extended=extended)
-            if not verified:
-                reason = (f"Camping #{spot['id']} à {meters} m. Le nom et le type concordent, "
-                          f"mais le site web ne confirme pas l’identité. {parking} écarté.")
-                return dict(info, categorie="Identité incertaine", gps_alert=reason, decision=reason), spot, False
-            reason = (f"Camping #{spot['id']} à {meters} m identifié par son nom, son type et son site web. "
-                      f"{parking} écarté car la source décrit le camping.")
-            return dict(info, categorie="Correspondance forte", gps_match=True, decision=reason), spot, True
+    choice = lieux.assess(card, positions, spots, match, services)
+    if choice:
+        gap = distance_m(source["lat"], source["lon"], choice.spot)
+        spot = dict(choice.spot, distance=round(gap, 1))
+        extended = any(distance_m(p["lat"], p["lon"], spot) > proximite.LIMIT_M for p in positions)
+        reason = f"{spot['type']} #{spot['id']} à {gap:.1f} m. ".replace(".", ",", 1) + choice.reason
+        if match and match[1]["id"] != spot["id"]:
+            reason += f" {match[1]['type']} #{match[1]['id']} à {match[0]:.1f} m écarté.".replace(".", ",", 1)
+        info = dict(info, spot=spot["id"], nom_vsf=spot.get("name"), distance_m=round(gap, 2),
+                    proche=None, gps_identity=True, gps_extended=extended, decision=reason)
+        if not choice.confirmed:
+            return dict(info, categorie="Identité incertaine", gps_alert=reason), spot, False
+        return dict(info, categorie="Correspondance forte", gps_match=True), spot, True
     if not match and card["docs"]:
-        # Choisir le plus proche avant de vérifier son identité. Ne jamais
-        # sauter un parking plus proche pour privilégier un nom concordant.
+        # Le nom seul ne permet pas de sauter le voisin le plus proche.
         candidate = proximite.common(positions, spots, limit=proximite.EXTENDED_LIMIT_M)
         if candidate and all(identite.corroborates(candidate[1], doc, info.get("commune"))
                              for doc in card["docs"]):
@@ -211,7 +205,7 @@ def build(data, *, resolutions=None):
         gid = info["groupe"]
         spots = [p for p in points[gid] if p["kind"] == "spot"]
         services = {p["id"]: dict(p) for p in points[gid] if p["kind"] == "service"}
-        info, spot, strong = match_spot(card, spots)
+        info, spot, strong = match_spot(card, spots, services.values())
         resolution = (resolutions or {}).get(gid)
         if resolution and info.get("gps_alert") and spot:
             info = dict(info, gps_resolution=resolution, gps_previous=spot["id"])
@@ -242,12 +236,16 @@ def build(data, *, resolutions=None):
         if events[gid]:
             tags["history"] = len(events[gid])
         counts.update(tags.keys())
+        position = dict(lat=info.get("latitude"), lon=info.get("longitude"))
+        areas = contours.around(position, spot) if proximite.located(position) else []
         groups.append(dict(info=info, spot=spot, strong=strong, facts=facts, tags=tags,
+                           contours=areas,
                            neighbors=[p for p in spots if not spot or p["id"] != spot["id"]],
                            services=list(services.values()), events=events[gid],
                            docs=[{k: d.get(k) for k in ("id","url","lang","date","lat","lon","extrait","hash")}
                                  for d in card["docs"]]))
-    return dict(meta={**data["meta"], "dictionnaire": DICTIONARY["version"]}, groups=groups, counts=counts)
+    return dict(meta={**data["meta"], "dictionnaire": DICTIONARY["version"],
+                      "date_contours": contours.index().date}, groups=groups, counts=counts)
 
 
 @lru_cache(maxsize=1)

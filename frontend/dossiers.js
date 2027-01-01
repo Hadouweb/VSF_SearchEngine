@@ -52,10 +52,10 @@ function fromRecord(row){
 
 function tourism(data){
     const rows=[];
-    for(const {dt,proposals,commune,host} of data?.records||[]){
+    for(const {dt,proposals,commune,host,pending_host} of data?.records||[]){
         for(const [code,proposal] of Object.entries(proposals)){
             const service=code!=="spot",name=dt.fields.name;
-            const differentType=host?.type==="Parking"&&dt.fields.category==="Camping";
+            const differentType=pending_host||host&&host.type!=="Camping"&&dt.fields.category==="Camping";
             const source={url:"/api/vsf/datatourisme/"+dt.uuid,date:dt.maj};
             const proofs=[{...source,field:service?"category":"name",value:service?serviceTypes[code]||code:name,
                 excerpt:proposal.evidence}];
@@ -65,7 +65,7 @@ function tourism(data){
             rows.push({id:"dt-"+dt.uuid+"-"+code,city:commune,name,host:service?name:null,type:code,
                 parent:service?(proposals.spot?"dt-"+dt.uuid+"-spot":host&&!differentType?"spot-"+host.id:null):null,
                 kind:service?"service":"spot",state:"review",statuses:["review"],decisions:{},proofs,
-                reason:differentType?"Rattachement à vérifier entre le camping et le parking voisin.":proposal.evidence,
+                reason:differentType?"Rattachement à vérifier entre le camping et le spot voisin #"+(pending_host||host).id+".":proposal.evidence,
                 groups:[],lat:dt.position?.lat,lon:dt.position?.lon});
         }
     }

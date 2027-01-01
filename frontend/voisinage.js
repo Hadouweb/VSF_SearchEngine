@@ -61,12 +61,32 @@ function frame(view){
     const dy=Math.max(.001,...points.map(c=>Math.abs(c[1]-lat)));
     map.fitBounds([[lon-dx,lat-dy],[lon+dx,lat+dy]],{padding:Math.min(54,canvas.clientHeight/4,canvas.clientWidth/4),maxZoom:15,duration:0});
 }
+function shapes(view){
+    if(!view||!map)return;
+    if(!map.isStyleLoaded()&&!map.getSource("discovery-osm")){
+        const instance=map;
+        map.once("idle",()=>{if(instance===map&&view===active)shapes(view);});
+        return;
+    }
+    const data={type:"FeatureCollection",features:view.areas.map(a=>({
+        type:"Feature",properties:{color:pictos[a.type]?.[0]||"#245942"},
+        geometry:{type:"MultiPolygon",coordinates:a.polygons}
+    }))};
+    const previous=map.getSource("discovery-osm");
+    if(previous){previous.setData(data);return;}
+    map.addSource("discovery-osm",{type:"geojson",data});
+    map.addLayer({id:"discovery-fill",type:"fill",source:"discovery-osm",
+        paint:{"fill-color":["get","color"],"fill-opacity":0.16}});
+    map.addLayer({id:"discovery-border",type:"line",source:"discovery-osm",
+        paint:{"line-color":["get","color"],"line-width":2}});
+}
 function render(view){
     if(view!==active||!view.root.isConnected)return;
     markers.forEach(m=>m.remove());
     markers=[...view.others,view.focus].map(p=>new sdk.Marker({element:mark(view,p),anchor:"center"})
         .setLngLat(coords(p)).addTo(map));
     view.controls.hidden=false;
+    shapes(view);
     frame(view);
 }
 function offline(view){
@@ -75,6 +95,19 @@ function offline(view){
     const width=canvas.clientWidth||480,height=canvas.clientHeight||260;
     const bounds=Math.max(100,...view.others.map(p=>meters(view.focus,p)));
     const scale=(Math.min(width,height)-66)/2/bounds;
+    const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+    svg.setAttribute("width","100%");svg.setAttribute("height","100%");
+    for(const a of view.areas){
+        const path=document.createElementNS(svg.namespaceURI,"path");
+        const color=pictos[a.type]?.[0]||"#245942";
+        const project=([x,y])=>[width/2+(x-view.focus.lon)*111195*Math.cos(view.focus.lat*Math.PI/180)*scale,
+            height/2-(y-view.focus.lat)*111195*scale].join(",");
+        path.setAttribute("d",a.polygons.flat().map(r=>"M"+r.map(project).join("L")+"Z").join(""));
+        path.setAttribute("fill-rule","evenodd");path.setAttribute("fill",color);
+        path.setAttribute("fill-opacity","0.16");path.setAttribute("stroke",color);
+        svg.append(path);
+    }
+    plot.append(svg);
     for(const p of [...view.others,view.focus]){
         const pin=mark(view,p);
         pin.style.left=(50+100*(p.lon-view.focus.lon)*111195*Math.cos(view.focus.lat*Math.PI/180)*scale/width)+"%";
@@ -99,6 +132,7 @@ async function initialize(){
         navigationControl:false,geolocateControl:false,scaleControl:false,fullscreenControl:false,
         projectionControl:false,scrollZoom:false,dragRotate:false,maxZoom:20});
     const instance=map;
+    map.on("style.load",()=>{if(instance===map)shapes(active);});
     map.on("error",event=>{
         if(!active||map!==instance)return;
         const status=Number(event.error?.status);
@@ -130,6 +164,10 @@ export function showArea(root,item,pointTitle){
     const dt=g.datatourisme;
     if(dt?.fields&&(!fromSource||meters(focus,dt.position)>0))others.unshift({...dt.position,id:dt.uuid,dt:true,type:"DATAtourisme",
         name:dt.fields.name+(dt.etat==="piste"?" · À vérifier":"")});
+    if(!fromSource&&kind==="spot"&&point&&valid(source)&&g.docs?.length&&meters(focus,source)>1
+            &&!others.some(p=>p.dt&&meters(p,source)<2)){
+        others.unshift({...source,source:true,type:"Source web"});
+    }
     root.innerHTML=`<section class="area-view" aria-label="Carte du lieu et des spots voisins">
         <div class="geo-label"></div><small class="geo-notice"></small>
         <div class="geo-controls" hidden><button data-map="style"></button>
@@ -139,7 +177,18 @@ export function showArea(root,item,pointTitle){
         <div class="area-around"><h3>${fromSource?"Autour de la source":dt?.fields?"Source et spots autour":"Spots autour"} <span>${others.length}</span></h3><div class="area-list"></div></div>`;
     const pane=root.querySelector(".area-view"),list=root.querySelector(".area-list");
     const controls=root.querySelector(".geo-controls"),notice=root.querySelector(".geo-notice");
-    const view=active={root,focus,label,others,pointTitle,list,controls,notice};
+    const view=active={root,focus,label,others,pointTitle,list,controls,notice,areas:g.contours||[]};
+    if(view.areas.length){
+        const legend=element("div","geo-contours");
+        for(const type of new Set(view.areas.map(a=>a.type))){
+            const label=element("span","",type);
+            label.style.borderColor=pictos[type]?.[0]||"#245942";
+            legend.append(label);
+        }
+        const credit=element("a","","© OSM");
+        credit.href="https://www.openstreetmap.org/copyright";credit.target="_blank";credit.rel="noopener noreferrer";
+        legend.append(credit);pane.append(legend);
+    }
     pane.prepend(canvas);
     const caption=pane.querySelector(".geo-label");
     caption.textContent=label;
@@ -159,7 +208,7 @@ export function showArea(root,item,pointTitle){
     for(const p of others){
         const b=element("button","area-neighbor");
         const title=element("span","");
-        title.append(element("b","",p.name||p.type),element("small","",distance(meters(focus,p))+" · "+p.type+(p.dt?"":" #"+p.id)));
+        title.append(element("b","",p.name||p.type),element("small","",distance(meters(focus,p))+" · "+p.type+(p.dt||p.source?"":" #"+p.id)));
         b.append(icon(p),title);
         b.onclick=()=>select(view,p);
         list.append(b);

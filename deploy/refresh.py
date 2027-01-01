@@ -59,6 +59,8 @@ def refresh(stream):
     review = build(capture)
     candidates = discover(dict(meta=zone, points=around, bounds=proofs["bounds"]), review["groups"])
     enriched = with_decisions(review)
+    if enriched["meta"].get("date_contours") and enriched["meta"]["date_contours"] != enriched["meta"].get("date_osm"):
+        raise ValueError("Les contours et l’index OSM doivent provenir du même extrait")
     if "date_osm" not in enriched["meta"] or not enriched["meta"]["datatourisme"]["total"]:
         raise ValueError("Sources indisponibles")
     enriched["nouveautes_dt"] = candidates

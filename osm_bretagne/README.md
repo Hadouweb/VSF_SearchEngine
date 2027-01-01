@@ -10,6 +10,8 @@ Après changement de référence, utiliser `python -m osm_bretagne.build CHEMIN_
 
 ## Index régional
 
+La construction produit également `data/osm_contours.jsonl.gz` à partir du même extrait. Pour le reconstruire seul, exécuter `python -m osm_bretagne.contours CHEMIN_DU_PBF`. L’archive contient les contours des parkings, aires et campings, ainsi que leurs variantes de nom. Elle reste hors Git et accompagne les entrées privées du VPS, au même niveau que `proofs.json`. La synchronisation refuse de publier si les dates de l’index et des contours diffèrent. Sans fichier de contours, les vérifications géométriques ne sont pas disponibles.
+
 Le PBF doit être situé dans `data/osm/bretagne`. La commande `python -m osm_bretagne.build CHEMIN_DU_PBF` utilise le numéro de séquence et les règles de sélection. Conserver le PBF actif, sa somme de contrôle et le schéma `osm_source` des objets correspondant aux règles courantes. Changer la version des règles si leur sélection évolue.
 
 Sous Windows, `.\OSM-Bretagne.ps1` ouvre la revue locale. L’option `-Verifier` consulte la séquence distante. L’option `-Actualiser` applique les différences régionales sur demande explicite. En cas de trou de réplication, vérifier l’extrait et la somme de contrôle fournis par Geofabrik. Respecter l’attribution aux contributeurs OpenStreetMap et la licence ODbL.

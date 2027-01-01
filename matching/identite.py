@@ -123,7 +123,7 @@ def current(point, field):
 
 
 def spot_category(criteria, title):
-    if re.search(r"terrain de camping|graded campsite|klassifizierter campingplatz|aire dans un camping", criteria, re.I):
+    if re.search(r"terrain de camping|camp de tourisme|graded campsite|klassifizierter campingplatz|aire dans un camping", criteria, re.I):
         return "Camping"
     if re.search(r"parking space for camper vans|avec une aire de stationnement intégrée|motorhome service area with parking|mit parkplätzen", criteria, re.I):
         return "Parking CC"
@@ -194,7 +194,7 @@ def camping_identity(positions, spots, commune, sources):
     return distance, spot, verified
 
 
-def camping_from_docs(positions, spots, commune, docs):
+def document_identities(docs):
     sources = []
     for doc in docs:
         title, criteria, sites = archived_fields(doc.get("hash"))
@@ -203,7 +203,7 @@ def camping_from_docs(positions, spots, commune, docs):
         if portal and any((key := website_key(url)) and key[0] == portal[0] and not key[2] for url in sites):
             sites = ()
         sources.append((title, spot_category(criteria, title), sites))
-    return camping_identity(positions, spots, commune, sources)
+    return sources
 
 
 def web_values(doc):

@@ -27,6 +27,7 @@ def package():
     (OUT / "read.sql").write_bytes(sql.encode("ascii"))
     catalog = max((DATA / "datatourisme").glob("*.json.gz"))
     files = [catalog,
+             DATA / "osm_contours.jsonl.gz",
              DATA / "explorations/preuves.json", DATA / "revue/sdk/maptiler.js",
              DATA / "revue/sdk/maptiler.css"]
     with tempfile.TemporaryDirectory(dir=OUT) as directory:
