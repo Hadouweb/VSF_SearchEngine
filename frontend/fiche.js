@@ -1,5 +1,5 @@
 import {sections,contextTags} from "./observations.js";
-import {titles,titleFor,decisionTarget,decisionButton,decisionLabel,sourceScores,decisionDetails,confidenceLine,factScore,ratingLine} from "./tarifs.js";
+import {titles,titleFor,decisionTarget,decisionButton,decisionLabel,sourceScores,decisionDetails,confidenceLine,factScore,ratingLine,satelliteLink} from "./tarifs.js";
 import {showArea} from "./voisinage.js";
 import {pictos} from "./pictos.js";
 import {scoreCard,scoreBadge,scoreProofs} from "./fiabilite.js";
@@ -36,7 +36,8 @@ function display(v){
     if(String(v)==="24/7")return "24 h/24 · 7 j/7";
     return Object.hasOwn(translate,v)?translate[v]:String(v).replace(/^(\d+) days?$/,"$1 j").replace(/^(\d+) hours?$/,"$1 h");
 }
-const coords=p=>p?.lat!=null&&p?.lon!=null?Number(p.lat).toFixed(6)+", "+Number(p.lon).toFixed(6):"";
+const coords=p=>p?.lat!=null&&p?.lon!=null&&String(p.lat).trim()&&String(p.lon).trim()&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180
+    ?satelliteLink(Number(p.lat).toFixed(6)+", "+Number(p.lon).toFixed(6)):"";
 const address=t=>[t["addr:street"],t["addr:postcode"],t["addr:city"]||t.city].filter(Boolean).join(" · ");
 const missing='<span class="blank">Non renseigné</span>';
 const absent='<span class="no-data" title="Aucune information relevée dans cette source">—</span>';
@@ -272,7 +273,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
                 <p>${esc(dt.producteur)} · Mis à jour le ${date(dt.maj)} · ${esc(dt.identifiant)}</p>
                 ${dt.etat==="piste"||p&&(!g.strong||service&&!p.linked)?'<p class="price-note">Le rattachement à la fiche reste à vérifier. Aucun point de fiabilité ajouté.</p>':""}
                 ${service?`<p class="price-note">${equipmentProof?"Équipement signalé · "+esc(equipmentProof.join(" · ")):"Aucune mention ciblée de cet équipement."} Les coordonnées et les conditions du lieu ne sont pas attribuées au service.</p>`:""}
-                <p>${esc(dt.fields.address)} · ${esc(dt.fields.gps)}</p>
+                <p>${esc(dt.fields.address)} · ${satelliteLink(dt.fields.gps)}</p>
                 ${dt.fields.website?link(dt.fields.website,dt.fields.website):""}
                 ${dt.fields.seasonal?`<h3>Saison du lieu</h3><p>${[].concat(dt.fields.seasonal).map(esc).join("<br>")}</p>`:""}
                 ${dt.fields.description?`<blockquote>${esc(dt.fields.description)}</blockquote>`:""}
@@ -317,9 +318,10 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
         const d=allDocs.find(doc=>doc.id===f.document);
         const context=f.short&&f.extrait&&f.extrait!==f.documentaire&&["pricing","access","hours","seasonal","charge"].includes(f.field);
         const ref=[d?.lang?.toUpperCase(),f.document].filter(Boolean).join(" · ");
+        const gps=f.field==="gps";
         return `<button class="match ${tag}" data-fact="${n}"${note?" data-note":""} title="Voir la preuve du document ${f.document}">
             <span class="signal">${esc(caption)}<small>${esc(ref)} ${icon("arrow")}</small></span>
-            <strong>${esc(f.documentaire)}</strong>${context?`<small class="proof-context">${esc(f.extrait)}</small>`:""}</button>`;
+            ${gps?"":`<strong>${esc(f.documentaire)}</strong>`}${context?`<small class="proof-context">${esc(f.extrait)}</small>`:""}</button>${gps?satelliteLink(f.documentaire):""}`;
     }
     function baseline(row){
         const key=row.key;
@@ -328,7 +330,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
         if(g.compact){
             const decision=item.record.decisions[key];
             if(decision?.implicite)return missing;
-            if(p&&decision?.actuel!=null)return esc(display(decision.actuel));
+            if(p&&decision?.actuel!=null)return key==="gps"?satelliteLink(decision.actuel):esc(display(decision.actuel));
             if(key==="gps")return (service&&!p?"Lieu · ":"")+coords(item.record);
             if(key==="category"&&service)return esc(types[item.serviceType]||item.serviceType);
             if(!p)return "";
@@ -391,7 +393,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
                     facts[n].related?.some(old=>old.document===d.id))).map(d=>{
                     const score=sourceScores(target,row.key,["D"+d.id],true);
                     if(score||row.key!=="gps"||service||!coords(d))return score;
-                    return esc(coords(d))+ratingLine(d.gps_rating,null,i.gps_alert?"Hors calcul · lieu à vérifier":undefined);
+                    return coords(d)+ratingLine(d.gps_rating,null,i.gps_alert?"Hors calcul · lieu à vérifier":undefined);
                 });
                 return `<td class="document-cell">${(text+[...new Set(extra)].join(""))||absent}</td>`;
             }).join("");
@@ -418,7 +420,8 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
             const dtRaw=row.key==="website"&&target&&dt?.etat==="rapproche"&&!dtScore?null:dtValues[row.key];
             const dtValuesForRow=row.key==="seasonal"&&Array.isArray(dtRaw)?[dtRaw.join(" · ")]:[].concat(dtRaw);
             const dtRating=dt?.ratings?.[row.key]??dt?.ratings?.context;
-            const dtText=dtValuesForRow.filter(v=>display(v)!=="").map(v=>
+            const dtText=dtValuesForRow.filter(v=>display(v)!=="").map(v=>row.key==="gps"?
+                satelliteLink(v)+(dtScore||ratingLine(dtRating,"data-dt")):
                 `<button class="dt-detail" data-dt>${esc(display(v))}</button>${dtScore||ratingLine(dtRating,"data-dt")}`).join("");
             const dtCell=dtMatch?`<td class="dt-cell">${dtText||absent}</td>`:"";
             const value=baseline(row);
@@ -518,7 +521,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
         if(b.dataset.reading){
             const key=b.dataset.reading,d=item.record.decisions[key];
             dialog(titleFor(key,item.kind)||key,`${confidenceLine(item.confidence,key)}<p>${esc(d.motif)}</p>
-                ${d.valeurs.map(c=>`<p><b>${esc(display(c.valeur))}</b> · ${esc(c.score)}/100<br>${esc(c.refs.join(" · "))}</p>`).join("")}`);
+                ${d.valeurs.map(c=>`<p><b>${key==="gps"?satelliteLink(c.valeur):esc(display(c.valeur))}</b> · ${esc(c.score)}/100<br>${esc(c.refs.join(" · "))}</p>`).join("")}`);
         }
         if(b.dataset.price){
             const name=titleFor(b.dataset.price,item.kind);

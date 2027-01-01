@@ -2,7 +2,7 @@ import {serviceTypes as types,proposals,serviceView} from "./propositions.js";
 import {integrate} from "./dossiers.js";
 import {mountSheet} from "./fiche.js";
 import {sheetObservations,contextTags} from "./observations.js";
-import {titles} from "./tarifs.js";
+import {titles,satelliteLink} from "./tarifs.js";
 "use strict";
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -55,7 +55,7 @@ function businessReading(m){
 }
 function proof(f,open,focusId){
     if(f.short)return `<section class="fact"><div class="facttitle"><b>${esc(f.champ)}</b>${badge(f.tag)}</div>
-        <p><strong>${esc(f.documentaire)}</strong></p>
+        <p><strong>${f.field==="gps"?satelliteLink(f.documentaire):esc(f.documentaire)}</strong></p>
         ${f.reason?`<p class="reason">${esc(f.reason)}</p>`:""}
         ${f.extrait?`<blockquote>${esc(f.extrait)}</blockquote>`:""}
         <div class="sources">${link(f.url,f.url.startsWith("/")?"DATAtourisme":"Voir la source")}

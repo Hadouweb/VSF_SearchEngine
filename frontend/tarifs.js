@@ -11,6 +11,15 @@ const criteria={autorite:"Autorité",lieu:"Lieu",actualite:"Actualité",precisio
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const value=x=>esc(({free:"Gratuit",paid:"Payant",included:"Inclus",unknown:"Inconnu","24/7":"24 h/24 · 7 j/7",public:"Public",customers:"Réservé aux clients"})[x]??x??"Non renseigné");
 const date=x=>new Date(x).toLocaleDateString("fr-FR");
+export function satelliteLink(position){
+    const text=String(position??"").trim();
+    const pair=/^([+-]?\d+(?:\.\d+)?)\s*,\s*([+-]?\d+(?:\.\d+)?)$/.exec(text);
+    if(!pair||Math.abs(Number(pair[1]))>90||Math.abs(Number(pair[2]))>180)return esc(text);
+    const center=encodeURIComponent(pair[1]+","+pair[2]);
+    const url="https://www.google.com/maps/@?api=1&map_action=map&center="+center+"&zoom=19&basemap=satellite";
+    return `<a class="gps-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer"
+        title="Ouvrir cette position dans Google Maps en vue satellite (nouvel onglet)">${esc(text)}<span aria-hidden="true"> ↗</span></a>`;
+}
 const sourceName=code=>({osm:"OSM",user:"utilisateur",other:"source externe"})[code]??"origine inconnue";
 function attribution(record,key){
     if(record.vsf[key]===0)return "champ vide";
@@ -29,7 +38,7 @@ export function confidenceLine(record,key){
         parts.push(`VSF · ${original==null?"non noté":esc(original)+"/100"} · ${esc(attribution(record,key))}`);
     }
     if(record.conflits?.includes(key))parts.push("Désaccord entre dossiers");
-    else if(selected)parts.push(`Discovery · ${esc(selected.score)}/100${selected.action==="conserver"?" · confirmé":" · "+value(selected.valeur)}`);
+    else if(selected)parts.push(`Discovery · ${esc(selected.score)}/100${selected.action==="conserver"?" · confirmé":" · "+(key==="gps"?satelliteLink(selected.valeur):value(selected.valeur))}`);
     const history=record.historique?.[key]||[];
     const log=history.length>1?`<details class="field-confidence"><summary>Historique des scores</summary>
         ${history.slice().reverse().map(e=>`<div>${date(e.date)} · ${esc(e.score)}/100 ${esc(e.refs.join(" · "))}</div>`).join("")}</details>`:"";
@@ -48,7 +57,7 @@ export function decisionButton(target,key){
     const change=["ajouter","modifier"].includes(d.action);
     return `<button type="button" class="price-choice ${d.action}" data-price="${key}" aria-haspopup="dialog">
         <span>Moteur · ${decisionLabel(d)}</span><b>${scores} ›</b>
-        ${change?`<strong>${value(d.proposition)}</strong>`:""}</button>`;
+        ${change&&key!=="gps"?`<strong>${value(d.proposition)}</strong>`:""}</button>${change&&key==="gps"?satelliteLink(d.proposition):""}`;
 }
 export function ratingLine(rating,action,label="Indicatif · hors calcul"){
     if(rating?.score==null)return "";
@@ -76,9 +85,10 @@ export function sourceScores(target,key,refs,showValue,fact){
         const carried=renewed&&d.action==="arbitrer"?"Source 2026 · à vérifier":carryLabel(key,renewed?.source.reconduction);
         const scores=proofs.map(p=>p.score);
         const show=showValue||proofs.some(p=>p.source.tag);
-        const values=[...new Set(proofs.map(p=>value(p.valeur)))];
-        return `<button class="price-source" data-price="${key}" aria-haspopup="dialog">
-            ${show?"<strong>"+values.join("<br>")+"</strong>":""}${distance(c)?distance(c)+" · ":""}Confiance ${Math.max(...scores)}/100${carried?" · "+esc(carried):""} ›</button>`;
+        const values=[...new Set(proofs.map(p=>p.valeur))];
+        const gps=key==="gps"&&show?values.map(satelliteLink).join("<br>"):"";
+        return `${gps}<button class="price-source" data-price="${key}" aria-haspopup="dialog">
+            ${show&&key!=="gps"?"<strong>"+values.map(value).join("<br>")+"</strong>":""}${distance(c)?distance(c)+" · ":""}Confiance ${Math.max(...scores)}/100${carried?" · "+esc(carried):""} ›</button>`;
     }).join("");
 }
 export function factScore(target,key,f,n,alert,dtRating){
@@ -108,7 +118,7 @@ function decisionDetail(target,key,link){
     const d=target.decisions[key];
     if(!d?.valeurs.length)return "";
     const change=["ajouter","modifier"].includes(d.action);
-    const format=x=>key==="website"&&x?link(x,x):value(x);
+    const format=x=>key==="gps"&&x?satelliteLink(x):key==="website"&&x?link(x,x):value(x);
     return `<section class="price-detail">
         <div class="price-head"><b>${titleFor(key,target.nature)}</b><span>${decisionLabel(d)}</span></div>
         <p>VSF · ${target.id?format(d.actuel):"Fiche à créer ou à identifier"}${d.score_vsf!=null?" · "+esc(d.score_vsf)+"/100":""}${change?" → <b>"+format(d.proposition)+"</b>":""}</p>

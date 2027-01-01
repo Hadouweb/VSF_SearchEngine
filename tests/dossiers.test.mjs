@@ -1,7 +1,29 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {integrate} from "../frontend/dossiers.js";
-import {confidenceLine,decisionButton,decisionDetails,sourceScores,factScore,ratingLine} from "../frontend/tarifs.js";
+import {confidenceLine,decisionButton,decisionDetails,sourceScores,factScore,ratingLine,satelliteLink} from "../frontend/tarifs.js";
+
+test("les coordonnées ouvrent leur propre vue satellite sans englober le score",()=>{
+    const preuves=["48.688370, -4.077682","48.688815, -4.077301"].map((valeur,i)=>({
+        valeur,score:65+i*5,source:{ref:i?"way:7":"D405"}
+    }));
+    const target={decisions:{gps:{valeurs:preuves.map(p=>({preuves:[p],distance_m:56.8}))}}};
+    for(const p of preuves){
+        const html=sourceScores(target,"gps",[p.source.ref],true);
+        assert.match(html,/target="_blank" rel="noopener noreferrer"/);
+        assert.match(html,/<\/a><button class="price-source" data-price="gps"/);
+        assert.ok(html.includes("Confiance "+p.score+"/100"));
+        const url=new URL(html.match(/href="([^"]+)"/)[1].replaceAll("&amp;","&"));
+        assert.equal(url.origin,"https://www.google.com");
+        assert.equal(url.searchParams.get("center"),p.valeur.replace(" ",""));
+        assert.equal(url.searchParams.get("basemap"),"satellite");
+        assert.equal(url.searchParams.get("map_action"),"map");
+    }
+    assert.match(satelliteLink("0, 0"),/<a /);
+    for(const v of [null,"", "91, 1", "48, -181", "48, NaN", "1, 2<img>"]){
+        assert.doesNotMatch(satelliteLink(v),/<a |<img>/);
+    }
+});
 
 test("G234 montre la preuve écartée pour distance sans lui attribuer la confiance OSM",()=>{
     const target={decisions:{pricing:{valeurs:[{preuves:[{source:{ref:"way:218699617"},score:55}]}]}}};

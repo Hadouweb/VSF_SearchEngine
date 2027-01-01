@@ -128,6 +128,10 @@ article{display:flex;flex-direction:column;overflow:visible}
 .field-name{font-size:12px;font-weight:550;color:#66766d;gap:6px}
 .field-name svg{width:14px;height:14px}
 .field-value{font-size:14px;font-weight:620;padding:2px 0 0 20px;white-space:pre-line}
+.matrix a.gps-link,#inspect a.gps-link{color:var(--green);font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;font-variant-numeric:tabular-nums}
+.gps-link span{font-size:.85em}
+.matrix a.gps-link:hover,.matrix a.gps-link:focus-visible{text-decoration-thickness:2px}
+.matrix .price-choice+.gps-link,.matrix .match+.gps-link{display:inline-block;margin-top:5px}
 .matrix small{display:block;font-weight:450}
 .blank,.no-data,.muted{color:#78867d;font-weight:400;font-size:13px}
 .no-data{color:#96a399}
