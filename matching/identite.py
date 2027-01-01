@@ -160,6 +160,52 @@ def corroborates(spot, doc, commune):
     return same_spot(spot, title, spot_category(criteria, title), commune)
 
 
+def camping_identity(positions, spots, commune, sources):
+    """Un parking proche peut être distinct du camping décrit par les sources.
+
+    Chaque source doit désigner le même camping. Une URL absente ou
+    contradictoire ne permet que de proposer une vérification humaine.
+    """
+    if not sources or any(category != "Camping" for _, category, _ in sources):
+        return None
+    limit = proximite.EXTENDED_LIMIT_M
+    others = [p for p in spots if p.get("type") != "Parking"]
+    match = proximite.common(positions, others, limit=limit)
+    if not match:
+        return None
+    distance, spot = match
+
+    def named(p):
+        return all(same_spot(p, title, category, commune) for title, category, _ in sources)
+
+    if not named(spot):
+        return None
+    # Ni les doublons ni les positions divergentes ne sont départagés par le site.
+    neighbors = [p for pos in positions for _, p in proximite.within(pos, spots, limit=limit)
+                 if p["id"] != spot["id"]]
+    if any(named(p) for p in neighbors):
+        return None
+    site = spot.get("website") or ""
+    key = website_key(site)
+    verified = bool(key and not municipal_homepage(site, commune)
+                    and all(sites and all(isinstance(url, str) and website_key(url) == key for url in sites)
+                            for _, _, sites in sources)
+                    and not any(website_key(p.get("website") or "") == key for p in neighbors))
+    return distance, spot, verified
+
+
+def camping_from_docs(positions, spots, commune, docs):
+    sources = []
+    for doc in docs:
+        title, criteria, sites = archived_fields(doc.get("hash"))
+        # L'accueil du portail documentaire ne prouve pas l'identité de l'exploitant.
+        portal = website_key(doc.get("url") or "")
+        if portal and any((key := website_key(url)) and key[0] == portal[0] and not key[2] for url in sites):
+            sites = ()
+        sources.append((title, spot_category(criteria, title), sites))
+    return camping_identity(positions, spots, commune, sources)
+
+
 def web_values(doc):
     title, criteria, sites = archived_fields(doc.get("hash"))
     if title:

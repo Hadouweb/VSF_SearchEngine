@@ -16,6 +16,9 @@ def source_key(group):
     docs = sorted((d["id"], d["url"], d.get("lat"), d.get("lon")) for d in group["docs"])
     identity = [info["groupe"], info.get("latitude"), info.get("longitude"), docs,
                 spot["id"], spot.get("lat"), spot.get("lon")]
+    if info.get("gps_identity"):
+        identity.extend([spot.get("name"), spot.get("type"), spot.get("website"),
+                         sorted((d["id"], d.get("hash")) for d in group["docs"])])
     return hashlib.sha256(json.dumps(identity).encode()).hexdigest()
 
 

@@ -100,6 +100,10 @@ class CoverageTests(unittest.TestCase):
         self.assertTrue(next(c.web_matches(dict(p,name="Parking"),index))[1])
         self.assertFalse(next(c.web_matches(dict(p,lat=p["lat"]+.0002),index,[point(ident=2)]))[1])
         self.assertFalse(list(c.web_matches(dict(p,lat=49),index)))
+        parking = dict(p, type="Parking", name="Parking", id=2)
+        camp = dict(p, lat=p["lat"]+.0014, website="https://bruyeres.fr")
+        with patch.object(c.identite, "archived_fields", return_value=(p["name"], "Terrain de camping", [camp["website"]])):
+            self.assertFalse(list(c.web_matches(parking, index, [parking, camp])))
 
     @patch.object(c, "web_index", return_value={})
     @patch.object(c.dt, "latest", return_value=(None,{},{}))

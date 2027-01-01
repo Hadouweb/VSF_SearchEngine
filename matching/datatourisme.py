@@ -8,7 +8,7 @@ import json
 import re
 
 from crawler.datatourisme import DIRECTORY
-from matching.identite import SERVICES, coords, name_key, same_spot, website_key, municipal_homepage
+from matching.identite import SERVICES, coords, name_key, same_spot, website_key, municipal_homepage, camping_identity
 from matching.service_evidence import distance_m
 from matching import proximite
 from matching.pratique import MONTHS, PERIOD_SEPARATOR
@@ -144,7 +144,17 @@ def match(group, data, source_for):
     # La distance au document web peut être nulle alors que le spot VSF est loin.
     alert = group["info"].get("gps_alert")
     limit = proximite.LIMIT_M
-    if group.get("spot") and not alert:
+    identity = group["info"].get("gps_identity")
+    if group.get("spot") and not alert and identity:
+        # La concordance d'un document web ne vaut pas pour un autre producteur.
+        sites = [url for c in item.get("hasContact", []) for url in c.get("homepage", [])]
+        candidate = camping_identity([pos], [group["spot"], *group.get("neighbors", ())],
+                                      group["info"]["commune"], [(title, spot_type(item, title), sites)])
+        if not (candidate and candidate[1]["id"] == group["spot"]["id"] and candidate[2]):
+            alert = "La position, le nom, le type ou le site web ne confirme pas le camping retenu."
+        elif candidate[0] > limit:
+            limit = proximite.EXTENDED_LIMIT_M
+    elif group.get("spot") and not alert:
         if (exact and same_spot(group["spot"], title, spot_type(item, title), group["info"]["commune"])
                 and proximite.located(group["spot"]) and distance_m(pos["lat"], pos["lon"], group["spot"]) > limit):
             limit = proximite.EXTENDED_LIMIT_M
@@ -154,7 +164,8 @@ def match(group, data, source_for):
     if alert:
         record["motif"] = alert
     elif exact and spot_source:
-        record["motif"] = f"Fiche de spot la plus proche à {limit} m maximum"
+        record["motif"] = ("Camping confirmé par le nom, le type et le site web." if identity
+                           else f"Fiche de spot la plus proche à {limit} m maximum")
         if limit == proximite.EXTENDED_LIMIT_M:
             record["gps_extended"] = True
     return record

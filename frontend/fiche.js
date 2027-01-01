@@ -191,7 +191,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
     const groups=sourceGroups(allDocs);
     const origin=g.spot?(g.strong?"Spot #":"Spot possible #")+g.spot.id:g.tags.spot?"Spot candidat":"Lieu à qualifier";
     const state=item.uncertain?"Identité à vérifier":g.compact?(p?"Fiche VSF":"Création à vérifier"):draft?"Rattachement proposé · "+origin:service?(p.linked?"Service rattaché":"Service voisin"):
-        i.gps_extended?"Rapprochement GPS étendu":i.gps_match?"Rapprochement GPS":g.strong?"Correspondance forte":item.action==="new"?"Nouveau spot possible":i.categorie;
+        i.gps_match&&i.gps_identity?"Camping identifié par nom et site web":i.gps_extended?"Rapprochement GPS étendu":i.gps_match?"Rapprochement GPS":g.strong?"Correspondance forte":item.action==="new"?"Nouveau spot possible":i.categorie;
     const label=k=>labels[k]||k;
     const ordered=["correct","enrich","conflict","restrict","service","delete","history","review","pending","confirm","maintained","near","indirect"];
     const kind=item.uncertain?(service?"Service à vérifier":"Spot à vérifier"):draft?"Nouveau service":

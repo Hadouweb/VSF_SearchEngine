@@ -87,6 +87,10 @@ def web_matches(p, index, spots=()):
         spot_doc = any(term in title for term in ("camping", "parking", "stationnement", "airede", "airedaccueil"))
         confirmed = (spot_doc and p["kind"]=="spot" and total==1 and distance is not None
                      and not proximite.check(positions[0],p,spots) and tarifs.source_for(doc["url"])[0]!="inconnu")
+        # Ne pas réattribuer au parking une fiche de camping via le corpus brut.
+        if (confirmed and p.get("type") == "Parking" and spots
+                and identite.camping_from_docs(positions, spots, COMMUNES[p["slug"]][0], [doc])):
+            continue
         yield doc, confirmed, distance
 
 

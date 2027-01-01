@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 from crawler.versions import translated_documents, version
 from matching.faits import DICTIONARY, LABELS, interpret, service_type
 from matching import identite, pratique, proximite
+from matching.service_evidence import distance_m
 
 CACHE = Path(os.getenv("DISCOVERY_CAPTURE") or Path(__file__).resolve().parents[1] / "data/revue/docker.json")
 STATUS = {"Apport": "enrich", "Correction possible": "correct",
@@ -137,6 +138,24 @@ def match_spot(card, spots):
                            or d.get("lon") is not None)]
     match = proximite.common(positions, spots)
     extended = False
+    if match and match[1].get("type") == "Parking":
+        alternative = identite.camping_from_docs(positions, spots, info["commune"], card["docs"])
+        if alternative:
+            gap, camping, verified = alternative
+            meters = f"{gap:.1f}".replace(".", ",")
+            parking = f"Parking #{match[1]['id']} à {match[0]:.1f} m".replace(".", ",")
+            spot = dict(camping, distance=round(gap, 1))
+            extended = any(distance_m(pos["lat"], pos["lon"], spot) > proximite.LIMIT_M
+                           for pos in positions)
+            info = dict(info, spot=spot["id"], nom_vsf=spot.get("name"), distance_m=round(gap, 2),
+                        proche=None, gps_identity=True, gps_extended=extended)
+            if not verified:
+                reason = (f"Camping #{spot['id']} à {meters} m. Le nom et le type concordent, "
+                          f"mais le site web ne confirme pas l’identité. {parking} écarté.")
+                return dict(info, categorie="Identité incertaine", gps_alert=reason, decision=reason), spot, False
+            reason = (f"Camping #{spot['id']} à {meters} m identifié par son nom, son type et son site web. "
+                      f"{parking} écarté car la source décrit le camping.")
+            return dict(info, categorie="Correspondance forte", gps_match=True, decision=reason), spot, True
     if not match and card["docs"]:
         # Choisir le plus proche avant de vérifier son identité. Ne jamais
         # sauter un parking plus proche pour privilégier un nom concordant.
@@ -201,6 +220,8 @@ def build(data, *, resolutions=None):
                 strong = True
                 info.update(categorie="Correspondance forte", decision=f"Rapprochement validé avec le spot #{spot['id']}.")
             elif resolution == "reject":
+                info.pop("gps_identity", None)
+                info.pop("gps_extended", None)
                 info.update(categorie="Lieu candidat", spot=None, nom_vsf=None, distance_m=None, proche=None,
                             decision=f"Rapprochement refusé avec le spot #{spot['id']}. Nouveau spot proposé depuis la source.")
                 spot = None

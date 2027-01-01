@@ -2,7 +2,7 @@ import unittest
 from datetime import date
 from unittest.mock import patch
 
-from matching import candidates, datatourisme, fiabilite, inventory, proximite, revue, tarifs
+from matching import candidates, datatourisme, fiabilite, identite, inventory, proximite, revue, tarifs
 from matching.revue_tarifs import document_scores
 from matching.rapprochements import source_key
 
@@ -23,13 +23,13 @@ class TestProximite(unittest.TestCase):
     def group(self, *points):
         return revue.build(dict(meta={}, cards=[self.card], events=[], points=points))["groups"][0]
 
-    def tourism(self, group, sites=()):
+    def tourism(self, group, sites=(), kind="CamperVanArea"):
         geo = dict(latitude=self.source["lat"], longitude=self.source["lon"])
-        item = dict(uuid="12345678", type=["CamperVanArea"], identifier="1", uri="uri",
+        item = dict(uuid="12345678", type=[kind], identifier="1", uri="uri",
                     lastUpdate="2026-12-18", hasBeenCreatedBy=dict(legalName="OT"),
                     isLocatedAt=[dict(geo=geo)])
         item["hasContact"] = [dict(homepage=list(sites))]
-        towns = {"plouezec": [(item, self.info["nom"], self.source, {})]}
+        towns = {identite.name_key(self.info["commune"]): [(item, self.info["nom"], self.source, {})]}
         return datatourisme.match(group, ("2026-12-18", towns, {}), tarifs.source_for)
 
     def test_plouezec(self):
@@ -161,6 +161,65 @@ class TestProximite(unittest.TestCase):
             self.assertFalse(self.group(point)["strong"])
         self.assertIsNotNone(proximite.closest([(200, point)],limit=proximite.EXTENDED_LIMIT_M))
         self.assertIsNone(proximite.closest([(200.001, point)],limit=proximite.EXTENDED_LIMIT_M))
+
+    def sibiril(self):
+        self.source.update(lat=48.6883705, lon=-4.0776823)
+        self.doc.update(self.source)
+        self.info.update(nom="Camping Ar Roc'h", commune="Sibiril", spot=132190,
+                         latitude=self.source["lat"], longitude=self.source["lon"])
+        camp = dict(self.spot, id=150242, type="Camping", name="Ar Roc'h", lat=48.68698655,
+                    lon=-4.07673315, website="https://www.camping-arroch.com/")
+        parking = dict(self.other, id=132190, name="Quai de Moguériec", lat=48.688815, lon=-4.077301)
+        self.sites = ("http://camping-arroch.com",)
+        fields = (self.info["nom"], "Terrain de camping classé", self.sites)
+        self.enterContext(patch("matching.identite.archived_fields", return_value=fields))
+        return parking, camp
+
+    def test_camping_identified_beyond_nearer_parking(self):
+        parking, camp = self.sibiril()
+        service = dict(parking, id=1, kind="service", type="water", owner=parking["id"])
+        g = self.group(parking, camp, service)
+        self.assertTrue(g["strong"] and g["info"]["gps_identity"] and g["info"]["gps_extended"])
+        self.assertEqual((g["spot"]["id"], g["spot"]["distance"]), (150242, 168.9))
+        self.assertEqual(g["neighbors"], [parking])
+        self.assertFalse(g["services"][0]["linked"])
+        self.assertEqual(list(inventory.references([g])), [("spot", 150242)])
+        self.assertIn("56,8 m", g["info"]["decision"])
+        self.assertEqual(self.tourism(g, self.sites, "Camping")["etat"], "rapproche")
+        self.assertEqual(self.tourism(g, (), "Camping")["etat"], "piste")
+        self.assertEqual(self.tourism(g, self.sites)["etat"], "piste")
+        closer = self.group(dict(camp, lat=48.6876, lon=self.source["lon"]), parking)
+        self.assertTrue(closer["strong"] and closer["info"]["gps_identity"])
+        self.assertFalse(closer["info"]["gps_extended"])
+
+    def test_camping_without_unique_site_requires_review(self):
+        parking, camp = self.sibiril()
+        for site in ("", "https://different.fr/"):
+            candidate = dict(camp, website=site)
+            g = self.group(parking, candidate)
+            self.assertFalse(g["strong"])
+            self.assertTrue(source_key(g))
+            self.assertEqual(g["spot"]["id"], camp["id"])
+            self.assertFalse(inventory.references([g]))
+            self.assertNotEqual(source_key(g), source_key(dict(g, spot=camp)))
+            self.assertEqual(self.tourism(g, self.sites, "Camping")["etat"], "piste")
+            data = dict(meta={}, cards=[self.card], events=[], points=[parking, candidate])
+            accepted = revue.build(data, resolutions={970:"accept"})["groups"][0]
+            self.assertTrue(accepted["strong"])
+            self.assertEqual(accepted["spot"]["id"], camp["id"])
+            refused = revue.build(data, resolutions={970:"reject"})["groups"][0]
+            self.assertIsNone(refused["spot"])
+            self.assertNotIn("gps_identity", refused["info"])
+        shared = self.group(dict(parking, website=camp["website"]), camp)
+        self.assertTrue(shared["info"]["gps_alert"])
+
+    def test_camping_exception_respects_distance_name_type_and_competition(self):
+        parking, camp = self.sibiril()
+        for changes in (dict(lat=48.686), dict(archive=True), dict(name="Camping de Sibiril"),
+                        dict(name="Camping des Dunes"), dict(type="Parking CC")):
+            self.assertEqual(self.group(parking, dict(camp, **changes))["spot"]["id"], parking["id"])
+        for other in (dict(camp, id=1, lat=48.6869), dict(camp, id=2, lat=48.6876, name="Autre")):
+            self.assertEqual(self.group(parking, other, camp)["spot"]["id"], parking["id"])
 
     def test_town_and_category_alone_do_not_extend_range(self):
         point = dict(self.spot, lat=48.749, lon=self.source["lon"], type="Camping", name="Camping de Plouézec")
