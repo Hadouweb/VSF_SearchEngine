@@ -26,6 +26,15 @@ def inventory():
 
 
 class Dossiers(unittest.TestCase):
+    def test_pilot_score_survives_duplicate_capture(self):
+        source = dict(url="https://example.fr/aire",sha256="same",checked="2026-12-30")
+        for pair in ((source, dict(source, confidence=63)), (dict(source, confidence=63), source)):
+            row = dict(proofs=[])
+            for page in pair:
+                dossiers.add_source(row, page, "hours", "24/7")
+            proof, = row["proofs"]
+            self.assertEqual(proof["confidence"], 63)
+
     def test_same_captured_proof_with_day_and_timestamp(self):
         page = dict(url="https://example.fr/aire",sha256="same",checked="2026-12-30")
         stamp = dict(page, checked="2026-12-30T15:56:42+00:00")
@@ -51,6 +60,7 @@ class Dossiers(unittest.TestCase):
         proposals = dict(records=[dict(dt=dt, proposals={"spot":dict(evidence="Test")})])
         rows = {r["id"]:r for r in dossiers.build(data, proposals)["records"]}
         self.assertTrue(rows["spot-1"]["proofs"])
+        self.assertTrue(all(f["indicative"]["score"] > 0 for f in rows["spot-1"]["proofs"]))
         data["records"].append(dict(p, id=12, type="Parking"))
         rows = {r["id"]:r for r in dossiers.build(data, proposals)["records"]}
         self.assertEqual(rows["dt-gps-spot"]["state"], "review")

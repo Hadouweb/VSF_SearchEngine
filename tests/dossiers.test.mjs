@@ -1,7 +1,29 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {integrate} from "../frontend/dossiers.js";
-import {confidenceLine,decisionButton,decisionDetails,sourceScores} from "../frontend/tarifs.js";
+import {confidenceLine,decisionButton,decisionDetails,sourceScores,factScore,ratingLine} from "../frontend/tarifs.js";
+
+test("G234 montre la preuve écartée pour distance sans lui attribuer la confiance OSM",()=>{
+    const target={decisions:{pricing:{valeurs:[{preuves:[{source:{ref:"way:218699617"},score:55}]}]}}};
+    const f={document:234,fact_index:4,indicative:{score:50,detail:{lieu:0}}};
+    const html=factScore(target,"pricing",f,2,"281,8 m");
+    assert.match(html,/Confiance 50\/100 · Hors calcul · lieu à vérifier/);
+    assert.match(html,/data-fact="2"/);
+    assert.doesNotMatch(html,/55\/100|data-price/);
+    assert.equal(ratingLine(null),"");
+});
+
+test("une note par extrait même sur une seule page, sans reprendre le bonus du moteur",()=>{
+    const preuves=[60,70].map((score,fact_index)=>({score,source:{ref:"D11",fact_index}}));
+    const target={decisions:{hours:{valeurs:[{score:78,preuves}]}}};
+    for(const [fact_index,note] of [60,70].entries()){
+        const html=factScore(target,"hours",{document:11,fact_index,indicative:{score:40}},0);
+        assert.match(html,new RegExp("Confiance "+note+"/100"));
+        assert.doesNotMatch(html,/40\/100|78\/100/);
+    }
+    assert.match(factScore(target,"hours",{document:"W1",confidence:65},1),/65\/100/);
+    assert.match(factScore(null,"hours",{indicative:{score:0}},0),/0\/100/);
+});
 
 test("G285 distingue le calendrier archivé de la preuve OSM active",()=>{
     const option={score:55,preuves:[{source:{ref:"way:337064987"},score:55}],

@@ -1,11 +1,12 @@
 """Une fiche par cible. Les preuves web restent datées indépendamment de la lecture VSF."""
 from collections import Counter
+from datetime import date
 import hashlib
 import json
 from urllib.parse import urlsplit
 
 from crawler.versions import translations
-from matching import candidates, identite, pilot_urls, proximite
+from matching import apports, candidates, identite, pilot_urls, proximite, tarifs
 from matching.communes import COMMUNES
 from matching.territoire import locate
 from matching.service_evidence import distance_m
@@ -29,6 +30,8 @@ def add_source(row, source, field, value, excerpt="", issue="", page=None):
     fact = dict(field=field, value=value, excerpt=str(excerpt or "")[:320],
                 url=source["url"], sha256=source.get("sha256"), date=source.get("checked"),
                 issue=issue, page=page)
+    if source.get("confidence") is not None:
+        fact["confidence"] = source["confidence"]
     # La même capture arrive par les décisions (jour) puis par les pages
     # archivées (horodatage complet). Conserver le détail et les réserves.
     for existing in row["proofs"]:
@@ -42,6 +45,8 @@ def add_source(row, source, field, value, excerpt="", issue="", page=None):
             continue
         if len(new) > len(old):
             existing["date"] = new
+        if "confidence" in fact:
+            existing["confidence"] = fact["confidence"]
         if issue and issue not in (existing["issue"] or ""):
             existing["issue"] = " · ".join(filter(None, (existing["issue"], issue)))
         return
@@ -220,7 +225,13 @@ def build(coverage, proposals=None):
                 for field in ("address","hours","seasonal","maxstay","website"):
                     if dt["fields"].get(field):
                         add_source(row,src,field,dt["fields"][field])
+    as_of = date.fromisoformat(coverage["date"][:10])
     for row in rows.values():
+        for proof in row["proofs"]:
+            if "confidence" not in proof:
+                kind, _ = apports.pilot_source(proof["url"])
+                proof["indicative"] = tarifs.indicative(proof["field"], proof["value"], kind, 0,
+                                                        as_of, proof["excerpt"])
         row["city"] = COMMUNES[row["slug"]][0]
         row["host"] = rows.get(row["parent"],{}).get("name","")
         row["keywords"] = " ".join(dict.fromkeys([row["host"],*(str(f["value"]) for f in row["proofs"])]))

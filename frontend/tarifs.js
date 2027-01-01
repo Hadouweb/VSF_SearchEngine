@@ -49,13 +49,22 @@ export function decisionButton(target,key){
         <span>Moteur · ${decisionLabel(d)}</span><b>${scores} ›</b>
         ${change?`<strong>${value(d.proposition)}</strong>`:""}</button>`;
 }
-export function sourceScores(target,key,refs,showValue){
+export function ratingLine(rating,action,label="Indicatif · hors calcul"){
+    if(rating?.score==null)return "";
+    const detail=Object.entries(rating.detail||{}).map(([k,n])=>criteria[k]+" +"+n).join(" · ");
+    const text=`Confiance ${esc(rating.score)}/100${label?" · "+esc(label):""}`;
+    return action?`<button class="price-source" ${action} title="${esc(detail)}" aria-haspopup="dialog">${text} ›</button>`:
+        `<small class="price-source" title="${esc(detail)}">${text}</small>`;
+}
+export function sourceScores(target,key,refs,showValue,fact){
     const d=target?.decisions[key];
     if(!d)return "";
+    const matches=p=>refs.includes(p.source.ref)&&(!fact||p.source.fact_index===fact.fact_index||
+        p.source.fact_index==null&&String(p.valeur)===String(fact.documentaire));
     return d.valeurs.map(c=>{
-        const proofs=c.preuves.filter(p=>refs.includes(p.source.ref));
-        if(!proofs.length&&c.archives?.some(p=>refs.includes(p.source.ref)))
-            return `<button class="price-source" data-price="${key}" aria-haspopup="dialog">Archive · hors calcul ›</button>`;
+        const proofs=c.preuves.filter(matches);
+        const archive=c.archives?.find(matches);
+        if(!proofs.length&&archive)return ratingLine(archive,`data-price="${key}"`,"Archive · hors calcul");
         if(!proofs.length)return "";
         const scores=proofs.map(p=>p.score);
         const show=showValue||proofs.some(p=>p.source.tag);
@@ -63,6 +72,16 @@ export function sourceScores(target,key,refs,showValue){
         return `<button class="price-source" data-price="${key}" aria-haspopup="dialog">
             ${show?"<strong>"+values.join("<br>")+"</strong>":""}${distance(c)?distance(c)+" · ":""}Confiance ${Math.max(...scores)}/100 ›</button>`;
     }).join("");
+}
+export function factScore(target,key,f,n,alert,dtRating){
+    const action=`data-fact="${n}"`;
+    if(f.confidence!=null)return ratingLine({score:f.confidence},action,"");
+    if(f.fact_index!=null){
+        const score=sourceScores(target,key,["D"+f.document],false,f);
+        if(score)return score;
+    }
+    const rating=f.indicative??(f.url?.startsWith("/api/vsf/datatourisme/")?dtRating:null);
+    return ratingLine(rating,action,alert&&!f.short?"Hors calcul · lieu à vérifier":undefined);
 }
 function renderProof(proof,target,link){
     const s=proof.source,osm=s.type==="osm",same=osm&&target.origine==="osm"&&s.ref===target.objet;
@@ -104,6 +123,7 @@ export function decisionDetails(targets,key,types,link,meta){
     <p>Une source explicite peut préciser un tarif inconnu en indiquant la gratuité. Une position GPS remplace celle de VSF si son score dépasse celui de VSF et des autres positions proposées. Le rayon de 100 m passe à 200 m pour un rapprochement étendu validé par la proximité, le nom distinctif et le type de spot.</p>
     <p>Discovery retient la valeur la plus fiable lorsque les informations sont comparables. Une égalité entre valeurs différentes reste à vérifier. La fiche VSF d’origine reste intacte.</p>
     <p>Le score mesure les preuves d’une valeur. Le moteur retient la meilleure source selon son autorité (35), le lieu (20), l’actualité de l’information (15) et la précision (15).</p>
+    <p>Une note indicative décrit un extrait hors calcul. Si le rapprochement GPS est écarté, le lieu vaut zéro et la page ne peut ni confirmer ni modifier la fiche.</p>
     <p>Deux origines concordantes ajoutent 8 points, trois en ajoutent 12 et quatre ou plus en ajoutent 15. Une fiche issue d’OSM ne compte pas comme confirmation indépendante d’OSM.</p>
     <p>Une date de collecte ne suffit pas à dater une information. Une contradiction, une unité incertaine ou un doute sur le lieu peuvent imposer un arbitrage même avec un score élevé.</p>
     <small>Calcul du ${date(meta.date_moteur)} · Extrait OSM du ${date(meta.date_osm)}</small></details></div>`;

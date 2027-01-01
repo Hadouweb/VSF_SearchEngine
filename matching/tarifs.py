@@ -99,6 +99,13 @@ def evidence(field, value, source, as_of, issue="", precision=15):
                 score=sum(parts.values()), reserve=issue)
 
 
+def indicative(field, value, kind, location, as_of, excerpt=""):
+    """Note documentaire sans bonus, jamais transmise à decide ou à retain."""
+    src = dict(type=kind, lieu=location, extrait=excerpt)
+    proof = evidence(field, value, src, as_of)
+    return dict(score=proof["score"], detail=proof["detail"])
+
+
 def candidates(field, observations):
     grouped = defaultdict(list)
     for obs in observations:
@@ -466,7 +473,7 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False, pil
         for field, value, issue in pairs:
             if src["validite"] and int(src["validite"]) != as_of.year:
                 issue = "Autre année tarifaire"
-            source = src.copy()
+            source = dict(src, fact_index=index)
             if field in pratique.SPOT or field in pratique.SERVICE or field == "charge" or (field == "pricing" and value == "free"):
                 source["observation"] = index
             observations[k].append(evidence(field, value, source, as_of, issue))

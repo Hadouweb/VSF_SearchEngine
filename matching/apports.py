@@ -102,16 +102,20 @@ def assign(items,pages):
     return result
 
 
+def pilot_source(url):
+    host = urlsplit(url).hostname
+    if host in OPERATORS or host in TOWNS:
+        return "gestionnaire", host
+    if host == DIRECTORY or url.startswith("/api/vsf/datatourisme/"):
+        return "organisme", "cotes-armor"
+    return tarifs.source_for(url)
+
+
 def evidence(assigned,today):
     for p,f in assigned:
-        host=urlsplit(p["url"]).hostname
-        kind,family=tarifs.source_for(p["url"])
-        if host in OPERATORS or host in TOWNS:
-            kind,family="gestionnaire",host
-        elif host==DIRECTORY:
-            kind,family="organisme","cotes-armor"
+        kind,family=pilot_source(p["url"])
         # Une fiche touristique syndiquée ne vaut pas plusieurs confirmations.
-        if host==DIRECTORY or kind in ("office","organisme"):
+        if kind in ("office","organisme"):
             family="tourisme-pilote"
         src=dict(type=kind,origine=family,lieu=20,url=p["url"],collecte=p["checked"][:10],
                  ref="E"+p["sha256"][:12],empreinte=p["sha256"],validite=f.get("year"),

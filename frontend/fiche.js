@@ -1,5 +1,5 @@
 import {sections,contextTags} from "./observations.js";
-import {titles,titleFor,decisionTarget,decisionButton,decisionLabel,sourceScores,decisionDetails,confidenceLine} from "./tarifs.js";
+import {titles,titleFor,decisionTarget,decisionButton,decisionLabel,sourceScores,decisionDetails,confidenceLine,factScore,ratingLine} from "./tarifs.js";
 import {showArea} from "./voisinage.js";
 import {pictos} from "./pictos.js";
 import {scoreCard,scoreBadge,scoreProofs} from "./fiabilite.js";
@@ -345,13 +345,16 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
             const hidden=folded.includes(section)&&!expanded.has(section);
             const sourceCells=groups.map(group=>{
                 const matches=row.facts.filter(n=>group.docs.some(d=>d.id===facts[n].document));
-                let text=matches.map(n=>factCell(facts[n],n,note)).join("");
-                if(!text&&row.key==="gps"&&!service&&!target?.decisions.gps?.valeurs.length){
-                    const positions=[...new Set(group.docs.map(coords).filter(Boolean))];
-                    text=positions.map(esc).join("<br>");
-                }
-                const score=sourceScores(target,row.key,group.docs.map(d=>"D"+d.id),!text);
-                return `<td class="document-cell">${text||(!score?absent:"")}${score}</td>`;
+                const text=matches.map(n=>factCell(facts[n],n,note)+
+                    factScore(target,row.key,facts[n],n,i.gps_alert,meta.dt_rating)).join("");
+                // Les champs tirés directement de la page (nom, position…) n’ont pas toujours de carte.
+                const extra=group.docs.filter(d=>!matches.some(n=>facts[n].document===d.id||
+                    facts[n].related?.some(old=>old.document===d.id))).map(d=>{
+                    const score=sourceScores(target,row.key,["D"+d.id],true);
+                    if(score||row.key!=="gps"||service||!coords(d))return score;
+                    return esc(coords(d))+ratingLine(d.gps_rating,null,i.gps_alert?"Hors calcul · lieu à vérifier":undefined);
+                });
+                return `<td class="document-cell">${(text+[...new Set(extra)].join(""))||absent}</td>`;
             }).join("");
             const oCells=objects.map((o,idx)=>{
                 if(note&&o.mode!=="objet")return `<td>${absent}</td>`;
@@ -368,14 +371,17 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
                     return '<td class="osm-cell"><small class="muted">Voir Saison d’ouverture</small></td>';
                 }
                 const raw=derived&&score&&!delta?"":osmValue(o,row,p,link,types);
-                return `<td class="osm-cell${delta?" changed":""}">${raw}${score}${delta?`<button data-osm="${idx}">Voir l’écart →</button>`:""}</td>`;
+                const fallback=raw&&raw!==absent&&row.key!=="raw"&&
+                    meta.osm_ratings?.[row.key==="gps"?"gps":"context"];
+                return `<td class="osm-cell${delta?" changed":""}">${raw}${score||ratingLine(fallback,`data-osm="${idx}"`)}${delta?`<button data-osm="${idx}">Voir l’écart →</button>`:""}</td>`;
             }).join("")||`<td>${absent}</td>`;
             const dtRaw=dtValues[row.key];
             const dtScore=dtMatch?sourceScores(target,row.key,[dt.ref],false):"";
             const dtValuesForRow=row.key==="seasonal"&&Array.isArray(dtRaw)?[dtRaw.join(" · ")]:[].concat(dtRaw);
-            const dtText=dtRaw?dtValuesForRow.map(v=>
-                `<button class="dt-detail" data-dt>${esc(display(v))}</button>`).join(""):absent;
-            const dtCell=dtMatch?`<td class="dt-cell">${dtText}${dtScore}</td>`:"";
+            const dtRating=dt?.ratings?.[row.key]??dt?.ratings?.context;
+            const dtText=dtValuesForRow.filter(v=>display(v)!=="").map(v=>
+                `<button class="dt-detail" data-dt>${esc(display(v))}</button>${dtScore||ratingLine(dtRating,"data-dt")}`).join("");
+            const dtCell=dtMatch?`<td class="dt-cell">${dtText||absent}</td>`:"";
             const value=baseline(row);
             return heading+`<tr class="${row.key===selectedField?"selected-field":""}" data-group="${section}" data-field="${esc(row.key)}"${hidden?" hidden":""}><th scope="row"><div class="field-name">${icon(row.picto)} ${esc(row.label)}</div>
                 ${value?`<div class="field-value">${value}</div>`:""}${confidenceLine(item.confidence,row.key)}${reviewDecision(row)}</th>${sourceCells}${dtCell}${g.compact?"":oCells}</tr>`;
@@ -477,7 +483,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
         }
         if(b.dataset.fact!=null){
             const f=facts[+b.dataset.fact];
-            dialog("Preuve · document "+f.document,proof(f,true,selection)+
+            dialog("Preuve · document "+f.document,(i.gps_alert&&!f.short?`<p>${esc(i.gps_alert)} Cette source reste hors calcul.</p>`:"")+proof(f,true,selection)+
                 (f.related||[]).map(old=>proof(old,false,selection)).join(""));
         }
         if(b.dataset.doc!=null)dialog(groups[+b.dataset.doc].domain,documents(groups[+b.dataset.doc].docs));

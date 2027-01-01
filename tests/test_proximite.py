@@ -3,6 +3,7 @@ from datetime import date
 from unittest.mock import patch
 
 from matching import candidates, datatourisme, fiabilite, inventory, proximite, revue, tarifs
+from matching.revue_tarifs import document_scores
 
 
 class TestProximite(unittest.TestCase):
@@ -77,6 +78,22 @@ class TestProximite(unittest.TestCase):
         self.assertFalse(list(datatourisme.observations(dt, "spot", "spot", self.spot)))
         self.assertEqual(next(fiabilite.web_proofs(g, self.spot))["web"], 0)
         targets = tarifs.analyse_group(g, {}, date(2026, 12, 31), identity=True)["cibles"]
+        self.assertFalse(any(d["valeurs"] for t in targets for d in t["decisions"].values()))
+
+    def test_g234_scores_without_reinstating_rejected_evidence(self):
+        g = self.group(self.spot)
+        url = "https://www.bretagne-cotedegranitrose.com/pen-lan"
+        g["docs"] = [dict(self.doc, url=url)]
+        g["facts"] = [dict(champ=label, documentaire=text, tag="review", url=url, extrait=text,
+                           metier=dict(cible=dict(type="spot", statut="incertain")))
+                      for label,text in [("Stationnement gratuit","Stationnement gratuit"),
+                                         ("Nuitée","20 h–9 h, renouvelable une fois"),("Adresse","Pen Lan")]]
+        today = date(2027,1,1)
+        scored = document_scores(g, today)
+        self.assertEqual([f["indicative"]["score"] for f in scored["facts"]], [50,50,40])
+        self.assertEqual(scored["docs"][0]["gps_rating"]["detail"]["lieu"], 0)
+        self.assertNotIn("indicative",g["facts"][0])
+        targets = tarifs.analyse_group(scored, {}, today, practical=True, identity=True)["cibles"]
         self.assertFalse(any(d["valeurs"] for t in targets for d in t["decisions"].values()))
 
     def test_extended_match_requires_nearest_distinctive_name_and_type(self):
