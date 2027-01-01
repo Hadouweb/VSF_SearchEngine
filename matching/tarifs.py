@@ -31,6 +31,11 @@ def source_for(url):
     return "inconnu", host
 
 
+def office_homepage(value):
+    key = identite.website_key(value)
+    return bool(key and key[0] in CONFIG["domains"] and not any(key[1:]))
+
+
 def freshness(valid, as_of):
     """Date d'application attestée uniquement. Une année seule est datée au 1er janvier."""
     if not valid:
@@ -283,7 +288,7 @@ def osm_values(obj, point, host):
             yield "pricing", "paid", src, issue
 
 
-def decide(field, current, choices, blocker, *, allow_implicit=True, scores=None):
+def decide(field, current, choices, blocker, *, allow_implicit=True, scores=None, draft=False):
     baseline = 0 if confiance.unknown(current) else scores.get(field) if scores is not None else None
     def result(action, reason, value=None):
         return dict(actuel=current, action=action, proposition=value, motif=reason, valeurs=choices,
@@ -299,9 +304,20 @@ def decide(field, current, choices, blocker, *, allow_implicit=True, scores=None
             blocker += " · Plusieurs valeurs ou conditions différentes"
         return result("arbitrer", blocker)
     if field == "gps":
+        if draft and not current and len(choices) == 1 and best["score"] >= CONFIG["thresholds"]["add"]:
+            return result("ajouter", "Position unique pour le brouillon, aucun spot à 200 m. Création à valider.", value)
         if not current or best.get("distance_m") is None or best["distance_m"] > best.get("limite_m", proximite.LIMIT_M):
             return result("arbitrer", "Emplacement à valider sur la carte")
-        if len(choices) > 1 and best["score"] == choices[1]["score"]:
+        # L'arrondi des exports peut faire varier le dernier chiffre. Ne pas
+        # déplacer une position à moins d'un mètre ni gonfler sa confiance.
+        tied = len(choices) > 1 and best["score"] == choices[1]["score"]
+        leaders = [c for c in choices if c["score"] == best["score"]]
+        if ((tied or current != value) and baseline is not None and best["score"] <= baseline
+                and len(leaders) <= 2 and all(c.get("distance_m", 201) <= proximite.LIMIT_M for c in leaders)
+                and any(c["distance_m"] <= 1 and c["preuves"]
+                        and not any(p["reserve"] for p in c["preuves"]) for c in leaders)):
+            return result("maintenir", "Position VSF retrouvée à un mètre près parmi les meilleures sources.", current)
+        if tied:
             return result("arbitrer", "Plusieurs positions différentes à confiance égale")
         if current == value:
             return result("conserver", "La source confirme la position VSF", current)
@@ -309,16 +325,46 @@ def decide(field, current, choices, blocker, *, allow_implicit=True, scores=None
             return result("arbitrer", "Confiance initiale VSF non définie")
     # La réapparition de l'objet OSM d'origine ne constitue pas un second avis.
     # Le garder parmi les preuves consultables, après la proposition indépendante.
-    if field != "gps" and len(choices) > 1 and not (len(choices) == 2 and choices[1].get("miroir")
+    # Une période OSM limitée aux mois ne contredit pas des dates plus précises
+    # couvrant ces mêmes mois. Ne lui accorder aucun bonus de corroboration.
+    summary = (field == "seasonal" and len(choices) == 2 and best["score"] > choices[1]["score"]
+               and pratique.compatible_months(value, choices[1]["valeur"])
+               and all(p["source"]["type"] == "osm" and p["reserve"] == "Période OSM sans année précisée"
+                       for p in choices[1]["preuves"]))
+    if field != "gps" and len(choices) > 1 and not summary and not (len(choices) == 2 and choices[1].get("miroir")
                                  and not choices[0].get("miroir")):
         return result("arbitrer", "Plusieurs valeurs ou conditions différentes")
     if field in identite.FIELDS and current and value_key(field, current)==value_key(field, value):
         return result("conserver", "La source confirme la valeur VSF", current)
     issue = next((p["reserve"] for p in best["preuves"] if p["reserve"]), "")
+    if (field == "pricing" and value == current == "paid" and issue
+            and any(not p["reserve"] for p in best["preuves"])
+            and all(p["reserve"] in ("", "Tarif conditionnel à vérifier selon la saison et l’horaire",
+                                     "Conditions OSM à vérifier") for p in best["preuves"])):
+        return result("maintenir", "Caractère payant déjà renseigné. Conserver les conditions de la fiche.", current)
+    if (field == "charge" and baseline is not None and baseline > best["score"] and confiance.present(current)
+            and len(amounts(value)) == 1 and amounts(value) == amounts(current)
+            and all(p["reserve"] == "Conditions OSM à vérifier" for p in best["preuves"])):
+        return result("maintenir", "Même montant, conditions VSF plus fiables. Aucun changement de formule.", current)
+    if (field == "website" and current and (url := identite.website_key(value))
+            and not any(url[1:]) and (existing := identite.website_key(current))
+            and existing[:2] == url[:2] and existing[2]):
+        return result("maintenir", "La fiche VSF indique une page plus précise du même domaine.", current)
     if issue:
         return result("arbitrer", issue)
     if field == "name" and identite.name_key(value) in identite.GENERIC:
+        if confiance.present(current):
+            return result("maintenir", "Un intitulé générique ne remplace pas le nom de la fiche.", current)
         return result("arbitrer", "Nom trop générique pour identifier le lieu")
+    if field == "hours" and value == "Terrain fermé la nuit":
+        if (confiance.blank(current) and (baseline == 0 or draft) and best["score"] >= 55
+                and any(p["source"]["type"] in ("organisme", "office", "gestionnaire") for p in best["preuves"])):
+            return result("ajouter", "Fermeture nocturne déclarée, sans heure précise ni déduction sur les nuitées.", value)
+        if current != value:
+            return result("arbitrer", "Vérifier la fermeture nocturne et les horaires existants")
+    if draft and field == "seasonal" and confiance.blank(current) and best["score"] >= 60 and all(
+            pratique.RANGE.fullmatch(p.lower()) for p in value.split(pratique.PERIOD_SEPARATOR)):
+        return result("ajouter", "Calendrier daté et explicite pour le brouillon du lieu.", value)
     if field == "seasonal" and value == pratique.IMPLICIT["seasonal"]:
         # La saison vide signifie déjà toute l'année. Ne pas inscrire une
         # ouverture permanente à partir du calendrier d'une seule année.
@@ -342,6 +388,8 @@ def decide(field, current, choices, blocker, *, allow_implicit=True, scores=None
                     implicite=True)
     if current and value_key(field, current) == value_key(field, value):
         return result("conserver", "Valeur déjà présente", current)
+    if field == "maxstay" and value == "unlimited":
+        return result("arbitrer", "Vérifier la levée de la durée maximale existante")
     if field == "category" and current == "Parking" and value == "Camping":
         return result("arbitrer", "Vérifier si le parking et le camping sont le même lieu")
     if baseline is not None:
@@ -382,6 +430,14 @@ def decide(field, current, choices, blocker, *, allow_implicit=True, scores=None
 
 def ranked(point, field, observations):
     choices = candidates(field, observations)
+    if field == "seasonal" and len(choices) == 1 and confiance.blank(point.get(field)):
+        option = choices[0]
+        # Le tag opening_hours est récurrent. Garder la précision au mois,
+        # sans inventer d'année ou de dates de début et de fin.
+        if (re.fullmatch(r"[A-Za-z]{3}\s*-\s*[A-Za-z]{3}", option["valeur"])
+                and all(p["source"].get("tag") == "opening_hours" and p["source"]["type"]=="osm"
+                        and p["reserve"] == "Période OSM sans année précisée" for p in option["preuves"])):
+            option["preuves"] = [dict(p, reserve="") for p in option["preuves"]]
     if field == "gps" or not confiance.osm_field(point, field):
         return choices
     current = identite.current(point, field)
@@ -445,6 +501,11 @@ def evaluate(point, observations, blocker="", *, scores=None):
     elif rates and not positive_rate(rates[0]["valeur"]):
         rate_blocker = rate_blocker or "Aucun montant positif identifié"
     rate = decide("charge", current_rate, rates, rate_blocker, scores=scores)
+    if (not blocker and fee["action"] == "maintenir" and pricing == "paid"
+            and all(c["valeur"] == "paid" for c in fee["valeurs"])):
+        same = decide("charge", current_rate, rates, "", scores=scores)
+        if same["action"] == "maintenir":
+            rate = same
     if obsolete:
         rate["remplacees"] = obsolete
     if effective == "paid" and confiance.blank(current_rate) and not rates and not rate_blocker:
@@ -506,6 +567,13 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False, pil
         ref = fact["metier"]["cible"]
         if ref["type"] == "service":
             kind = ref["fonction"] or ("dump" if fact["champ"] == "Vidange seule" else "collectif")
+            if (kind == "collectif" and not ref["id"] and ref["statut"] == "a_identifier"
+                    and not fact["services"] and fact["champ"] in
+                    ("Borne 24 h/24", "Services gratuits", "Forfait borne", "Tarif de la borne")):
+                # La mention reste sur le spot. Aucun équipement individuel ne
+                # peut recevoir le prix ou les horaires d'un bouquet de services.
+                excluded.append([fact["document"], fact["champ"], "mention collective"])
+                continue
             k = ("service", ref["id"], kind)
             if ref["statut"] in {"historique","voisin","indirect"} or ref["id"] and k not in targets:
                 excluded.append([fact["document"], fact["champ"], ref["statut"]])
@@ -523,6 +591,7 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False, pil
                 source["observation"] = index
             observations[k].append(evidence(field, value, source, as_of, issue))
     results = []
+    host_pending = False
     for k,(p,status) in targets.items():
         nature, ident, function = k
         obs = observations[k]
@@ -569,7 +638,38 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False, pil
                     existing.add(signature)
         # Filtrer avant de comparer les valeurs, quelle que soit la source.
         obs = [o for o in obs if o["champ"] != "website"
-               or not identite.municipal_homepage(o["valeur"], info.get("commune"))]
+               or not (identite.municipal_homepage(o["valeur"], info.get("commune"))
+                       or office_homepage(o["valeur"]))]
+        for o in obs:
+            if o["champ"] == "website" and not o["reserve"]:
+                idx = next((i for i,f in enumerate(group["facts"]) if f["champ"] == "Site web"
+                            and "D"+str(f["document"]) == o["source"]["ref"]
+                            and identite.website_key(f["documentaire"]) == identite.website_key(o["valeur"])), None)
+                if idx is not None:
+                    o["source"]["observation"] = idx
+        if identity and nature == "service" and ident and not p["linked"]:
+            # Ne confirmer que le type du service par son objet OSM direct.
+            # La mention voisine ne confirme ni le rattachement ni le score.
+            category = identite.current(p, "category")
+            if any(o["champ"] == "category" and o["valeur"] == category and o["source"]["type"] == "osm"
+                   and o["source"]["ref"] == p.get("originId") and not o["reserve"] for o in obs):
+                obs = [o for o in obs if o["champ"] != "category" or o["source"]["type"] == "osm"
+                       or o["valeur"] != category]
+        if identity and nature == "spot" and p.get("type") == "Parking":
+            # Une rubrique absente ne doit pas laisser passer les tarifs d'un
+            # camping sous le nom du parking. Exiger deux indices du même document.
+            for o in list(obs):
+                src = o["source"]
+                if (o["champ"] == "name" and src["type"] in ("office", "organisme")
+                        and re.match(r"^camping\b(?![ -]?cars?\b)", o["valeur"], re.I)
+                        and not any(a["champ"] == "category" and a["source"]["ref"] == src["ref"] for a in obs)
+                        and any(a["champ"] == "hours" and a["valeur"] == "Terrain fermé la nuit"
+                                and a["source"]["ref"] == src["ref"] for a in obs)):
+                    obs.append(evidence("category", "Camping", src, as_of))
+        draft = nature == "spot" and status == "candidat"
+        camping = any(o["champ"] == "category" and o["valeur"] == "Camping"
+                      and o["source"]["type"] != "osm" for o in obs)
+        category_pending = identity and nature == "spot" and p.get("type") == "Parking" and camping
         # Le rejet du document web ne rompt pas le lien direct de VSF avec
         # son objet OSM. Ne jamais étendre cette exception à un voisin.
         original_osm = (info.get("gps_alert") and nature == "spot" and not pilot
@@ -601,6 +701,9 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False, pil
                      and (nature == "spot" or p.get("linked")))
             for field in pratique.SERVICE if nature == "service" else pratique.SPOT:
                 restriction = scope((field,))
+                if field == "hours" and any(o["champ"]=="hours" and o["valeur"]=="Terrain fermé la nuit" for o in obs):
+                    if not (p.get("type") == "Camping" or draft and camping):
+                        restriction = restriction or "Vérifier le terrain concerné par la fermeture nocturne"
                 if field in pratique.IMPLICIT and confiance.blank(p.get(field)):
                     if not detailed or p.get("partial"):
                         restriction = restriction or "Champ VSF non lu"
@@ -608,15 +711,36 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False, pil
                             (p.get("extra") or {}).get("motorhome:overnight") in ("no", "private")):
                         restriction = restriction or "Restriction à vérifier sur la fiche VSF"
                 decisions[field] = decide(field, p.get(field), ranked(p,field,obs), restriction,
-                                          allow_implicit=known, scores=scores)
+                                          allow_implicit=known or draft, scores=scores, draft=draft)
         if identity:
             for field in identite.FIELDS:
                 options = ranked(p,field,obs)
                 location = identite.gps_blocker(p, options) if field=="gps" else ""
+                use_position = field == "gps" and draft and identite.draft_position(
+                    info, group.get("neighbors"), options, decisions)
+                if use_position:
+                    location = ""
                 decisions[field] = decide(field, identite.current(p,field), options, scope((field,)) or location,
-                                          scores=scores)
+                                          scores=scores, draft=use_position)
+        if category_pending and decisions["category"]["action"] == "arbitrer" and not blocker:
+            # Un appariement spatial ne justifie pas de renommer le parking
+            # d'un camping ni de lui attribuer le forfait d'un emplacement.
+            host_pending = True
+            wait_for_category(decisions, spot=True)
+        elif nature == "service" and host_pending:
+            wait_for_category(decisions)
         results.append(dict(nature=nature, id=ident, fonction=p.get("type", function),
                             statut=status, origine=p.get("origin"), objet=p.get("originId"),
                             decisions=decisions))
     return dict(groupe=info["groupe"], lieu=info["nom"], commune=info["commune"],
                 documents=sorted(docs), cibles=results, exclus=excluded)
+
+
+def wait_for_category(decisions, *, spot=False):
+    for field, decision in decisions.items():
+        if (spot and field == "category") or decision["action"] in ("conserver", "maintenir"):
+            continue
+        if any(proof["source"]["type"] != "osm" for option in decision["valeurs"]
+               for proof in option["preuves"]):
+            decision.update(action="attendre", proposition=None,
+                            motif="Valider d’abord que le parking et le camping sont le même lieu.")

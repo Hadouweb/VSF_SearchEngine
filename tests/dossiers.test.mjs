@@ -135,6 +135,15 @@ test("un service voisin ne reçoit pas les observations d'un autre groupe",()=>{
     assert.notEqual(byId.get("service-7"),item);
 });
 
+test("un camping ne rattache pas automatiquement ses services au parking voisin",()=>{
+    const dt={uuid:"abc",fields:{name:"Camping du bois",category:"Camping"}};
+    const entries=[];
+    integrate(entries,[],{records:[{dt,host:{id:5,type:"Parking"},proposals:{water:{}}}]});
+    assert.equal(entries[0].record.parent,null);
+    assert.equal(entries[0].record.state,"review");
+    assert.equal(entries[0].facts[0].tag,"declared");
+});
+
 test("une source DATAtourisme rattachée ne crée pas une deuxième proposition",()=>{
     const uuid="abcd1234-0000-0000-0000-000000000000";
     const source={...proof,url:"/api/vsf/datatourisme/"+uuid};

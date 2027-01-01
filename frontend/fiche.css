@@ -145,6 +145,7 @@ article{display:flex;flex-direction:column;overflow:visible}
 .match.review,.match.indirect{background:#f4f0ff;color:#7251a3}
 .match.enrich{background:#e6f6ec;color:#157749}
 .match.confirm{background:#eef5f9;color:#44647e}
+.match.declared{background:#eef4f7;color:#41627a}
 .match.restrict{background:#ffede1;color:#994729}
 .delta{color:#9e4b10}
 .footnote{padding:10px 16px 18px;font-size:12px}

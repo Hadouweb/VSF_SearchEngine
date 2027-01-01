@@ -132,6 +132,15 @@ def spot_category(criteria, title):
     return None
 
 
+def provider_domain(title, host):
+    """Reconnaître aussi les noms de camping composés de mots courts."""
+    domain = name_key(host.split(".")[0])
+    key = name_key(title)
+    if not key.startswith("camping") or len(key) < 12:
+        return False
+    return domain in (key, key.removeprefix("camping"))
+
+
 def same_spot(spot, title, category, commune):
     """Au-delà du rayon usuel, exiger le type et un nom propre indépendant de la commune."""
     if not category or category != spot.get("type"):
@@ -169,6 +178,7 @@ def web_values(doc):
         domain = name_key(key[0].split(".")[0])
         distinctive = [name_key(w) for w in re.findall(r"\w+", title) if len(w)>=4]
         matches = any(w in domain for w in distinctive if w not in {"camping","parking","aire","municipal","services"})
+        matches = matches or provider_domain(title, key[0])
         issue = "" if matches else "Vérifier que le site du prestataire désigne bien ce lieu"
         yield "website", url, "Lien du prestataire · "+url, 15 if matches else 10, issue
 
@@ -235,3 +245,21 @@ def gps_blocker(point, choices):
         if option is choices[0] and max(distances) > limit:
             return f"Position proposée à plus de {limit} m de la fiche VSF"
     return ""
+
+
+def draft_position(info, neighbors, choices, decisions):
+    """Préremplir un brouillon isolé. Ne jamais valider la création du spot."""
+    if (len(choices) != 1 or info.get("gps_alert") or info.get("gps_resolution")
+            or neighbors is None or any(decisions.get(k, {}).get("action") != "ajouter"
+                                        for k in ("category", "name"))):
+        return False
+    position = dict(lat=info.get("latitude"), lon=info.get("longitude"))
+    if not proximite.located(position) or coords(position) != choices[0]["valeur"]:
+        return False
+    if proximite.within(position, neighbors, limit=proximite.EXTENDED_LIMIT_M):
+        return False
+    return bool(choices[0]["preuves"]) and all(
+        p["source"]["type"] in ("office", "organisme", "gestionnaire")
+        and not p["reserve"] and p["source"].get("position")
+        and coords(dict(zip(("lat", "lon"), p["source"]["position"]))) == coords(position)
+        for p in choices[0]["preuves"])

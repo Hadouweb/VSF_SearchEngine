@@ -5,7 +5,7 @@ import {titles} from "./tarifs.js";
 
 const fields={...titles,source:"Source",address:"Adresse",phone:"Téléphone",potable:"Potabilité",
     overnight:"Stationnement de nuit",restriction:"Restriction",rate:"Forfait",project:"Projet"};
-const actions={ajouter:"enrich",modifier:"correct",conserver:"confirm",maintenir:"maintained",arbitrer:"review"};
+const actions={ajouter:"enrich",modifier:"correct",conserver:"confirm",maintenir:"maintained",arbitrer:"review",attendre:"pending"};
 const pretty=v=>({free:"Gratuit",paid:"Payant",included:"Inclus",unknown:"Inconnu",yes:"Oui",no:"Non"})[v]??
     (Array.isArray(v)?v.join(" · "):v&&typeof v==="object"?JSON.stringify(v):String(v??""));
 
@@ -19,7 +19,9 @@ function evidence(item,row){
         const decision=row.decisions[f.field];
         const conflict=f.field==="capacity"&&capacities.size>1;
         const agrees=decision?.valeurs?.some(c=>pretty(c.valeur)===pretty(f.value));
-        const tag=conflict?"conflict":f.issue||!agrees?"review":actions[decision.action]||"review";
+        const declared=!row.vsf&&!decision&&!f.issue&&row.state==="review";
+        const tag=decision?.action==="attendre"?"pending":conflict?"conflict":declared?"declared":
+            f.issue||!agrees?"review":actions[decision.action]||"review";
         const value=pretty(f.value);
         if(item.facts.some(x=>x.document===document&&x.field===f.field&&x.documentaire===value&&x.extrait===f.excerpt&&x.page===f.page))continue;
         item.facts.push({short:true,field:f.field,champ:fields[f.field]||f.field,document,documentaire:value,
@@ -52,6 +54,7 @@ function tourism(data){
     for(const {dt,proposals,commune,host} of data?.records||[]){
         for(const [code,proposal] of Object.entries(proposals)){
             const service=code!=="spot",name=dt.fields.name;
+            const differentType=host?.type==="Parking"&&dt.fields.category==="Camping";
             const source={url:"/api/vsf/datatourisme/"+dt.uuid,date:dt.maj};
             const proofs=[{...source,field:service?"category":"name",value:service?serviceTypes[code]||code:name,
                 excerpt:proposal.evidence}];
@@ -59,9 +62,10 @@ function tourism(data){
                 if(dt.fields[field])proofs.push({...source,field,value:dt.fields[field]});
             }
             rows.push({id:"dt-"+dt.uuid+"-"+code,city:commune,name,host:service?name:null,type:code,
-                parent:service?(proposals.spot?"dt-"+dt.uuid+"-spot":host?"spot-"+host.id:null):null,
+                parent:service?(proposals.spot?"dt-"+dt.uuid+"-spot":host&&!differentType?"spot-"+host.id:null):null,
                 kind:service?"service":"spot",state:"review",statuses:["review"],decisions:{},proofs,
-                reason:proposal.evidence,groups:[],lat:dt.position?.lat,lon:dt.position?.lon});
+                reason:differentType?"Rattachement à vérifier entre le camping et le parking voisin.":proposal.evidence,
+                groups:[],lat:dt.position?.lat,lon:dt.position?.lon});
         }
     }
     return rows;

@@ -1,3 +1,5 @@
+import {decisionTarget} from "./tarifs.js";
+
 const alias={
     "Forfait camping-car":"charge","Forfait journalier":"charge","Tarif traduit":"charge","Prix anglais":"charge",
     "Stationnement":"pricing","Stationnement saisonnier":"pricing","Stationnement FR":"pricing","Accès":"barrier","Accès camping-car":"barrier",
@@ -105,14 +107,19 @@ export function sheetObservations(item){
     const facts=sheetFacts(item,service);
     const rows=rowsFor(service,facts,p,service&&item.action==="new");
     const tags={};
+    const decisions=item.g.compact?item.record?.decisions:decisionTarget(item)?.decisions;
     for(const row of rows){
+        const action=decisions?.[row.key]?.action;
+        const pending=action==="attendre";
+        const decisionTag=pending?"pending":action==="arbitrer"?"review":null;
+        if(decisionTag&&item.action!=="gps")tags[decisionTag]=(tags[decisionTag]||0)+1;
         for(const n of row.facts){
             const f=facts[n];
             let tag=item.action==="gps"?"gps":item.g.info.gps_alert?"review":f.tag;
             if(service&&f.indirect?.includes(p.id))tag="indirect";
             else if(["review","gps"].includes(tag)&&contextTags.includes(row.section))tag=row.section;
             if(tag!==f.tag)facts[n]={...f,tag};
-            tags[tag]=(tags[tag]||0)+1;
+            if(tag!==decisionTag||item.action==="gps")tags[tag]=(tags[tag]||0)+1;
         }
     }
     // Garder dans les filtres les décisions sans extrait et les contrôles d'identité.

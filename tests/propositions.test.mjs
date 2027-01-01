@@ -7,6 +7,15 @@ const fact=(tag,champ,services=[],indirect=[])=>({tag,champ,services,indirect});
 const group=(facts,services=[])=>({info:{spot:5},spot:{id:5},strong:true,tags:{},facts,services});
 const water={type:"water",id:12,linked:true};
 
+test("les arbitrages comptent chaque champ une fois, même sans carte documentaire",()=>{
+    const g=group([fact("review","Nuitée"),fact("review","Nuitée")].map(f=>({...f,documentaire:"5 €"})));
+    g.moteur=[{nature:"spot",id:5,decisions:{charge:{action:"arbitrer"},gps:{action:"arbitrer"},
+        website:{action:"attendre"}}}];
+    const sheet=sheetObservations(proposals([g])[0]);
+    assert.deepEqual(sheet.tags,{review:2,pending:1});
+    assert.equal(sheet.filters.review,2);
+});
+
 test("G928 affiche le tarif une fois par site et conserve la preuve antérieure",()=>{
     const url="https://tourisme.example/aire";
     const old={...fact("review","Stationnement FR"),url,document:928,documentaire:"Payant du 15 juin au 30 septembre",

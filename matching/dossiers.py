@@ -25,7 +25,7 @@ def web_id(spot):
 def add_source(row, source, field, value, excerpt="", issue="", page=None):
     if not source.get("url") or value is None:
         return
-    if field == "website" and identite.municipal_homepage(value, row.get("slug")):
+    if field == "website" and (identite.municipal_homepage(value, row.get("slug")) or tarifs.office_homepage(value)):
         return
     fact = dict(field=field, value=value, excerpt=str(excerpt or "")[:320],
                 url=source["url"], sha256=source.get("sha256"), date=source.get("checked"),
@@ -210,6 +210,9 @@ def build(coverage, proposals=None):
         # Une fiche touristique diffusée sur plusieurs portails ne compte qu'une fois.
         nearby = proximite.within(position, (r for r in rows.values() if r["kind"]=="spot"))
         match = proximite.closest(nearby)
+        if match and match[1].get("type") == "Parking" and dt["fields"].get("category") == "Camping":
+            # La proximité seule ne rattache pas les équipements du camping au parking.
+            match = None
         parent = match[1]["id"] if match else None
         for code in sorted(item["proposals"],key=lambda k:k!="spot"):
             kind = "spot" if code=="spot" else "service"

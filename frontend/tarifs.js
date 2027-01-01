@@ -4,7 +4,8 @@ export const titles={capacity:"Capacité",charge:"Tarif",pricing:"Tarification",
     name:"Nom",category:"Catégorie",gps:"Coordonnées GPS",website:"Site web"};
 export const titleFor=(key,nature)=>key==="category"&&nature==="service"?"Type de service":titles[key];
 const distance=c=>c.distance_m==null?"":c.distance_m.toLocaleString("fr-FR",{maximumFractionDigits:1})+" m de la position VSF";
-const actions={ajouter:"Ajouter",modifier:"Modifier",conserver:"Conserver",maintenir:"Garder VSF",arbitrer:"À arbitrer"};
+const actions={ajouter:"Ajouter",modifier:"Modifier",conserver:"Conserver",maintenir:"Garder VSF",
+    arbitrer:"À arbitrer",attendre:"En attente de la catégorie"};
 export const decisionLabel=d=>d.implicite?"Confirmation implicite":actions[d.action];
 const criteria={autorite:"Autorité",lieu:"Lieu",actualite:"Actualité",precision:"Précision",confirmation:"Confirmation",gps_osm:"Coordonnées GPS OSM"};
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -132,7 +133,8 @@ export function decisionDetails(targets,key,types,link,meta){
     <p>Le score d’existence reprend la valeur brute de VSF. Les coordonnées GPS issues d’OpenStreetMap valent 70/100. Les autres champs VSF issus d’OSM valent 55/100 et les contributions utilisateur 70/100. Si les deux sont citées, la meilleure note est retenue une seule fois. Une source externe seule reste sans note initiale.</p>
     <p>« Origine supposée » indique que la source de création de la fiche a servi de référence faute d’attribution précise. Un champ vide ou indiqué « Inconnu » vaut 0/100. Les champs masqués ou non lus restent sans note.</p>
     <p>Une source explicite peut préciser un tarif inconnu en indiquant la gratuité. Une position GPS remplace celle de VSF si son score dépasse celui de VSF et des autres positions proposées. Le rayon de 100 m passe à 200 m pour un rapprochement étendu validé par la proximité, le nom distinctif et le type de spot.</p>
-    <p>Discovery retient la valeur la plus fiable lorsque les informations sont comparables. Une égalité entre valeurs différentes reste à vérifier. La fiche VSF d’origine reste intacte.</p>
+    <p>En cas d’égalité GPS dans les 100 m, Discovery garde VSF si une des deux meilleures positions la retrouve à un mètre près et qu’aucune ne dépasse son score. Au-delà de 100 m, une égalité reste à vérifier.</p>
+    <p>Pour un nouveau spot, une position unique et isolée peut préremplir le brouillon. La création reste à valider. Lorsqu’un camping correspond à un parking, les changements liés attendent la validation de la catégorie. La fiche VSF d’origine reste intacte.</p>
     <p>Le score mesure les preuves d’une valeur. Le moteur retient la meilleure source selon son autorité (35), le lieu (20), l’actualité de l’information (15) et la précision (15).</p>
     <p>Une note indicative décrit un extrait hors calcul. Si le rapprochement GPS est écarté, le lieu vaut zéro et la page ne peut ni confirmer ni modifier la fiche.</p>
     <p>Deux origines concordantes ajoutent 8 points, trois en ajoutent 12 et quatre ou plus en ajoutent 15. Une fiche issue d’OSM ne compte pas comme confirmation indépendante d’OSM.</p>

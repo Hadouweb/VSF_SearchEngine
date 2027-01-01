@@ -32,6 +32,15 @@ def confirmed_facts(group, targets):
     for target in targets:
         for decision in target["decisions"].values():
             action = decision["action"]
+            if action == "attendre":
+                for option in decision["valeurs"]:
+                    for proof in option["preuves"]:
+                        idx = proof["source"].get("fact_index")
+                        if idx is not None and facts[idx]["tag"] in ("review","enrich","correct","restrict","service"):
+                            tags[facts[idx]["tag"]] -= 1
+                            tags["pending"] += 1
+                            facts[idx] = dict(facts[idx], tag="pending", reason=decision["motif"])
+                continue
             for choice in [decision, *decision["valeurs"]]:
                 for proof in choice.get("remplacees", ()):
                     idx = proof["source"].get("observation")
@@ -41,7 +50,7 @@ def confirmed_facts(group, targets):
                         original = proof["source"].get("valeur_origine", proof["valeur"])
                         facts[idx] = dict(facts[idx], tag="archive", documentaire=original,
                                           reason="Une information plus récente est disponible pour ce champ.")
-            if len(decision["valeurs"]) != 1 or action not in ("ajouter", "conserver", "maintenir", "modifier"):
+            if not decision["valeurs"] or action not in ("ajouter", "conserver", "maintenir", "modifier"):
                 continue
             choice = decision["valeurs"][0]
             if action == "conserver" and not decision.get("implicite") and choice["score"] < CONFIG["thresholds"]["confirm"]:
@@ -49,6 +58,10 @@ def confirmed_facts(group, targets):
             archived = choice.get("archives", ()) if action == "conserver" else ()
             for proof in [*choice["preuves"], *archived]:
                 index = proof["source"].get("observation")
+                if index is None and proof.get("champ") == "pricing" and action == "maintenir":
+                    idx = proof["source"].get("fact_index")
+                    if idx is not None and facts[idx]["champ"] in tarifs.WEB_FEES:
+                        index = idx
                 history = proof["source"].get("annee_passee")
                 if index is None or (proof["reserve"] and not history):
                     continue

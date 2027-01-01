@@ -162,7 +162,7 @@ def dossier(p, parent, groups, osm, catalog, web, today, explorations, assigned=
     for field,d in target["decisions"].items():
         if not d["valeurs"]:
             continue
-        if p["partial"] and field not in ("name","gps","category"):
+        if p["partial"] and field not in ("name","gps","category") and d["action"] != "attendre":
             d.update(action="arbitrer", motif="Champ VSF non lu dans le relevé de zone", proposition=None)
         choices[field] = dict(action=d["action"], motif=d["motif"], actuel=d["actuel"],
                               proposition=d["proposition"], score_vsf=d["score_vsf"],

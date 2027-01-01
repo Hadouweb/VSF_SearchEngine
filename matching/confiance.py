@@ -108,7 +108,10 @@ def retain(record, decisions):
     for field, d in decisions.items():
         if d["action"] not in ("ajouter", "modifier", "conserver") or d.get("implicite"):
             continue
-        if not d["valeurs"] or any(p["reserve"] for v in d["valeurs"] for p in v["preuves"]):
+        # Le résumé OSM au mois près est consultable mais n'est pas la
+        # preuve du calendrier précis retenu par le moteur.
+        used = d["valeurs"][:1] if field == "seasonal" else d["valeurs"]
+        if not used or any(p["reserve"] for v in used for p in v["preuves"]):
             continue
         best = d["valeurs"][0]
         original = record["vsf"].get(field)

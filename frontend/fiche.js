@@ -192,7 +192,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
     const state=item.uncertain?"Identité à vérifier":g.compact?(p?"Fiche VSF":"Création à vérifier"):draft?"Rattachement proposé · "+origin:service?(p.linked?"Service rattaché":"Service voisin"):
         i.gps_extended?"Rapprochement GPS étendu":i.gps_match?"Rapprochement GPS":g.strong?"Correspondance forte":item.action==="new"?"Nouveau spot possible":i.categorie;
     const label=k=>labels[k]||k;
-    const ordered=["correct","enrich","conflict","restrict","service","delete","history","review","confirm","maintained","near","indirect"];
+    const ordered=["correct","enrich","conflict","restrict","service","delete","history","review","pending","confirm","maintained","near","indirect"];
     const kind=item.uncertain?(service?"Service à vérifier":"Spot à vérifier"):draft?"Nouveau service":
         p?.type==="Parking CC"?"Aire camping-car":types[p?.type]||p?.type||"Lieu candidat";
     const sourceTitle=p?pointTitle(p):esc((draft&&types[item.serviceType]!==i.nom?(types[item.serviceType]||item.serviceType)+" · ":"")+i.nom);
@@ -226,6 +226,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
             service&&!g.compact?'<button data-service="0">'+icon("back")+' '+esc(origin)+'</button>':""}
         ${ordered.filter(k=>tags[k]).map(k=>`<button class="tag ${k}" data-jump="${k}" title="Atteindre la prochaine observation de ce type">${label(k)} · ${tags[k]}</button>`).join("")}
         ${g.events.length?`<button data-panel="context" class="tag history">Registre · ${g.events.length}</button>`:""}
+        ${item.uncertain&&item.record?.reason?`<span class="muted">${esc(item.record.reason)}</span>`:""}
         ${!facts.length?'<span class="muted">Aucune observation directement associée</span>':""}
       </div>
       ${contextTags.some(k=>tags[k])?`<div class="overview context-tags">
@@ -413,8 +414,8 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
                     meta.osm_ratings?.[row.key==="gps"?"gps":"context"];
                 return `<td class="osm-cell${delta?" changed":""}">${raw}${score||ratingLine(fallback,`data-osm="${idx}"`)}${delta?`<button data-osm="${idx}">Voir l’écart →</button>`:""}</td>`;
             }).join("")||`<td>${absent}</td>`;
-            const dtRaw=dtValues[row.key];
             const dtScore=dtMatch?sourceScores(target,row.key,[dt.ref],false):"";
+            const dtRaw=row.key==="website"&&target&&dt?.etat==="rapproche"&&!dtScore?null:dtValues[row.key];
             const dtValuesForRow=row.key==="seasonal"&&Array.isArray(dtRaw)?[dtRaw.join(" · ")]:[].concat(dtRaw);
             const dtRating=dt?.ratings?.[row.key]??dt?.ratings?.context;
             const dtText=dtValuesForRow.filter(v=>display(v)!=="").map(v=>
@@ -484,7 +485,9 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
         const jump=e.target.closest("[data-jump]")?.dataset.jump;
         if(jump){
             if(onlyChanges)mode(false);
-            const matches=matrix.querySelectorAll(".match."+jump);
+            const action={review:"arbitrer",pending:"attendre"}[jump];
+            const matches=action?matrix.querySelectorAll(`.price-choice.${action},tr:not(:has(.price-choice.${action})) .match.${jump}`):
+                matrix.querySelectorAll(".match."+jump);
             if(!matches.length)return;
             jumps[jump]=((jumps[jump]??-1)+1)%matches.length;
             const match=matches[jumps[jump]],row=match.closest("tr");

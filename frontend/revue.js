@@ -17,7 +17,7 @@ function link(url, label="") {
     return esc(url);
 }
 const labels = {
-    archive:"Archive",
+    archive:"Archive", pending:"En attente de la catégorie", declared:"Déclaré par la source",
     gps:"Rapprochement en attente",
     all:"Tous", enrich:"Enrichissement", correct:"Correction", spot:"Nouveau spot",
     service:"Nouveau service", restrict:"Restriction", conflict:"Contradiction",
@@ -84,7 +84,7 @@ function proof(f,open,focusId){
 }
 const sections={edit:"Modifications",new:"Nouveaux",gps:"Rapprochements à vérifier"};
 const kinds={spot:"Spots",service:"Services"};
-const tags=["enrich","correct","conflict","review","restrict","confirm","delete",...contextTags];
+const tags=["enrich","correct","conflict","review","pending","restrict","confirm","delete",...contextTags];
 const groupId=item=>item.g.info.groupe;
 const parent=g=>entries.find(x=>x.g===g&&x.kind==="spot");
 const town=x=>x.record?.slug||fold(x.g.info.commune||"").replaceAll(" ","-");

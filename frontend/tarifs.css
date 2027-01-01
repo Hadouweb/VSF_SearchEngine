@@ -7,6 +7,7 @@
 .matrix .price-choice.arbitrer{background:#fff3df;color:#8e460c;border-color:#f0d7b4}
 .matrix .price-choice.conserver{color:#315d7c;background:#ecf4fa;border-color:#d6e5f1}
 .matrix .price-choice.maintenir{color:#455668;background:#f1f4f7;border-color:#d7e0e9}
+.matrix .price-choice.attendre,.tag.pending,.match.pending{color:#675124;background:#faf4e5;border-color:#eadbb8}
 .field-confidence{display:block;margin-top:4px;color:#425d72;font-size:12px;line-height:1.45;font-weight:500;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .price-choice b{font-variant-numeric:tabular-nums}
 .price-choice strong{flex-basis:100%;color:var(--ink);font-weight:550;overflow-wrap:anywhere}
