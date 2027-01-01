@@ -124,6 +124,29 @@ def indicative(field, value, kind, location, as_of, excerpt=""):
     return dict(score=proof["score"], detail=proof["detail"])
 
 
+def independent_origins(proofs):
+    """Relier les diffusions d'une même source, même entre deux collecteurs."""
+    families = []
+    for proof in proofs:
+        src = proof["source"]
+        if src["type"] == "inconnu":
+            continue
+        keys = {("origine", src["origine"])}
+        if src.get("empreinte"):
+            keys.add(("empreinte", src["empreinte"]))
+        if host := urlsplit(src.get("url") or "").hostname:
+            keys.add(("domaine", host.removeprefix("www.")))
+        # Une nouvelle preuve peut raccorder deux familles déjà rencontrées.
+        separate = []
+        for family in families:
+            if keys.isdisjoint(family):
+                separate.append(family)
+            else:
+                keys.update(family)
+        families = [*separate, keys]
+    return len(families)
+
+
 def candidates(field, observations):
     grouped = defaultdict(list)
     selected = [obs for obs in observations if obs["champ"] == field]
@@ -146,16 +169,7 @@ def candidates(field, observations):
     result = []
     for group in grouped.values():
         best = max(group, key=lambda x: x["score"])
-        families, hashes = set(), set()
-        for obs in group:
-            src = obs["source"]
-            digest = src.get("empreinte")
-            if src["type"] == "inconnu" or (digest and digest in hashes):
-                continue
-            families.add(src["origine"])
-            if digest:
-                hashes.add(digest)
-        bonus = (0, 0, 8, 12, 15)[min(4, len(families))]
+        bonus = (0, 0, 8, 12, 15)[min(4, independent_origins(group))]
         candidate = dict(valeur=best["valeur"], score=best["score"]+bonus,
                          detail={**best["detail"], "confirmation": bonus}, preuves=group)
         if historical and best["valeur"] == annual:
@@ -340,7 +354,8 @@ def decide(field, current, choices, blocker, *, allow_implicit=True, scores=None
     if (field == "pricing" and value == current == "paid" and issue
             and any(not p["reserve"] for p in best["preuves"])
             and all(p["reserve"] in ("", "Tarif conditionnel à vérifier selon la saison et l’horaire",
-                                     "Conditions OSM à vérifier") for p in best["preuves"])):
+                                     "Tarification partielle ou saisonnière", "Conditions OSM à vérifier")
+                    for p in best["preuves"])):
         return result("maintenir", "Caractère payant déjà renseigné. Conserver les conditions de la fiche.", current)
     if (field == "charge" and baseline is not None and baseline > best["score"] and confiance.present(current)
             and len(amounts(value)) == 1 and amounts(value) == amounts(current)

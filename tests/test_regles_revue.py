@@ -107,6 +107,7 @@ class ReglesRevue(unittest.TestCase):
     def test_paid_window_keeps_more_precise_rate_without_erasing_conditions(self):
         point = dict(id=1,kind="spot",origin="user",pricing="paid",charge="6,50 € de 19 h à 9 h")
         proofs = [proof("pricing","paid"),
+                  dict(proof("pricing","paid","organisme"),reserve="Tarification partielle ou saisonnière"),
                   dict(proof("pricing","paid","osm"),reserve="Conditions OSM à vérifier"),
                   dict(proof("charge","6.50 EUR","osm"),reserve="Conditions OSM à vérifier")]
         decisions = tarifs.evaluate(point,proofs)
@@ -118,6 +119,16 @@ class ReglesRevue(unittest.TestCase):
         self.assertEqual(conflict["charge"]["action"],"arbitrer")
         other = tarifs.evaluate(dict(point,charge="7 € par nuit"),proofs)
         self.assertEqual(other["charge"]["action"],"arbitrer")
+
+    def test_same_publisher_across_collections_never_votes_twice(self):
+        from itertools import permutations
+        web = proof("gps","48, -3",url="https://www.office.example/lieu")
+        pilot = proof("gps","48, -3","organisme",url="https://office.example/lieu")
+        copy = proof("gps","48, -3","organisme",url="https://diffusion.example/lieu")
+        osm = proof("gps","48, -3","osm",url="https://openstreetmap.org/node/7")
+        for order in permutations([web,pilot,copy]):
+            self.assertEqual(tarifs.candidates("gps",order)[0]["score"],70)
+            self.assertEqual(tarifs.candidates("gps",[*order,osm])[0]["score"],78)
 
     def test_unassigned_collective_fee_stays_in_context(self):
         source = dict(document=1, champ="Services gratuits", documentaire="Services gratuits",

@@ -146,7 +146,8 @@ def results(decisions,partial):
                 if not src.get("pilot"):
                     continue
                 outcome="review"
-                if not (partial and field not in ("name","gps","category")) and not proof["reserve"]:
+                kept = (action=="maintenir" and field=="pricing" and proof["valeur"]==current=="paid")
+                if not (partial and field not in ("name","gps","category")) and (not proof["reserve"] or kept):
                     if action=="conserver":
                         outcome="confirmed"
                     elif action=="maintenir":

@@ -20,8 +20,9 @@ function evidence(item,row){
         const conflict=f.field==="capacity"&&capacities.size>1;
         const agrees=decision?.valeurs?.some(c=>pretty(c.valeur)===pretty(f.value));
         const declared=!row.vsf&&!decision&&!f.issue&&row.state==="review";
+        const kept=decision?.action==="maintenir"&&f.field==="pricing"&&decision.actuel==="paid"&&f.value==="paid"&&agrees;
         const tag=decision?.action==="attendre"?"pending":conflict?"conflict":declared?"declared":
-            f.issue||!agrees?"review":actions[decision.action]||"review";
+            kept?"maintained":f.issue||!agrees?"review":actions[decision.action]||"review";
         const value=pretty(f.value);
         if(item.facts.some(x=>x.document===document&&x.field===f.field&&x.documentaire===value&&x.extrait===f.excerpt&&x.page===f.page))continue;
         item.facts.push({short:true,field:f.field,champ:fields[f.field]||f.field,document,documentaire:value,
