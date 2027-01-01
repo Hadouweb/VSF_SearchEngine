@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mairies du 22 · Discovery</title>
+<link rel="stylesheet" href="/static/mairies.css">
+<script defer src="/static/mairies.js"></script>
+</head>
+<body>
+<header><nav><a href="/vsf/revue">← Découvertes</a><strong>Mairies du 22</strong><span>Lecture seule</span></nav></header>
+<main>
+<h1>Côtes-d’Armor</h1>
+<p id="summary" role="status">Chargement du lot municipal…</p>
+<details id="method" hidden><summary>Sources et méthode</summary>
+<p id="dates"></p>
+<p>Les propositions s’appuient sur les extraits conservés. Une commune source peut citer un lieu extérieur. Les correspondances par nom ou proximité sont des pistes à vérifier. Les distances partent du point publié ou, à défaut, du spot VSF proposé. Les horaires, restrictions et tarifs peuvent avoir changé.</p>
+<p>Les dossiers municipaux sont indépendants du recalcul VSF toutes les quinze minutes. Aucune modification de VSF. Contours et données © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">contributeurs OpenStreetMap</a> (ODbL).</p>
+</details>
+<div id="tabs" aria-label="Sélection"></div>
+<div class="filters"><input type="search" id="query" placeholder="Lieu, commune, ID, extrait…" aria-label="Rechercher">
+<select id="city" aria-label="Commune"><option value="">Toutes les communes</option></select>
+<button id="clear">Réinitialiser</button><b id="total" aria-live="polite"></b></div>
+<div class="layout"><aside id="list" aria-label="Résultats"></aside>
+<article id="detail" aria-label="Détail"></article></div>
+</main></body></html>

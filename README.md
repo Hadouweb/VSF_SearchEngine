@@ -41,6 +41,14 @@ Pour initialiser la copie depuis une sélection de preuves, utiliser `python scr
 - Le client DATAtourisme utilise le coffre Windows ou la variable `DATATOURISME_API_KEY`. La revue lit le dernier catalogue préparé. Les coordonnées seules ne suffisent jamais à confirmer un lieu.
 - Consulter les guides [OpenStreetMap et export VSF](osm_bretagne/README.md) et [déploiement](deploy/README.md).
 
+## Mairies du 22
+
+La revue territoriale est accessible depuis le bandeau ou via `/vsf/revue?section=mairies22`. Les rapprochements proposés reposent sur des références datées et restent séparés de la revue synchronisée. Les extraits sont privés. Ce parcours n’appelle aucun site et n’écrit pas dans VSF.
+
+Sur le poste documentaire, garder le manifeste dans `data/territoires/22/manifest.json`, le journal complet compressé `events.jsonl.gz` et les annotations vérifiées `qualification.json` dans le sous-répertoire `travail`. Le fichier d’annotations contient les classements par URL et empreinte et les faits attribués à chaque lieu avec ses URL de preuve. Une modification des sources prioritaires impose leur requalification. Conserver ces fichiers hors Git avec les sauvegardes privées.
+
+Avec le PBF Bretagne déjà présent, Shapely 2 et les références locales VSF, OSM et DATAtourisme, utiliser `python -m scripts.mairies_reference` pour reconstruire les contours et les candidats régionaux. Puis `python -m scripts.mairies22` produit le fichier privé `data/mairies22.json` à partir des entrées figées. Vérifier la répartition des dossiers et la stabilité de son empreinte au second passage. Installer le lot validé dans les entrées privées du moteur sous le même nom. La revue le lit à la demande sans modifier le cache VSF.
+
 ## Vérification hors ligne
 
 ```powershell

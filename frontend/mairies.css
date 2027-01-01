@@ -1,0 +1,40 @@
+*{box-sizing:border-box}
+body{margin:0;color:#183435;background:#f1f5f3;font:15px/1.5 "Segoe UI",sans-serif}
+nav,main{max-width:1510px;margin:auto;padding:0 3vw}
+header{background:#113739;color:white}
+nav,.filters,#tabs,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav{min-height:60px;gap:22px}
+nav span{margin-left:auto;font-size:13px}
+nav a{color:#c3e9de}
+h1{font-size:26px;margin:20px 0 0}
+p{margin:5px 0 10px}
+h2{font-size:22px;margin:6px 0}
+h3{font-size:16px;margin:22px 0 8px}
+a,summary{color:#006955;font-weight:600;cursor:pointer}
+a{text-underline-offset:3px}
+#method,.muted,small{color:#546c6c;font-size:13px}
+#tabs{margin:18px 0 12px;gap:6px}
+button,input,select{border:1px solid #d5e0dc;border-radius:8px;padding:9px 13px;background:white;font:inherit;color:inherit;max-width:100%}
+button{cursor:pointer;color:#006955;font-weight:600}
+button:hover{background:#e2f1e9}
+button[aria-pressed=true]{color:white;background:#006955;border-color:#006955}
+button[aria-pressed=true] small{color:white}
+.filters input{flex:1;min-width:200px}
+.filters b{font-size:13px;margin-left:auto}
+.layout{display:grid;grid-template-columns:minmax(275px,32%) 1fr;gap:16px;margin:16px 0}
+aside,article{background:white;border:1px solid #d8e5de;border-radius:12px;min-width:0;overflow-wrap:anywhere}
+aside{overflow:auto;max-height:calc(100vh - 60px);position:sticky;top:15px;align-self:start}
+aside button{width:100%;display:block;text-align:left;border:0;border-bottom:1px solid #d8e5de;border-radius:0;padding:13px 15px;color:#183435}
+small{display:block;font-weight:400}
+article{padding:22px}
+.tag{background:#e0f2ec;color:#00634f;padding:4px 9px;border-radius:5px;display:inline-block;font-size:13px;font-weight:600}
+.note{background:#fff5da;padding:12px;border-radius:7px;margin:12px 0;color:#674911}
+.fact{display:grid;grid-template-columns:24% 1fr 1fr;gap:10px;padding:10px 0;border-bottom:1px solid #e1e9e5}
+blockquote{background:#f5f8f6;padding:10px 13px;margin:8px 0;border-left:3px solid #7bb8a4}
+mark{background:#ffebac}
+article details{padding:10px 0;border-top:1px solid #e1e9e5}
+article button{margin:4px 4px 4px 0}
+:focus-visible{outline:3px solid #4693ce;outline-offset:-3px}
+@media(max-width:800px){.layout{display:block}aside{max-height:30vh;position:static;margin-bottom:12px}article{padding:14px}
+nav,.filters{gap:7px}nav{font-size:13px}#tabs button,.filters button{font-size:13px;padding:8px}
+.filters select{width:100%}.fact{grid-template-columns:1fr 1fr}.fact>b{grid-column:1/-1}}

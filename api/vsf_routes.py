@@ -19,8 +19,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 @router.get("/vsf/revue")
-def review_page():
-    return FileResponse(ROOT / "frontend" / "revue.html", headers={"Cache-Control": "no-cache"})
+def review_page(section: str = ""):
+    page = "mairies.html" if section == "mairies22" else "revue.html"
+    return FileResponse(ROOT / "frontend" / page, headers={"Cache-Control": "no-cache"})
 
 
 @router.get("/api/vsf/datatourisme/{uuid}")
@@ -122,6 +123,11 @@ def _dossiers(path, stamp, choices):
 
 @router.get("/api/vsf/revue")
 def local_review(section: str = ""):
+    if section == "mairies22":
+        batch = ROOT / "data" / "mairies22.json"
+        if not batch.is_file():
+            raise HTTPException(503, "Lot municipal en attente")
+        return FileResponse(batch, media_type="application/json", headers={"Cache-Control": "no-store"})
     if section not in ("", "dossiers", "status", "status.txt", "version"):
         raise HTTPException(404, "Rubrique inconnue")
     try:
