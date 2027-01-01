@@ -26,7 +26,8 @@ class ConfidenceTests(unittest.TestCase):
                           description=" ", charge=None, capacity=0, extra={"wheelchair":"no"})
                 scores = confiance.reference(p)["vsf"]
                 self.assertEqual(scores["existence"], 550)
-                for field in ("name", "category", "gps", "capacity", "wheelchair"):
+                self.assertEqual(scores["gps"], 70 if score is not None else None)
+                for field in ("name", "category", "capacity", "wheelchair"):
                     self.assertEqual(scores[field], score)
                 self.assertTrue(set(scores).isdisjoint({"adminScore","creator","website"}))
                 self.assertEqual((scores["description"], scores["charge"], scores["pricing"]), (0, 0, 0))
@@ -50,7 +51,7 @@ class ConfidenceTests(unittest.TestCase):
                       "pricing_type":["user","osm","user"], "description":["other"],
                       "spot_type":["user"], "name":["user","other"], "geom":["osm"]})
         record = confiance.reference(p)
-        self.assertEqual(record["vsf"],dict(name=70,gps=55,hours=70,website=55,pricing=70,
+        self.assertEqual(record["vsf"],dict(name=70,gps=70,hours=70,website=55,pricing=70,
                                            category=70,description=None,existence=550,capacity=55,
                                            seasonal=0,maxstay=0,height=0,charge=0))
         self.assertEqual(record["origines"]["pricing"],["osm","user"])
@@ -75,7 +76,7 @@ class ConfidenceTests(unittest.TestCase):
                                 created_by_user_id=1234, website="example.org", charge="7 EUR")])
         self.assertNotIn("created_by_user_id", row)
         self.assertEqual(confiance.reference(dict(row,partial=True))["vsf"],
-                         dict(existence=155, name=70, gps=55, category=55))
+                         dict(existence=155, name=70, gps=70, category=55))
         old = confiance.reference(point(partial=True, osm="way:1"))["vsf"]
         self.assertIsNone(old["existence"])
         self.assertIsNone(old["name"])

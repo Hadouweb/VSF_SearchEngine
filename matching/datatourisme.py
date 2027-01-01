@@ -155,6 +155,8 @@ def match(group, data, source_for):
         record["motif"] = alert
     elif exact and spot_source:
         record["motif"] = f"Fiche de spot la plus proche à {limit} m maximum"
+        if limit == proximite.EXTENDED_LIMIT_M:
+            record["gps_extended"] = True
     return record
 
 

@@ -219,14 +219,19 @@ def gps_blocker(point, choices):
     for option in choices:
         # Le texte affiché est arrondi à six décimales. Mesurer sur les positions originales.
         distances = []
+        limit = proximite.LIMIT_M
         for proof in option["preuves"]:
             lat, lon = proof["source"].get("position") or (None, None)
             if not proximite.located(dict(lat=lat, lon=lon)):
                 return "Coordonnées de la source à vérifier"
-            distances.append(distance_m(lat, lon, point))
+            gap = distance_m(lat, lon, point)
+            if gap > proximite.LIMIT_M and proof["source"].get("gps_extended"):
+                limit = proximite.EXTENDED_LIMIT_M
+            distances.append(gap)
         if not distances:
             return "Coordonnées de la source à vérifier"
         option["distance_m"] = round(max(distances), 2)
-        if option is choices[0] and max(distances) > proximite.LIMIT_M:
-            return f"Position proposée à plus de {proximite.LIMIT_M} m de la fiche VSF"
+        option["limite_m"] = limit
+        if option is choices[0] and max(distances) > limit:
+            return f"Position proposée à plus de {limit} m de la fiche VSF"
     return ""

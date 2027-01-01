@@ -124,6 +124,30 @@ class TestPratique(unittest.TestCase):
             self.assertEqual(result("Toute l'année", "Toute l'année 2027", current)["action"], "arbitrer")
         self.assertEqual(result("Toute l'année", "", allow_implicit=False)["action"], "arbitrer")
 
+    def test_expired_calendar_does_not_override_or_boost_seasonal_no(self):
+        source = dict(type="office",lieu=20,origine="office",extrait="Toute l'année 2026",observation=0)
+        now = date(2027,1,1)
+        past = evidence("seasonal","Toute l'année",source,now)
+        osm = evidence("seasonal","no",dict(type="osm",lieu=20,origine="osm"),now)
+        def result(*obs):
+            return decide("seasonal",None,candidates("seasonal",obs),"",scores={"seasonal":0})
+        self.assertEqual(result(past)["action"],"arbitrer")
+        for observations in ((past,osm),(osm,past)):
+            decision = result(*observations)
+            self.assertTrue(decision["implicite"])
+            option, = decision["valeurs"]
+            self.assertEqual(option["score"],55)
+            self.assertEqual(option["archives"],[past])
+            group = confirmed_facts(dict(facts=[dict(tag="review")],tags={"review":1}),
+                                    [dict(decisions={"seasonal":decision})])
+            self.assertEqual(group["tags"],{"confirm":1})
+        other = evidence("seasonal","Apr-Oct",dict(type="osm",lieu=20,origine="osm"),now)
+        self.assertEqual(result(past,other)["action"],"arbitrer")
+        self.assertEqual(result(past,osm,other)["action"],"arbitrer")
+        conditional = evidence("seasonal","Toute l'année",dict(source,extrait="Toute l'année 2026 sauf le dimanche",
+                                annee_passee=False),now)
+        self.assertEqual(result(conditional,osm)["action"],"arbitrer")
+
     def test_annual_opening_and_overnight_parking_are_independent(self):
         url = "https://www.bretagne-cotedegranitrose.com/aire/"
         info = dict(groupe=179, spot=141599, nom="Aire", commune="Pleumeur-Gautier",

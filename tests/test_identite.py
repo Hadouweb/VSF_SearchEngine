@@ -66,3 +66,10 @@ class TestIdentite(unittest.TestCase):
         self.assertEqual(decision([web], 75)["action"], "maintenir")
         self.assertEqual(decision([choice(48.75,99)])["action"], "arbitrer")
         self.assertEqual(decision([web], None)["action"], "arbitrer")
+        distant = choice(48.7489, 85)
+        self.assertEqual(decision([distant], 70)["action"], "arbitrer")
+        distant["preuves"][0]["source"]["gps_extended"] = True
+        self.assertEqual(decision([distant], 70)["action"], "modifier")
+        beyond = choice(48.75, 99)
+        beyond["preuves"][0]["source"]["gps_extended"] = True
+        self.assertEqual(decision([beyond], 70)["action"], "arbitrer")

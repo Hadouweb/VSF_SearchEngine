@@ -93,6 +93,8 @@ def evidence(field, value, source, as_of, issue="", precision=15):
             precision = 10 if period else 5
     parts = dict(autorite=CONFIG["authority"][source["type"]], lieu=source["lieu"],
                  actualite=freshness(source.get("validite"), as_of), precision=precision)
+    if field == "gps" and source["type"] == "osm":
+        parts = dict(gps_osm=confiance.OSM_GPS_SCORE)
     return dict(champ=field, valeur=value, source=source, detail=parts,
                 score=sum(parts.values()), reserve=issue)
 
@@ -102,6 +104,14 @@ def candidates(field, observations):
     for obs in observations:
         if obs["champ"] == field:
             grouped[value_key(field, obs["valeur"])].append(obs)
+    historical = []
+    annual = pratique.IMPLICIT["seasonal"]
+    if field == "seasonal" and any(not o["reserve"] for o in grouped.get(annual, ())):
+        # Une ancienne ouverture annuelle concordante reste consultable, sans
+        # participer au score ni créer une autre saison face à seasonal=no.
+        for key, proofs in list(grouped.items()):
+            if all(p["source"].get("annee_passee") for p in proofs):
+                historical.extend(grouped.pop(key))
     result = []
     for group in grouped.values():
         best = max(group, key=lambda x: x["score"])
@@ -115,8 +125,11 @@ def candidates(field, observations):
             if digest:
                 hashes.add(digest)
         bonus = (0, 0, 8, 12, 15)[min(4, len(families))]
-        result.append(dict(valeur=best["valeur"], score=best["score"]+bonus,
-                           detail={**best["detail"], "confirmation": bonus}, preuves=group))
+        candidate = dict(valeur=best["valeur"], score=best["score"]+bonus,
+                         detail={**best["detail"], "confirmation": bonus}, preuves=group)
+        if historical and best["valeur"] == annual:
+            candidate["archives"] = historical
+        result.append(candidate)
     return sorted(result, key=lambda c: -c["score"])
 
 
@@ -253,7 +266,7 @@ def decide(field, current, choices, blocker, *, allow_implicit=True, scores=None
             blocker += " · Plusieurs valeurs ou conditions différentes"
         return result("arbitrer", blocker)
     if field == "gps":
-        if not current or best.get("distance_m") is None or best["distance_m"] > proximite.LIMIT_M:
+        if not current or best.get("distance_m") is None or best["distance_m"] > best.get("limite_m", proximite.LIMIT_M):
             return result("arbitrer", "Emplacement à valider sur la carte")
         if len(choices) > 1 and best["score"] == choices[1]["score"]:
             return result("arbitrer", "Plusieurs positions différentes à confiance égale")
@@ -417,6 +430,8 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False, pil
                 source = dict(src, extrait=excerpt)
                 if field=="gps":
                     source["position"] = (doc["lat"], doc["lon"])
+                    if group["strong"] and (info.get("gps_extended") or doc.get("gps_extended")):
+                        source["gps_extended"] = True
                 observations[key].append(evidence(field,value,source,as_of,issue,precision))
     for index, fact in enumerate(group["facts"]):
         total = daily_total(fact, docs.get(fact.get("document"), {}).get("extrait"))
@@ -474,6 +489,8 @@ def analyse_group(group, objects, as_of, *, practical=False, identity=False, pil
                        validite=None,extrait=excerpt)
             if field=="gps":
                 src["position"] = (dt["position"]["lat"],dt["position"]["lon"])
+                if group["strong"] and dt.get("gps_extended"):
+                    src["gps_extended"] = True
             obs.append(evidence(field,value,src,as_of,issue))
         if ident:
             for obj in objects.get((nature, ident), []):

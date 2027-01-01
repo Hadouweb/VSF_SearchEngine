@@ -95,7 +95,8 @@ function osmValue(obj,row,p,link,types){
     }
     const change=obj.vsf.find(v=>v.kind===p?.kind&&v.id===p?.id)?.changes?.[key];
     if(value==null&&!change)return absent;
-    const text=k==="pricing"&&["yes","no"].includes(value)?(value==="yes"?"Payant":"Gratuit"):display(value);
+    const text=k==="seasonal"&&value==="no"?"Toute l’année":
+        k==="pricing"&&["yes","no"].includes(value)?(value==="yes"?"Payant":"Gratuit"):display(value);
     return `${esc(text)||absent}${change?`<small class="delta">Écart de tag · avant ${esc(change[0])}</small>`:""}`;
 }
 function osmDelta(obj,row,p){

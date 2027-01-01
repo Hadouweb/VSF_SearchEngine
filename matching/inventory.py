@@ -125,7 +125,8 @@ def dossier(p, parent, groups, osm, catalog, web, today, explorations, assigned=
         _, supplement = exploration.supplement(g,target,explorations)
         if supplement:
             evidence[supplement["ref"]] = dict(supplement,channel="web")
-        group["docs"].extend(g["docs"])
+        # L'extension de rayon appartient au rapprochement de chaque document.
+        group["docs"].extend(dict(doc, gps_extended=bool(g["info"].get("gps_extended"))) for doc in g["docs"])
         for f in g["facts"]:
             ref = f["metier"]["cible"]
             if ref["type"]==p["kind"] and ref["id"]==p["id"] and f["tag"] not in ("near","history","delete"):

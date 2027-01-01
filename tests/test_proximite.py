@@ -84,14 +84,31 @@ class TestProximite(unittest.TestCase):
         name = "Aire de camping-car Le Guen"
         self.info.update(nom=name, commune="Erquy", latitude=self.source["lat"], longitude=self.source["lon"])
         self.doc.update(self.source)
-        point = dict(self.spot, name="Aire Camping-Car Erquy - Le Guen", lat=48.640413, lon=-2.45785485)
+        point = dict(self.spot, name="Aire Camping-Car Erquy - Le Guen", lat=48.640413, lon=-2.45785485, origin="osm")
         with patch("matching.identite.archived_fields", return_value=(name, "Aire de stationnement", ())):
             g = self.group(point)
             self.assertTrue(g["strong"] and g["info"]["gps_extended"])
             self.assertEqual(g["spot"]["distance"], 148.6)
             self.assertIn("200 m", g["info"]["decision"])
             target, = tarifs.analyse_group(g, {}, date(2027,1,1), identity=True)["cibles"]
-            self.assertEqual(target["decisions"]["gps"]["action"], "arbitrer")
+            gps = target["decisions"]["gps"]
+            self.assertEqual((gps["action"], gps["score_vsf"]), ("arbitrer", 70))
+            self.assertIn("égale", gps["motif"])
+            obj = dict(point, mode="objet", key="way:1", version=1, ts="2026-12-19",
+                       tags={"name":point["name"]}, category="parking_cc")
+            objects = {("spot",point["id"]):[obj]}
+            target, = tarifs.analyse_group(g, objects, date(2027,1,1), identity=True)["cibles"]
+            gps = target["decisions"]["gps"]
+            self.assertEqual([v["score"] for v in gps["valeurs"]], [70,70])
+            self.assertEqual(gps["action"], "arbitrer")
+            self.assertEqual(target["decisions"]["category"]["valeurs"][0]["preuves"][-1]["score"],55)
+            # Deux sources indépendantes concordent sur la nouvelle position.
+            g["docs"].append(dict(self.doc,id=42,url="https://www.capderquy-valandre.com/aire"))
+            target, = tarifs.analyse_group(g, objects, date(2027,1,1), identity=True)["cibles"]
+            gps = target["decisions"]["gps"]
+            self.assertEqual((gps["action"],gps["valeurs"][0]["score"]),("modifier",78))
+            self.assertEqual(gps["proposition"],"48.640930, -2.455990")
+            self.assertFalse(any(o.get("gps_extended") for o in g["docs"]))
             for other in (dict(point, type="Camping"), dict(point, name="Aire du Guen Nord"),
                           dict(point, name="Aire de camping-car Erquy"), dict(point, lat=48.637)):
                 self.assertFalse(self.group(other)["strong"])

@@ -4,6 +4,7 @@ from matching import identite, pratique
 
 USER_SCORE = 70
 OSM_SCORE = 55
+OSM_GPS_SCORE = 70
 SOURCE_SCORES = {"osm": OSM_SCORE, "user": USER_SCORE}
 SOURCE_COLUMNS = {
     "gps": "geom", "hours": "opening_hours", "pricing": "pricing_type",
@@ -91,10 +92,10 @@ def reference(point, *, detailed=True):
         sources = field_origins(point, field)
         if sources:
             origins[field] = sorted(set(sources))
-            # Un même champ peut avoir plusieurs références. Aucun bonus de copie.
-            scores[field] = max((SOURCE_SCORES[s] for s in sources if s in SOURCE_SCORES), default=None)
-        else:
-            scores[field] = SOURCE_SCORES.get(fallback)
+        # La géométrie OSM a sa propre note, y compris si l'origine est déduite.
+        # Un même champ peut avoir plusieurs références. Aucun bonus de copie.
+        scores[field] = max((OSM_GPS_SCORE if field == "gps" and s == "osm" else SOURCE_SCORES[s]
+                             for s in sources or [fallback] if s in SOURCE_SCORES), default=None)
     # L'échelle native de score_confiance peut dépasser 100.
     scores["existence"] = point.get("score")
     if sources := field_origins(point, "existence"):

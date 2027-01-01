@@ -36,9 +36,11 @@ def confirmed_facts(group, targets):
             choice = decision["valeurs"][0]
             if action == "conserver" and not decision.get("implicite") and choice["score"] < CONFIG["thresholds"]["confirm"]:
                 continue
-            for proof in choice["preuves"]:
+            archived = choice.get("archives", ()) if action == "conserver" else ()
+            for proof in [*choice["preuves"], *archived]:
                 index = proof["source"].get("observation")
-                if index is None or proof["reserve"]:
+                history = proof["source"].get("annee_passee")
+                if index is None or (proof["reserve"] and not history):
                     continue
                 fact = facts[index]
                 if fact["tag"] not in ("enrich", "review", "correct", "restrict") or fact.get("indirect"):
@@ -46,7 +48,11 @@ def confirmed_facts(group, targets):
                 tag = {"conserver":"confirm","maintenir":"maintained","modifier":"correct","ajouter":"enrich"}[action]
                 tags[fact["tag"]] -= 1
                 tags[tag] += 1
-                facts[index] = dict(fact, tag=tag, reason=decision["motif"])
+                if history:
+                    facts[index] = dict(fact, tag=tag, documentaire=proof["valeur"],
+                                        reason="Calendrier antérieur concordant, sans effet sur la confiance actuelle.")
+                else:
+                    facts[index] = dict(fact, tag=tag, reason=decision["motif"])
     return dict(group, facts=facts, tags=+tags)
 
 

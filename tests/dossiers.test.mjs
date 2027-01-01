@@ -1,7 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {integrate} from "../frontend/dossiers.js";
-import {confidenceLine,decisionButton,decisionDetails} from "../frontend/tarifs.js";
+import {confidenceLine,decisionButton,decisionDetails,sourceScores} from "../frontend/tarifs.js";
+
+test("G285 distingue le calendrier archivé de la preuve OSM active",()=>{
+    const option={score:55,preuves:[{source:{ref:"way:337064987"},score:55}],
+        archives:[{source:{ref:"D285"},score:77}]};
+    const target={decisions:{seasonal:{action:"conserver",implicite:true,valeurs:[option]}}};
+    assert.match(sourceScores(target,"seasonal",["D285"]),/Archive · hors calcul/);
+    assert.match(sourceScores(target,"seasonal",["way:337064987"]),/55\/100/);
+    assert.doesNotMatch(decisionButton(target,"seasonal"),/77\/100|arbitrer/);
+});
 
 test("un montant facultatif est une indication sans arbitrage",()=>{
     const target={decisions:{charge:{action:"sans_preuve",valeurs:[],facultatif:true,

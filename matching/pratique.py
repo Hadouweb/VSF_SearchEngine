@@ -122,6 +122,10 @@ def simple_confirmation(fact, key, value):
         return (not fact.get("reason") and bool(night_rule(normalized))
                 and (same or state in ("vide_verifie_copie", "inconnu")))
     if reading.get("etat_lecture") in ("vide_verifie_copie", "inconnu"):
+        if (key == "seasonal" and normalized == IMPLICIT["seasonal"]
+                and fact.get("statut") == "Donnée datée" and not fact.get("reason")
+                and ANNUAL_DATE.search((fact.get("extrait") or "").replace("’", "'"))):
+            return True
         if key == "seasonal" and (SCHOOL.fullmatch(normalized) or PERIOD_SEPARATOR in normalized):
             return not fact.get("reason")
         # L'ancien signalement d'une limite n'est pas une contradiction si
@@ -284,5 +288,7 @@ def measure(field, value, source, as_of, issue):
                 source["validite"] = year
                 if int(year) != as_of.year:
                     normalized += " " + year
+                    if not issue and int(year) < as_of.year:
+                        source["annee_passee"] = True
                     issue = issue or f"Ouverture attestée pour {year} uniquement"
     return normalized, precision, issue or caution
