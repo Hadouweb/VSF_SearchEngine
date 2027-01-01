@@ -132,6 +132,25 @@ def spot_category(criteria, title):
     return None
 
 
+def same_spot(spot, title, category, commune):
+    """Au-delà du rayon usuel, exiger le type et un nom propre indépendant de la commune."""
+    if not category or category != spot.get("type"):
+        return False
+    town = name_key(commune or "")
+    ignore = set(place_terms(commune or "", town)) | {"municipale", "public", "publique", "gratuit", "payant"}
+
+    def distinctive(name):
+        return tuple(w for w in place_terms(name or "", town) if w not in ignore)
+
+    terms = distinctive(title)
+    return bool(terms) and terms == distinctive(spot.get("name"))
+
+
+def corroborates(spot, doc, commune):
+    title, criteria, _ = archived_fields(doc.get("hash"))
+    return same_spot(spot, title, spot_category(criteria, title), commune)
+
+
 def web_values(doc):
     title, criteria, sites = archived_fields(doc.get("hash"))
     if title:

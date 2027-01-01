@@ -34,6 +34,19 @@ class TestDatatourisme(unittest.TestCase):
         self.assertEqual(seasons(dict(openingHoursSpecification=periods)),["Du 27 mars 2027 au 30 octobre 2027"])
 
     def test_tarification(self):
+        text = "Aire ouverte toute l'année, stationnement payant de 19h à 9h du 15 juin au 30 septembre, gratuit hors saison."
+        fields = practical(text,True)
+        self.assertEqual(fields,dict(pricing="paid",seasonal="Toute l’année"))
+        dt = dict(etat="rapproche",fields=dict(fields,description=text))
+        choices = {k:(value,issue) for k,value,_,issue in observations(dt,"spot","spot",{})}
+        self.assertTrue(choices["pricing"][1])
+        self.assertFalse(choices["seasonal"][1])
         self.assertEqual(practical("Animations gratuites. Prix du vélo 10 €",True),{})
         self.assertEqual(practical("2 places gratuites toute l'année (24h maximum).",True)["maxstay"],"24 h")
         self.assertNotIn("charge",practical("Aire payante de 19h à 9h.",True))
+
+    def test_multiple_periods_are_a_single_calendar(self):
+        dates = ["Du 1 mai 2027 au 5 mai 2027", "Du 10 juin 2027 au 31 août 2027"]
+        dt = dict(etat="rapproche", fields=dict(seasonal=dates))
+        result, = observations(dt,"spot","spot",{})
+        self.assertEqual(result[:2],("seasonal"," · ".join(dates)))

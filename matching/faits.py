@@ -3,6 +3,7 @@ from dataclasses import asdict, dataclass
 import json
 from pathlib import Path
 from typing import Literal
+from matching.pratique import night_schedule
 
 DICTIONARY = json.loads((Path(__file__).resolve().parents[1]
                          / "docs/metier/dictionnaire-vsf-v0.1.json").read_bytes())
@@ -108,6 +109,8 @@ def read_value(key, label, point, detailed):
 
 def interpret(fact, spot, strong, services, detailed):
     keys = LABELS.get(fact["champ"], {}).get("candidats", [])
+    if night_schedule(fact):
+        keys = ["hours"]
     # La nature d'une vidange peut couvrir deux usages. Ne pas en déduire une cassette.
     if fact["champ"] == "Vidange · nature":
         text = str(fact["documentaire"]).casefold()

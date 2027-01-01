@@ -7,6 +7,21 @@ const fact=(tag,champ,services=[],indirect=[])=>({tag,champ,services,indirect});
 const group=(facts,services=[])=>({info:{spot:5},spot:{id:5},strong:true,tags:{},facts,services});
 const water={type:"water",id:12,linked:true};
 
+test("G928 affiche le tarif une fois par site et conserve la preuve antérieure",()=>{
+    const url="https://tourisme.example/aire";
+    const old={...fact("review","Stationnement FR"),url,document:928,documentaire:"Payant du 15 juin au 30 septembre",
+        extrait:"Aire ouverte toute l'année, stationnement payant de 19h à 9h du 15 juin au 30 septembre, gratuit hors saison."};
+    const comment={...old,champ:"Stationnement saisonnier",documentaire:"Saison et heures concordantes en français"};
+    const proof={...old,champ:"Tarification",field:"pricing",document:"W2",short:true,
+        documentaire:"Payant",extrait:"stationnement payant de 19h à 9h du 15 juin au 30 septembre, gratuit hors saison"};
+    const [item]=proposals([group([old,comment,proof,{...proof,document:"W1",url:"https://other.example/aire"}])]);
+    const sheet=sheetObservations(item);
+    assert.deepEqual(sheet.tags,{review:2});
+    assert.equal(sheet.facts[0].related[0].document,928);
+    assert.equal(sheet.rows.find(row=>row.key==="pricing").facts.length,2);
+    assert.equal(item.facts.length,4);
+});
+
 test("G393 sépare les 8 observations de contexte des deux enrichissements",()=>{
     const info=["Accès","Capacité totale","Adresse","Téléphone"].map(k=>fact("review",k));
     const mentions=["Eau","Vidange","Électricité","Électricité · bornes"].map(k=>({

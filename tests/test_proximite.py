@@ -79,6 +79,36 @@ class TestProximite(unittest.TestCase):
         targets = tarifs.analyse_group(g, {}, date(2026, 12, 31), identity=True)["cibles"]
         self.assertFalse(any(d["valeurs"] for t in targets for d in t["decisions"].values()))
 
+    def test_extended_match_requires_nearest_distinctive_name_and_type(self):
+        self.source = dict(lat=48.64093, lon=-2.45599)
+        name = "Aire de camping-car Le Guen"
+        self.info.update(nom=name, commune="Erquy", latitude=self.source["lat"], longitude=self.source["lon"])
+        self.doc.update(self.source)
+        point = dict(self.spot, name="Aire Camping-Car Erquy - Le Guen", lat=48.640413, lon=-2.45785485)
+        with patch("matching.identite.archived_fields", return_value=(name, "Aire de stationnement", ())):
+            g = self.group(point)
+            self.assertTrue(g["strong"] and g["info"]["gps_extended"])
+            self.assertEqual(g["spot"]["distance"], 148.6)
+            self.assertIn("200 m", g["info"]["decision"])
+            target, = tarifs.analyse_group(g, {}, date(2027,1,1), identity=True)["cibles"]
+            self.assertEqual(target["decisions"]["gps"]["action"], "arbitrer")
+            for other in (dict(point, type="Camping"), dict(point, name="Aire du Guen Nord"),
+                          dict(point, name="Aire de camping-car Erquy"), dict(point, lat=48.637)):
+                self.assertFalse(self.group(other)["strong"])
+            for rival in (dict(point, id=1), dict(point, id=2, lon=-2.45755, type="Parking")):
+                self.assertFalse(self.group(point, rival)["strong"])
+            near = dict(self.other, **self.source)
+            self.assertEqual(self.group(point, near)["spot"]["id"], near["id"])
+            self.card["docs"].append(dict(self.doc, id=55, lat=48.65))
+            self.assertFalse(self.group(point)["strong"])
+        self.assertIsNotNone(proximite.closest([(200, point)],limit=proximite.EXTENDED_LIMIT_M))
+        self.assertIsNone(proximite.closest([(200.001, point)],limit=proximite.EXTENDED_LIMIT_M))
+
+    def test_town_and_category_alone_do_not_extend_range(self):
+        point = dict(self.spot, lat=48.749, lon=self.source["lon"], type="Camping", name="Camping de Plouézec")
+        with patch("matching.identite.archived_fields", return_value=(point["name"], "Terrain de camping", ())):
+            self.assertFalse(self.group(point)["strong"])
+
     def test_original_osm_is_independent_of_web_identity(self):
         point = dict(self.spot, origin="osm", originId="way:1", pricing="free")
         g = self.group(point)

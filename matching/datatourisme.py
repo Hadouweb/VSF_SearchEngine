@@ -8,15 +8,16 @@ import json
 import re
 
 from crawler.datatourisme import DIRECTORY
-from matching.identite import SERVICES, coords, name_key, website_key, municipal_homepage
+from matching.identite import SERVICES, coords, name_key, same_spot, website_key, municipal_homepage
 from matching.service_evidence import distance_m
 from matching import proximite
-from matching.pratique import MONTHS
+from matching.pratique import MONTHS, PERIOD_SEPARATOR
 
 EQUIPMENT = {"Shower":"shower", "Toilet":"toilets", "ElectricalConnections":"electricity",
              "WastwaterEvacuation":"dump", "ChemicalToiletEmptying":"dump",
              "DrinkingWaterFaucet":"water", "WaterConnections":"water"}
 GENERIC = {"parking","camping","aire","airestationnement","aireservice","aireservices","airepiquenique"}
+PAID_HOURS = re.compile(r"\bpayante? de \d+h à \d+h", re.I)
 
 
 def fr(obj):
@@ -114,13 +115,20 @@ def practical(text, area):
     limit = re.search(r"\b(\d{1,3})\s*h(?:eures?)?\s+maximum\b",text,re.I)
     if limit:
         values["maxstay"] = limit[1]+" h"
-    fee = re.search(r"\bpayante? de \d+h à \d+h[^.]*",text,re.I)
-    if fee:
-        values["hours"] = text.split(".")[0] if fee.start()<text.find(".") else fee[0]
+    # Les heures facturées ne limitent pas l'ouverture du lieu.
+    if PAID_HOURS.search(text):
         values["pricing"] = "paid"
     if re.search(r"\b(?:ouverte?|places? (?:gratuites?|sur parking mixte)) toute l.année",text,re.I):
         values["seasonal"] = "Toute l’année"
     return values
+
+
+def spot_type(item, title):
+    types = set(item["type"])
+    if "Camping" in types or ("CampingAndCaravanning" in types and "camping" in title.lower()):
+        return "Camping"
+    if "CamperVanArea" in types:
+        return "Parking CC"
 
 
 def match(group, data, source_for):
@@ -135,21 +143,25 @@ def match(group, data, source_for):
     exact = not rank and not ambiguous
     # La distance au document web peut être nulle alors que le spot VSF est loin.
     alert = group["info"].get("gps_alert")
+    limit = proximite.LIMIT_M
     if group.get("spot") and not alert:
-        alert = proximite.check(pos, group["spot"], group.get("neighbors", ()))
+        if (exact and same_spot(group["spot"], title, spot_type(item, title), group["info"]["commune"])
+                and proximite.located(group["spot"]) and distance_m(pos["lat"], pos["lon"], group["spot"]) > limit):
+            limit = proximite.EXTENDED_LIMIT_M
+        alert = proximite.check(pos, group["spot"], group.get("neighbors", ()), limit=limit)
     record = describe(stamp,item,title,pos,addr,source_for(group["info"]["source"]),
                       round(distance, 1),exact and not alert,ambiguous, commune=group["info"]["commune"])
     if alert:
         record["motif"] = alert
     elif exact and spot_source:
-        record["motif"] = f"Fiche de spot la plus proche à {proximite.LIMIT_M} m maximum"
+        record["motif"] = f"Fiche de spot la plus proche à {limit} m maximum"
     return record
 
 
 def describe(stamp,item,title,pos,addr,origin=("inconnu",""),distance=0,exact=True,ambiguous=False,*,commune=None):
     types = set(item["type"])
     area = "CamperVanArea" in types
-    camp = "Camping" in types or ("CampingAndCaravanning" in types and "camping" in title.lower())
+    category = spot_type(item, title)
     txt = " ".join(" ".join(fr(d.get("description")) for d in item.get("hasDescription",[])).split())
     equipment = {e["key"]:fr(e.get("label")) or e["key"] for e in item.get("isEquippedWith",[])}
     services = defaultdict(list)
@@ -160,14 +172,14 @@ def describe(stamp,item,title,pos,addr,origin=("inconnu",""),distance=0,exact=Tr
         services["shower"].append("Douches gratuites")
     fields = dict(name=title,gps=coords(pos),description=txt,
                   address=" · ".join([*addr.get("streetAddress",[]),addr.get("postalCode",""),addr.get("addressLocality","")]))
-    if camp or area:
-        fields["category"] = "Camping" if camp else "Parking CC"
+    if category:
+        fields["category"] = category
     city = commune or addr.get("addressLocality") or fr(addr.get("hasAddressCity",{}).get("label"))
     for contact in item.get("hasContact",[]):
         for site in contact.get("homepage",[]):
             if website_key(site) and not municipal_homepage(site, city):
                 fields.setdefault("website",site)
-    fields.update(practical(txt,area and not camp))
+    fields.update(practical(txt,category == "Parking CC"))
     location = next(loc for loc in item["isLocatedAt"] if loc.get("geo",{}).get("latitude")==pos["lat"]
                     and loc.get("geo",{}).get("longitude")==pos["lon"])
     dates = seasons(location)
@@ -206,14 +218,15 @@ def observations(dt,nature,function,point):
         if field not in ("name","gps","website","category","pricing","maxstay","seasonal","hours"):
             continue
         if field=="seasonal" and isinstance(value,list):
-            for season in value:
-                yield field,season,season+" · Dates du lieu, heure de Paris",""
+            if value:
+                calendar = PERIOD_SEPARATOR.join(value)
+                yield field,calendar,calendar+" · Dates du lieu, heure de Paris",""
             continue
         excerpt = value
         issue = ""
         if field in ("pricing","maxstay","seasonal","hours"):
             excerpt = dt["fields"].get("description","")[:550]
-            if dt["fields"].get("hours"):
+            if field == "pricing" and value == "paid" and PAID_HOURS.search(dt["fields"].get("description","")):
                 issue = "Tarif conditionnel à vérifier selon la saison et l’horaire"
         if field=="website":
             issue = "Vérifier le lien du prestataire avant modification"

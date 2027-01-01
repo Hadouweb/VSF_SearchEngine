@@ -1,6 +1,6 @@
 const alias={
     "Forfait camping-car":"charge","Forfait journalier":"charge","Tarif traduit":"charge","Prix anglais":"charge",
-    "Stationnement":"pricing","Stationnement saisonnier":"pricing","Accès":"barrier","Accès camping-car":"barrier",
+    "Stationnement":"pricing","Stationnement saisonnier":"pricing","Stationnement FR":"pricing","Accès":"barrier","Accès camping-car":"barrier",
     "Ouverture":"hours","Fermeture":"hours","Fermeture de nuit du terrain":"hours","Hauteur maximale":"height",
     "Tarif électricité":"charge","Tarif vidange":"charge","Période de la borne":"seasonal","Borne 24 h/24":"hours",
     "Tables":"tables","Abri":"covered","Tarif de nuit":"charge","Nuitée":"charge","Stationnement gratuit":"pricing","Capacité totale":"capacity",
@@ -76,11 +76,33 @@ function rowsFor(service,facts,p,draft){
 
 export const contextTags=["notes","mentions","technical"];
 
+function sheetFacts(item,service){
+    const facts=item.facts.filter(f=>!service||alias[f.champ]!=="maxstay");
+    const related=new Map();
+    const visible=facts.filter(f=>{
+        if(f.short||f.tag==="conflict")return true;
+        // Une remarque de comparaison entre traductions n'est pas un tarif.
+        if(f.champ==="Stationnement saisonnier"&&/^Saison et heures concordantes/i.test(f.documentaire)
+           &&facts.some(x=>x.document===f.document&&x.champ==="Stationnement FR"))return false;
+        // Conserver l'ancienne capture dans le détail si la page récente cite
+        // exactement le même passage, sur le même champ et à la même adresse.
+        if(!f.url||!f.extrait||!["Stationnement FR","Ouverture 24 h/24"].includes(f.champ))return true;
+        const current=facts.find(x=>x.short&&x.url===f.url&&x.field===alias[f.champ]&&x.extrait
+            &&f.extrait.includes(x.extrait)&&(x.field==="pricing"?x.documentaire==="Payant"&&/^Payant\b/i.test(f.documentaire)
+                :x.documentaire==="24 h/24"&&/24\s*h?\s*\/\s*24/i.test(f.documentaire)));
+        if(!current)return true;
+        if(!related.has(current))related.set(current,[]);
+        related.get(current).push(f);
+        return false;
+    });
+    return visible.map(f=>related.has(f)?{...f,related:related.get(f)}:f);
+}
+
 // Classer après le rattachement des preuves à la fiche. Une même observation
 // peut concerner un service précis ou n'être qu'une mention sur le spot.
 export function sheetObservations(item){
     const service=item.kind==="service",p=item.point||{type:item.serviceType};
-    const facts=item.facts.filter(f=>!service||alias[f.champ]!=="maxstay");
+    const facts=sheetFacts(item,service);
     const rows=rowsFor(service,facts,p,service&&item.action==="new");
     const tags={};
     for(const row of rows){

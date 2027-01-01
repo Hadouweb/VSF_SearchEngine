@@ -8,7 +8,7 @@ import re
 from urllib.parse import urlsplit
 from crawler.versions import translated_documents, version
 from matching.faits import DICTIONARY, LABELS, interpret, service_type
-from matching import identite, proximite
+from matching import identite, pratique, proximite
 
 CACHE = Path(os.getenv("DISCOVERY_CAPTURE") or Path(__file__).resolve().parents[1] / "data/revue/docker.json")
 STATUS = {"Apport": "enrich", "Correction possible": "correct",
@@ -53,7 +53,7 @@ def compare(fact, spot, strong, services, retired):
     if ids & retired:
         tag, reason = "history", "Retrait ou fusion dans le registre des retraits. Vérifier avant toute recréation."
     if strong:
-        key = KEYS.get(field)
+        key = "hours" if pratique.night_schedule(fact) else KEYS.get(field)
         value = spot.get(key)
         if key == "capacity" and value and str(fact["documentaire"]).strip().isdigit() and str(value).strip().isdigit() and tag in {"enrich", "correct", "confirm"}:
             tag = "confirm" if int(value) == int(fact["documentaire"]) else "correct"
@@ -136,14 +136,27 @@ def match_spot(card, spots):
     positions = [source, *(d for d in card["docs"] if d.get("lat") is not None
                            or d.get("lon") is not None)]
     match = proximite.common(positions, spots)
+    extended = False
+    if not match and card["docs"]:
+        # Choisir le plus proche avant de vérifier son identité. Ne jamais
+        # sauter un parking plus proche pour privilégier un nom concordant.
+        candidate = proximite.common(positions, spots, limit=proximite.EXTENDED_LIMIT_M)
+        if candidate and all(identite.corroborates(candidate[1], doc, info.get("commune"))
+                             for doc in card["docs"]):
+            match, extended = candidate, True
     if match:
         gap, spot = match
         meters = f"{gap:.1f}".replace(".", ",")
-        decision = f"Spot le plus proche de la source à {meters} m (limite de {proximite.LIMIT_M} m)."
+        decision = f"Spot le plus proche de la source à {meters} m."
+        if extended:
+            decision += (f" Le nom distinctif et le type ({spot['type']}) concordent avec la source."
+                         f" Tolérance de rapprochement étendue à {proximite.EXTENDED_LIMIT_M} m.")
+        else:
+            decision += f" Limite de {proximite.LIMIT_M} m."
         if info["spot"] and info["spot"] != spot["id"]:
             decision += f" Ancien rapprochement avec le spot #{info['spot']} écarté."
         info = dict(info, spot=spot["id"], nom_vsf=spot.get("name"), categorie="Correspondance forte",
-                    distance_m=round(gap, 2), decision=decision, proche=None, gps_match=True)
+                    distance_m=round(gap, 2), decision=decision, proche=None, gps_match=True, gps_extended=extended)
         return info, dict(spot, distance=round(gap, 1)), True
     if previous:
         alert = next((reason for pos in positions
@@ -183,7 +196,7 @@ def build(data):
         changed = strong and info["spot"] != card["info"]["spot"]
         retired = {int(e["ancien_service"]) for e in events[gid]}
         facts = [compare(retarget(f) if changed else f, spot, strong, services, retired)
-                 for f in card["faits"] if f["champ"] != "Site web"
+                 for f in pratique.opening_facts(card["faits"]) if f["champ"] != "Site web"
                  or not identite.municipal_homepage(f["documentaire"], info.get("commune"))]
         for s in services.values():
             s["linked"] = bool(strong and s.get("owner") == spot["id"])

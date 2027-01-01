@@ -273,6 +273,18 @@ def decide(field, current, choices, blocker, *, allow_implicit=True, scores=None
         return result("arbitrer", issue)
     if field == "name" and identite.name_key(value) in identite.GENERIC:
         return result("arbitrer", "Nom trop générique pour identifier le lieu")
+    if field == "seasonal" and value == pratique.IMPLICIT["seasonal"]:
+        # La saison vide signifie déjà toute l'année. Ne pas inscrire une
+        # ouverture permanente à partir du calendrier d'une seule année.
+        if allow_implicit and confiance.blank(current):
+            year = next((p["source"]["validite"] for p in best["preuves"] if p["source"].get("validite")), None)
+            period = f" en {year}" if year else ""
+            return dict(result("conserver", f"Ouverture toute l’année confirmée{period}. La saison reste vide."),
+                        implicite=True)
+        if pratique.annual_with_payment(current):
+            return result("conserver", "Ouverture annuelle confirmée. La période payante reste indiquée.", current)
+        if not current or value_key(field, current) != value:
+            return result("arbitrer", "Vérifier la saison existante avant de conclure à une ouverture annuelle")
     if baseline == 0 and confiance.blank(current) and best["score"] > 0 and confiance.present(value):
         return result("ajouter", "Champ VSF vide, valeur documentée par la source", value)
     if (allow_implicit and confiance.blank(current) and field in pratique.IMPLICIT

@@ -29,8 +29,23 @@ def add_source(row, source, field, value, excerpt="", issue="", page=None):
     fact = dict(field=field, value=value, excerpt=str(excerpt or "")[:320],
                 url=source["url"], sha256=source.get("sha256"), date=source.get("checked"),
                 issue=issue, page=page)
-    if fact not in row["proofs"]:
-        row["proofs"].append(fact)
+    # La même capture arrive par les décisions (jour) puis par les pages
+    # archivées (horodatage complet). Conserver le détail et les réserves.
+    for existing in row["proofs"]:
+        if existing == fact:
+            return
+        if not fact["sha256"] or any(existing[k] != fact[k] for k in
+                                    ("url", "sha256", "page", "field", "value", "excerpt")):
+            continue
+        old, new = existing["date"] or "", fact["date"] or ""
+        if old != new and not (min(len(old),len(new)) == 10 and old[:10] == new[:10]):
+            continue
+        if len(new) > len(old):
+            existing["date"] = new
+        if issue and issue not in (existing["issue"] or ""):
+            existing["issue"] = " · ".join(filter(None, (existing["issue"], issue)))
+        return
+    row["proofs"].append(fact)
 
 
 def public_inputs():

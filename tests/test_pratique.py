@@ -106,6 +106,95 @@ class TestPratique(unittest.TestCase):
                 self.assertEqual(d["proposition"], "24 h")
                 self.assertEqual(confirmed_facts(group,targets)["tags"], {"enrich":1})
 
+    def test_current_year_confirmation_is_not_permanent(self):
+        def result(value, excerpt, current=None, **options):
+            source = dict(type="office", lieu=20, origine="office", extrait=excerpt)
+            obs = evidence("seasonal", value, source, date(2027, 1, 1))
+            return decide("seasonal", current, candidates("seasonal", [obs]), "",
+                          scores={"seasonal":0 if current is None else 55}, **options)
+
+        for value, excerpt in (("Toute l'année", ""), ("Toute l’année 2027", ""),
+                               ("Toute l'année", "Ouverture toute l'année 2027 Janvier 2027")):
+            d = result(value, excerpt)
+            self.assertEqual((d["action"], d["implicite"], d["proposition"]), ("conserver", True, None))
+        for excerpt in ("Toute l'année 2026", "Toute l'année 2028", "Toute l'année 2027 sauf dimanche",
+                        "Toute l'année 2027 et toute l'année 2028"):
+            self.assertEqual(result("Toute l'année", excerpt)["action"], "arbitrer")
+        for current in ("Apr-Oct", "Toute l’année 2026", "masked"):
+            self.assertEqual(result("Toute l'année", "Toute l'année 2027", current)["action"], "arbitrer")
+        self.assertEqual(result("Toute l'année", "", allow_implicit=False)["action"], "arbitrer")
+
+    def test_annual_opening_and_overnight_parking_are_independent(self):
+        url = "https://www.bretagne-cotedegranitrose.com/aire/"
+        info = dict(groupe=179, spot=141599, nom="Aire", commune="Pleumeur-Gautier",
+                    latitude=48.8, longitude=-3.2, categorie="Correspondance forte")
+        point = dict(group=179, id=141599, kind="spot", lat=48.8, lon=-3.2, charge="19 EUR")
+        common = dict(document=179, url=url, date="2026-12-19", vsf="")
+        text = "Stationnement autorisé à la nuitée de 20h à 9h (renouvelable 1 fois) par arrêté municipal."
+        night = dict(common, champ="Nuitée", documentaire="20 h–9 h, renouvelable une fois",
+                     extrait=text, statut="Restriction à vérifier")
+        year = dict(common, champ="Ouverture annuelle", documentaire="Toute l'année",
+                    extrait="Périodes d'ouverture Toute l'année 2027", statut="À contrôler")
+
+        def review(excerpt, **extra):
+            card = dict(info=info, docs=[dict(id=179, url=url)], faits=[dict(night, extrait=excerpt), year])
+            data = dict(meta=dict(detail_version=1), cards=[card], points=[dict(point, **extra)], events=[])
+            group = revue.build(data)["groups"][0]
+            targets = analyse_group(group, {}, date(2027, 1, 1), practical=True)["cibles"]
+            return targets[0]["decisions"], confirmed_facts(group, targets)
+
+        d, group = review(text)
+        self.assertEqual(group["tags"], {"confirm":1, "enrich":1})
+        self.assertEqual(group["facts"][0]["metier"]["lectures"][0]["champ_copie"], "hours")
+        self.assertEqual(d["charge"]["action"], "sans_preuve")
+        self.assertEqual(d["hours"]["action"], "ajouter")
+        self.assertEqual(d["hours"]["proposition"], "Stationnement de nuit de 20 h à 9 h, renouvelable une fois")
+        self.assertEqual(d["hours"]["valeurs"][0]["score"], 70)
+        same, confirmed = review(text, hours=d["hours"]["proposition"])
+        self.assertEqual(same["hours"]["action"], "conserver")
+        self.assertEqual(confirmed["tags"], {"confirm":2})
+        self.assertTrue(d["seasonal"]["implicite"])
+        self.assertEqual(d["seasonal"]["valeurs"][0]["score"], 80)
+        self.assertIn("2027", d["seasonal"]["motif"])
+        for invalid in ("", text.replace("9h", "10h"), text.replace("9h", "9h pour 24 h"),
+                        text.replace("1 fois", "2 fois"), text.replace("autorisé", "interdit"),
+                        text.replace(" (renouvelable 1 fois)", ""), text + " Sauf en été."):
+            self.assertEqual(review(invalid)[0]["hours"]["action"], "arbitrer", invalid)
+        for flags in (dict(restrictedFlag=True), dict(extra={"motorhome:overnight":"no"}),
+                      dict(hours="08:00-17:00"), dict(partial=True)):
+            self.assertEqual(review(text, **flags)[0]["hours"]["action"], "arbitrer")
+        self.assertFalse(pratique.night_schedule(dict(night, documentaire="9,50 € / 24 h")))
+
+    def test_school_calendar_is_one_season_not_opening_hours(self):
+        periods = ["Du 1 janvier 2026 au 4 janvier 2026", "Du 19 décembre 2026 au 3 janvier 2027"]
+        rows = [dict(document=126, champ="Dates d’ouverture", documentaire=p, statut="Donnée datée")
+                for p in periods]
+        rule = dict(document=126, champ="Ouverture", statut="Restriction à vérifier",
+                    documentaire="Vacances scolaires de la zone B uniquement",
+                    extrait="Parking disponible uniquement pendant les périodes de vacances scolaires de la zone B.")
+        combined, = pratique.opening_facts([rule, *rows])
+        self.assertEqual(combined["champ"], "Dates d’ouverture")
+        for p in periods:
+            self.assertIn(p, combined["extrait"])
+        combined.update(tag="restrict",metier=dict(cible=dict(type="spot",statut="fort"),
+                        lectures=[dict(champ_copie="seasonal",etat_lecture="vide_verifie_copie")]))
+        field, value, issue = pratique.web_values(combined)[0]
+        self.assertEqual((field,value,issue), ("seasonal",rule["documentaire"],""))
+        self.assertEqual(self.decision(field, None, value)["action"], "ajouter")
+        self.assertEqual(len(pratique.opening_facts([dict(rule,extrait="Zone C"), *rows])),3)
+        self.assertEqual(len(pratique.opening_facts([rule, dict(rows[0],document=2)])),2)
+        self.assertEqual(len(pratique.opening_facts([rule,dict(rows[0],statut="Conflit documentaire")])),2)
+        calendar, = pratique.opening_facts(rows)
+        self.assertEqual(calendar["documentaire"], " · ".join(periods))
+        self.assertEqual(self.decision("seasonal",None,calendar["documentaire"])["action"],"ajouter")
+        expired = calendar["documentaire"].replace("2026", "2024").replace("2027","2025")
+        self.assertEqual(self.decision("seasonal",None,expired)["action"],"arbitrer")
+
+    def test_payment_period_is_not_a_closed_season(self):
+        old = "Ouvert toute l'année ; payant du 15/06 au 30/09"
+        d = self.decision("seasonal", old, "Toute l’année")
+        self.assertEqual((d["action"], d["proposition"]), ("conserver", old))
+
     def test_shared_osm(self):
         obj = dict(mode="objet", key="way:1", version=1, ts="2025-01-01",
                    tags={"opening_hours":"Apr-Oct", "maxstay":"24 hours", "access":"yes", "power_supply:access":"customers"})

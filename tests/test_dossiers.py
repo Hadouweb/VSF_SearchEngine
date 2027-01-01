@@ -26,6 +26,22 @@ def inventory():
 
 
 class Dossiers(unittest.TestCase):
+    def test_same_captured_proof_with_day_and_timestamp(self):
+        page = dict(url="https://example.fr/aire",sha256="same",checked="2026-12-30")
+        stamp = dict(page, checked="2026-12-30T15:56:42+00:00")
+        for first,second in ((page,stamp),(stamp,page)):
+            row = dict(proofs=[])
+            dossiers.add_source(row,first,"pricing","paid","19h à 9h","Tarif saisonnier")
+            dossiers.add_source(row,second,"pricing","paid","19h à 9h")
+            fact, = row["proofs"]
+            self.assertEqual(fact["date"],stamp["checked"])
+            self.assertEqual(fact["issue"],"Tarif saisonnier")
+            for other in (dict(page,sha256="different"),dict(page,url="https://other.fr/aire"),
+                          dict(page,checked="2027-01-01")):
+                dossiers.add_source(row,other,"pricing","paid","19h à 9h")
+            dossiers.add_source(row,page,"pricing","paid","20h à 9h")
+            self.assertEqual(len(row["proofs"]),5)
+
     @patch.object(discovery, "enabled", return_value=False)
     @patch.object(dossiers, "public_inputs", return_value=({"date":"2026-12-30", "records":[]}, []))
     def test_tourism_nearest_spot_or_tie(self, *_):

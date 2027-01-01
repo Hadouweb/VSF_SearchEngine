@@ -153,7 +153,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
     const groups=sourceGroups(allDocs);
     const origin=g.spot?(g.strong?"Spot #":"Spot possible #")+g.spot.id:g.tags.spot?"Spot candidat":"Lieu à qualifier";
     const state=item.uncertain?"Identité à vérifier":g.compact?(p?"Fiche VSF":"Création à vérifier"):draft?"Rattachement proposé · "+origin:service?(p.linked?"Service rattaché":"Service voisin"):
-        i.gps_match?"Rapprochement GPS":g.strong?"Correspondance forte":item.action==="new"?"Nouveau spot possible":i.categorie;
+        i.gps_extended?"Rapprochement GPS étendu":i.gps_match?"Rapprochement GPS":g.strong?"Correspondance forte":item.action==="new"?"Nouveau spot possible":i.categorie;
     const label=k=>labels[k]||k;
     const ordered=["correct","enrich","conflict","restrict","service","delete","history","review","confirm","maintained","near","indirect"];
     const kind=item.uncertain?(service?"Service à vérifier":"Spot à vérifier"):draft?"Nouveau service":
@@ -371,7 +371,8 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
             }).join("")||`<td>${absent}</td>`;
             const dtRaw=dtValues[row.key];
             const dtScore=dtMatch?sourceScores(target,row.key,[dt.ref],false):"";
-            const dtText=dtRaw?[].concat(dtRaw).map(v=>
+            const dtValuesForRow=row.key==="seasonal"&&Array.isArray(dtRaw)?[dtRaw.join(" · ")]:[].concat(dtRaw);
+            const dtText=dtRaw?dtValuesForRow.map(v=>
                 `<button class="dt-detail" data-dt>${esc(display(v))}</button>`).join(""):absent;
             const dtCell=dtMatch?`<td class="dt-cell">${dtText}${dtScore}</td>`:"";
             const value=baseline(row);
@@ -475,7 +476,8 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
         }
         if(b.dataset.fact!=null){
             const f=facts[+b.dataset.fact];
-            dialog("Preuve · document "+f.document,proof(f,true,selection));
+            dialog("Preuve · document "+f.document,proof(f,true,selection)+
+                (f.related||[]).map(old=>proof(old,false,selection)).join(""));
         }
         if(b.dataset.doc!=null)dialog(groups[+b.dataset.doc].domain,documents(groups[+b.dataset.doc].docs));
         if(b.dataset.osm!=null)osmInfo(osm.items[+b.dataset.osm]);

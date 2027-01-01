@@ -11,6 +11,10 @@ CONTINUOUS = re.compile(
     r"(?:7|24(?:\s*h)?(?:[ ,·]+7\s*(?:j|jours)?\s*(?:/|sur)\s*7)?)"
 )
 YEAR_ROUND = re.compile(r"(?:(?:ouverte?|ouverture) )?(?:(?:toute|à) l'année|365 jours (?:par an|sur 365))")
+ANNUAL_DATE = re.compile(YEAR_ROUND.pattern + r"\s+\(?(20\d\d)\b\)?", re.I)
+NIGHT_WINDOW = re.compile(
+    r"(?:stationnement de nuit de )?([01]?\d|2[0-3])\s*h\s*[-–à]\s*([01]?\d|2[0-3])\s*h"
+    r"(?:,?\s*\(?renouvelable (?:une|1) fois\)?)?", re.I)
 TAGS = dict(hours="opening_hours", seasonal="seasonal", maxstay="maxstay", height="maxheight", access="access")
 LABELS = {
     "hours": {"Ouverture 24 h/24", "Ouverture", "Fermeture", "Fermeture de nuit du terrain",
@@ -24,8 +28,83 @@ MONTHS = "janvier février mars avril mai juin juillet août septembre octobre n
 MONTH_NUM = {m:n for names in (MONTHS, "january february march april may june july august september october november december".split())
              for n,m in enumerate(names,1)}
 RANGE = re.compile(r"(?:du|from) (\d{1,2}) (\w+) (20\d\d) (?:au|until) (\d{1,2}) (\w+) (20\d\d)")
+SCHOOL = re.compile(r"vacances scolaires de la zone ([abc]) uniquement", re.I)
+PERIOD_SEPARATOR = " · "
 MONTH = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{1,2})?"
 SEASON_ONLY = re.compile(rf"{MONTH}\s*-\s*{MONTH}(?: off)?", re.I)
+
+
+def opening_facts(facts):
+    """Un calendrier par document, sans mélanger les sources ni les services."""
+    dates, rules = {}, {}
+    for i, f in enumerate(facts):
+        if f["champ"] == "Dates d’ouverture":
+            dates.setdefault(f["document"], []).append(i)
+        if f["champ"] == "Ouverture" and SCHOOL.fullmatch(str(f["documentaire"])):
+            rules.setdefault(f["document"], []).append(i)
+    if not dates and not rules:
+        return facts
+    result = dict(enumerate(facts))
+    for doc in dates.keys() | rules.keys():
+        indices = dates.get(doc, [])
+        labels = rules.get(doc, [])
+        if len(labels) > 1 or any(facts[i]["statut"] not in
+                ("Donnée datée", "À contrôler", "Apport", "Fait candidat", "Restriction à vérifier")
+                for i in indices + labels):
+            continue
+        periods = list(dict.fromkeys(str(facts[i]["documentaire"]) for i in indices))
+        if any(not RANGE.fullmatch(p.lower()) for p in periods):
+            continue
+        calendar = PERIOD_SEPARATOR.join(periods)
+        if labels:
+            first = labels[0]
+            rule = facts[first]
+            zone = SCHOOL.fullmatch(rule["documentaire"])[1]
+            excerpt = rule.get("extrait") or ""
+            # Ne jamais déduire une zone scolaire des seules dates du calendrier.
+            if not re.search(r"uniquement pendant les (?:périodes de )?vacances scolaires de la zone "
+                             + zone + r"\s*(?:[.]|$)", excerpt, re.I):
+                continue
+            result[first] = dict(rule, champ="Dates d’ouverture",
+                                 extrait=excerpt + ("\nCalendrier publié — "+calendar if calendar else ""))
+        elif len(indices) > 1:
+            first = indices[0]
+            result[first] = dict(facts[first], documentaire=calendar, extrait=calendar)
+        else:
+            continue
+        for i in indices:
+            if i != first:
+                del result[i]
+    return list(result.values())
+
+
+def night_schedule(fact):
+    """Le libellé Nuitée désigne tantôt un prix, tantôt une plage de stationnement."""
+    if fact["champ"] != "Nuitée":
+        return False
+    value = str(fact.get("documentaire") or "")
+    return bool(re.search(r"\d\s*h", value, re.I)) and not re.search("€|EUR", value, re.I)
+
+
+def night_rule(text):
+    match = NIGHT_WINDOW.fullmatch(text)
+    if not match or int(match[1]) <= int(match[2]):
+        return None
+    renewal = ", renouvelable une fois" if "renouvelable" in text.lower() else ""
+    return f"Stationnement de nuit de {int(match[1])} h à {int(match[2])} h{renewal}"
+
+
+def documented_night(value, excerpt):
+    # L'autorisation, les deux heures et le renouvellement doivent être attestés
+    # ensemble. Un tarif de nuit ou les horaires d'un équipement ne suffisent pas.
+    text = " ".join(excerpt.split())
+    if re.search(r"\b(?:sauf|excepté|uniquement|interdit\w*|fermé\w*|pas de|aucun|hors saison|sur réservation)\b",
+                 text, re.I):
+        return False
+    matches = re.findall(
+        r"\bstationnement autorisé (?:à la nuitée )?de ([^.;]{1,80}?)"
+        r"(?: par arrêté municipal| limitée? à \d+ emplacements?)?(?=[.;]|$)", text, re.I)
+    return len(matches) == 1 and night_rule(matches[0]) == value
 
 
 def simple_confirmation(fact, key, value):
@@ -37,7 +116,14 @@ def simple_confirmation(fact, key, value):
     if caution:
         return False
     generic = fact.get("statut") == "À contrôler" and not fact.get("reason")
+    if key == "hours" and night_schedule(fact):
+        state = reading.get("etat_lecture")
+        same = state == "renseigne" and normalize(key, reading["valeur_actuelle"])[0] == normalized
+        return (not fact.get("reason") and bool(night_rule(normalized))
+                and (same or state in ("vide_verifie_copie", "inconnu")))
     if reading.get("etat_lecture") in ("vide_verifie_copie", "inconnu"):
+        if key == "seasonal" and (SCHOOL.fullmatch(normalized) or PERIOD_SEPARATOR in normalized):
+            return not fact.get("reason")
         # L'ancien signalement d'une limite n'est pas une contradiction si
         # le champ est vide et la durée est explicite et sans condition.
         return (generic or (normalized == IMPLICIT.get(key) and fact.get("statut") == "Confirmation")
@@ -52,7 +138,8 @@ def web_values(fact):
     if not value or fact["tag"] in ("history", "delete", "near"):
         return []
     key = next((k for k, labels in LABELS.items() if label in labels), None)
-    if label == "Nuitée" and re.search(r"\d\s*h", value) and not re.search("€|EUR", value, re.I):
+    if night_schedule(fact):
+        value = night_rule(value) or value
         key = "hours"
     service = fact["metier"]["cible"]["type"] == "service"
     if key not in (SERVICE if service else SPOT):
@@ -129,6 +216,8 @@ def normalize(field, value):
         if text in ("customers", "réservé aux clients", "clients uniquement"):
             return "customers", 15, ""
     if field == "hours":
+        if text.startswith("stationnement de nuit de ") and (rule := night_rule(text)):
+            return rule, 15, ""
         if CONTINUOUS.fullmatch(text):
             return "24 h/24", 15, ""
         m = re.fullmatch(r"(?:mo-su )?([01]?\d|2[0-3])[:h]([0-5]\d)\s*[-–]\s*([01]?\d|2[0-3])[:h]([0-5]\d)", text)
@@ -139,36 +228,61 @@ def normalize(field, value):
             return text.title().replace(" Off", " off"), 10, "Période OSM sans année précisée"
         if text in ("non", "no") or YEAR_ROUND.fullmatch(text):
             return "Toute l’année", 15, ""
+        if year := ANNUAL_DATE.fullmatch(text):
+            return "Toute l’année " + year[1], 15, ""
         if text == "yes":
             return "Saisonnier", 5, "Période non précisée"
-        if RANGE.fullmatch(text):
+        if zone := SCHOOL.fullmatch(text):
+            return f"Vacances scolaires de la zone {zone[1].upper()} uniquement", 15, ""
+        if all(RANGE.fullmatch(period) for period in text.split(PERIOD_SEPARATOR)):
             return raw, 15, ""
     return raw, 5, "Formulation ou conditions à vérifier"
 
 
+def annual_with_payment(value):
+    """Reconnaître la saison sans enlever la précision tarifaire de la fiche VSF."""
+    opening, sep, fee = str(value).lower().replace("’", "'").partition(";")
+    return bool(sep and YEAR_ROUND.fullmatch(opening.strip()) and re.fullmatch(
+        r"(?:stationnement )?payant du \d{1,2}/\d{1,2} au \d{1,2}/\d{1,2}", fee.strip()))
+
+
 def measure(field, value, source, as_of, issue):
     normalized, precision, caution = normalize(field, value)
+    excerpt = source.get("extrait") or ""
+    if field == "seasonal" and ANNUAL_DATE.fullmatch(normalized.replace("’", "'")):
+        normalized = IMPLICIT["seasonal"]
+    if field == "hours" and normalized.startswith("Stationnement de nuit de ") and not documented_night(normalized, excerpt):
+        issue = issue or "Conditions du stationnement de nuit à vérifier dans la source"
+    conditions = re.sub(r"\bgratuite? hors saison\b", "", excerpt, flags=re.I) if field=="seasonal" else excerpt
     if normalized == IMPLICIT.get(field) and re.search(
             r"\b(?:sauf|excepté|uniquement|interdit\w*|fermé\w*|fermeture|hors saison|sur réservation)\b",
-            source.get("extrait") or "", re.I):
+            conditions, re.I):
         issue = issue or "Condition d’ouverture à vérifier dans l’extrait"
     if field == "seasonal":
-        m = RANGE.fullmatch(normalized.lower())
-        if m:
+        matches = [RANGE.fullmatch(period) for period in normalized.lower().split(PERIOD_SEPARATOR)]
+        if all(matches):
             try:
-                start, end = [date(int(m[i+2]), MONTH_NUM[m[i+1]], int(m[i])) for i in (1,4)]
+                periods = sorted({tuple(date(int(m[i+2]), MONTH_NUM[m[i+1]], int(m[i]))
+                                        for i in (1,4)) for m in matches})
             except (ValueError, KeyError):
                 return normalized, 5, "Dates non reconnues"
-            normalized = f"Du {start.day} {MONTHS[start.month-1]} {start.year} au {end.day} {MONTHS[end.month-1]} {end.year}"
-            source["validite"] = start.isoformat()
-            if end < start or end < as_of:
+            normalized = PERIOD_SEPARATOR.join(
+                f"Du {start.day} {MONTHS[start.month-1]} {start.year} au {end.day} {MONTHS[end.month-1]} {end.year}"
+                for start,end in periods)
+            active = next((start for start,end in periods if start <= as_of <= end), None)
+            source["validite"] = (active or periods[0][0]).isoformat()
+            if any(end < start for start,end in periods) or all(end < as_of for _,end in periods):
                 issue = "Période terminée ou incohérente. Ne pas reconduire les dates."
-            elif start > as_of:
+            elif not active:
                 issue = "Saison à venir. Vérifier la période avant publication."
         elif normalized == "Toute l’année":
-            year = re.search(r"(?:toute l.année|à l.année|365 jours par an)\s*[(]?(20\d\d)", source.get("extrait") or "", re.I)
-            if year:
-                source["validite"] = year[1]
-                normalized += " " + year[1]
-                issue = "Ouverture attestée pour cette année uniquement"
+            years = {y for text in (str(value), excerpt) for y in ANNUAL_DATE.findall(text.replace("’", "'"))}
+            if len(years) > 1:
+                issue = issue or "Plusieurs années d’ouverture à vérifier"
+            elif years:
+                year = years.pop()
+                source["validite"] = year
+                if int(year) != as_of.year:
+                    normalized += " " + year
+                    issue = issue or f"Ouverture attestée pour {year} uniquement"
     return normalized, precision, issue or caution
