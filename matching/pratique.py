@@ -250,6 +250,28 @@ def annual_with_payment(value):
         r"(?:stationnement )?payant du \d{1,2}/\d{1,2} au \d{1,2}/\d{1,2}", fee.strip()))
 
 
+def annual_fallback(proofs):
+    """En 2027 uniquement, reconduire une ouverture annuelle 2026 sans condition."""
+    past = [p for p in proofs if p["source"].get("report_possible") and p["source"].get("annee_passee")]
+    if not past:
+        return proofs, []
+    current = [p for p in proofs if p not in past]
+    # La date de collecte ne prouve pas une mise à jour des horaires.
+    newer = any(re.search(r"\b2027\b", p["valeur"]) or
+                any(str(p["source"].get(k, ""))[:4] == "2027" for k in ("validite", "maj", "revision"))
+                for p in current)
+    if newer:
+        return current, past
+    if any(p["valeur"] == IMPLICIT["seasonal"] and not p["reserve"] for p in current):
+        # La confirmation directe suffit, sans bonus pour le calendrier précédent.
+        return proofs, []
+    for proof in past:
+        source = dict(proof["source"], reconduction="2027")
+        source.pop("annee_passee")
+        current.append(dict(proof, source=source, valeur=IMPLICIT["seasonal"], reserve=""))
+    return current, []
+
+
 def measure(field, value, source, as_of, issue):
     normalized, precision, caution = normalize(field, value)
     excerpt = source.get("extrait") or ""
@@ -281,6 +303,8 @@ def measure(field, value, source, as_of, issue):
                 issue = "Saison à venir. Vérifier la période avant publication."
         elif normalized == "Toute l’année":
             years = {y for text in (str(value), excerpt) for y in ANNUAL_DATE.findall(text.replace("’", "'"))}
+            if re.fullmatch(r"20\d\d", str(source.get("validite"))):
+                years.add(str(source["validite"]))
             if len(years) > 1:
                 issue = issue or "Plusieurs années d’ouverture à vérifier"
             elif years:
@@ -290,5 +314,7 @@ def measure(field, value, source, as_of, issue):
                     normalized += " " + year
                     if not issue and int(year) < as_of.year:
                         source["annee_passee"] = True
+                        if year == "2026" and as_of.year == 2027:
+                            source["report_possible"] = True
                     issue = issue or f"Ouverture attestée pour {year} uniquement"
     return normalized, precision, issue or caution

@@ -32,6 +32,14 @@ def confirmed_facts(group, targets):
     for target in targets:
         for decision in target["decisions"].values():
             action = decision["action"]
+            for choice in decision["valeurs"]:
+                for proof in choice.get("remplacees", ()):
+                    idx = proof["source"].get("observation")
+                    if idx is not None and facts[idx]["tag"] in ("review", "enrich", "correct", "restrict"):
+                        tags[facts[idx]["tag"]] -= 1
+                        tags["archive"] += 1
+                        facts[idx] = dict(facts[idx], tag="archive", documentaire=proof["valeur"],
+                                          reason="Une information plus récente sur la saison est disponible.")
             if len(decision["valeurs"]) != 1 or action not in ("ajouter", "conserver", "maintenir", "modifier"):
                 continue
             choice = decision["valeurs"][0]
@@ -49,7 +57,10 @@ def confirmed_facts(group, targets):
                 tag = {"conserver":"confirm","maintenir":"maintained","modifier":"correct","ajouter":"enrich"}[action]
                 tags[fact["tag"]] -= 1
                 tags[tag] += 1
-                if history:
+                if proof["source"].get("reconduction"):
+                    facts[index] = dict(fact, tag=tag, documentaire=proof["valeur"]+" "+proof["source"]["validite"],
+                                        reason=decision["motif"])
+                elif history:
                     facts[index] = dict(fact, tag=tag, documentaire=proof["valeur"],
                                         reason="Calendrier antérieur concordant, sans effet sur la confiance actuelle.")
                 else:

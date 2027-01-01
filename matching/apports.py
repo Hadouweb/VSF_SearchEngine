@@ -126,9 +126,10 @@ def evidence(assigned,today):
         if f["field"]=="rate":
             pairs=tarifs.web_values(dict(champ="Forfait journalier",documentaire=f["value"],tag="info"))
         for field,value,issue in pairs:
-            if f.get("year") and int(f["year"])!=today.year:
-                issue="Grille d’une autre année · "+f["year"]
-            yield tarifs.evidence(field,value,src.copy(),today,issue)
+            proof = tarifs.evidence(field,value,src.copy(),today,issue)
+            if f.get("year") and int(f["year"])!=today.year and not proof["source"].get("report_possible"):
+                proof["reserve"]="Grille d’une autre année · "+str(f["year"])
+            yield proof
 
 
 def results(decisions,partial):

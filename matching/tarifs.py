@@ -108,9 +108,12 @@ def indicative(field, value, kind, location, as_of, excerpt=""):
 
 def candidates(field, observations):
     grouped = defaultdict(list)
-    for obs in observations:
-        if obs["champ"] == field:
-            grouped[value_key(field, obs["valeur"])].append(obs)
+    selected = [obs for obs in observations if obs["champ"] == field]
+    superseded = []
+    if field == "seasonal":
+        selected, superseded = pratique.annual_fallback(selected)
+    for obs in selected:
+        grouped[value_key(field, obs["valeur"])].append(obs)
     historical = []
     annual = pratique.IMPLICIT["seasonal"]
     if field == "seasonal" and any(not o["reserve"] for o in grouped.get(annual, ())):
@@ -137,7 +140,10 @@ def candidates(field, observations):
         if historical and best["valeur"] == annual:
             candidate["archives"] = historical
         result.append(candidate)
-    return sorted(result, key=lambda c: -c["score"])
+    result.sort(key=lambda c: -c["score"])
+    if superseded:
+        result[0]["remplacees"] = superseded
+    return result
 
 
 def daily_total(fact, document):
@@ -297,6 +303,9 @@ def decide(field, current, choices, blocker, *, allow_implicit=True, scores=None
         # La saison vide signifie déjà toute l'année. Ne pas inscrire une
         # ouverture permanente à partir du calendrier d'une seule année.
         if allow_implicit and confiance.blank(current):
+            if any(p["source"].get("reconduction") for p in best["preuves"]):
+                return dict(result("conserver", "Ouverture annuelle de 2026 reconduite en 2027 faute d’information plus récente. La saison reste vide."),
+                            implicite=True)
             year = next((p["source"]["validite"] for p in best["preuves"] if p["source"].get("validite")), None)
             period = f" en {year}" if year else ""
             return dict(result("conserver", f"Ouverture toute l’année confirmée{period}. La saison reste vide."),

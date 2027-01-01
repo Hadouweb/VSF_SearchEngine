@@ -25,6 +25,16 @@ test("une note par extrait même sur une seule page, sans reprendre le bonus du 
     assert.match(factScore(null,"hours",{indicative:{score:0}},0),/0\/100/);
 });
 
+test("G275 précise que la preuve de 2026 est reconduite en 2027 ou remplacée",()=>{
+    const past={source:{ref:"D275",validite:"2026",reconduction:"2027"},score:77};
+    const option={score:77,preuves:[past]};
+    const target={decisions:{seasonal:{action:"conserver",implicite:true,valeurs:[option]}}};
+    assert.match(sourceScores(target,"seasonal",["D275"]),/77\/100 · Reconduite en 2027/);
+    option.preuves=[{source:{ref:"D276"},score:80}];
+    option.remplacees=[past];
+    assert.match(sourceScores(target,"seasonal",["D275"]),/Archive · hors calcul/);
+});
+
 test("G285 distingue le calendrier archivé de la preuve OSM active",()=>{
     const option={score:55,preuves:[{source:{ref:"way:337064987"},score:55}],
         archives:[{source:{ref:"D285"},score:77}]};

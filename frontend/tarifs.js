@@ -63,9 +63,11 @@ export function sourceScores(target,key,refs,showValue,fact){
         p.source.fact_index==null&&String(p.valeur)===String(fact.documentaire));
     return d.valeurs.map(c=>{
         const proofs=c.preuves.filter(matches);
-        const archive=c.archives?.find(matches);
+        const archive=c.archives?.find(matches)??c.remplacees?.find(matches);
         if(!proofs.length&&archive)return ratingLine(archive,`data-price="${key}"`,"Archive · hors calcul");
         if(!proofs.length)return "";
+        const renewed=proofs.find(p=>p.source.reconduction);
+        if(renewed&&!showValue&&d.action==="conserver")return ratingLine(renewed,`data-price="${key}"`,"Reconduite en "+renewed.source.reconduction);
         const scores=proofs.map(p=>p.score);
         const show=showValue||proofs.some(p=>p.source.tag);
         const values=[...new Set(proofs.map(p=>value(p.valeur)))];
@@ -108,6 +110,7 @@ function decisionDetail(target,key,link){
             <div class="price-parts">${Object.entries(c.detail).map(([k,n])=>`<span>${criteria[k]} <b>+${n}</b></span>`).join("")}</div>
             ${c.preuves.map(proof=>renderProof(proof,target,link)).join("")}
             ${c.archives?.length?`<p>Archives concordantes, exclues du calcul du score</p>${c.archives.map(p=>renderProof(p,target,link)).join("")}`:""}
+            ${c.remplacees?.length?`<p>Ancienne saison remplacée par une information plus récente, hors calcul</p>${c.remplacees.map(p=>renderProof(p,target,link)).join("")}`:""}
         </article>`).join("")}
     </section>`;
 }

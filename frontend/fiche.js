@@ -361,7 +361,7 @@ export function mountSheet({g,item,meta,selectedField,labels,types,pointTitle,pr
             const decision=(g.compact?item.record:target)?.decisions[row.key];
             if(!onlyChanges||["arbitrer","ajouter","modifier"].includes(decision?.action))return true;
             if(row.facts.length&&row.facts.every(n=>contextTags.includes(facts[n].tag)))return false;
-            return row.facts.some(n=>!["confirm","maintained"].includes(facts[n].tag))||
+            return row.facts.some(n=>!["confirm","maintained","archive"].includes(facts[n].tag))||
                 (!decision?.implicite&&objects.some(o=>(row.key!=="website"||showWebsite(o))&&osmDelta(o,row,p)));
         });
         panel.querySelector("[data-notes]").hidden=!filtered.some(r=>r.section==="notes");

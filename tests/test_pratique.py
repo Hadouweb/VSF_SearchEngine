@@ -117,7 +117,7 @@ class TestPratique(unittest.TestCase):
                                ("Toute l'année", "Ouverture toute l'année 2027 Janvier 2027")):
             d = result(value, excerpt)
             self.assertEqual((d["action"], d["implicite"], d["proposition"]), ("conserver", True, None))
-        for excerpt in ("Toute l'année 2026", "Toute l'année 2028", "Toute l'année 2027 sauf dimanche",
+        for excerpt in ("Toute l'année 2025", "Toute l'année 2028", "Toute l'année 2027 sauf dimanche",
                         "Toute l'année 2027 et toute l'année 2028"):
             self.assertEqual(result("Toute l'année", excerpt)["action"], "arbitrer")
         for current in ("Apr-Oct", "Toute l’année 2026", "masked"):
@@ -131,7 +131,16 @@ class TestPratique(unittest.TestCase):
         osm = evidence("seasonal","no",dict(type="osm",lieu=20,origine="osm"),now)
         def result(*obs):
             return decide("seasonal",None,candidates("seasonal",obs),"",scores={"seasonal":0})
-        self.assertEqual(result(past)["action"],"arbitrer")
+        rollover = result(past)
+        self.assertTrue(rollover["implicite"])
+        self.assertEqual(rollover["valeurs"][0]["score"],77)
+        self.assertIn("2026 reconduite en 2027",rollover["motif"])
+        self.assertEqual(past["source"]["validite"],"2026")
+        self.assertNotIn("reconduction",past["source"])
+        group = confirmed_facts(dict(facts=[dict(tag="review")],tags={"review":1}),
+                                [dict(decisions={"seasonal":rollover})])
+        self.assertEqual(group["tags"],{"confirm":1})
+        self.assertEqual(group["facts"][0]["documentaire"],"Toute l’année 2026")
         for observations in ((past,osm),(osm,past)):
             decision = result(*observations)
             self.assertTrue(decision["implicite"])
@@ -147,6 +156,35 @@ class TestPratique(unittest.TestCase):
         conditional = evidence("seasonal","Toute l'année",dict(source,extrait="Toute l'année 2026 sauf le dimanche",
                                 annee_passee=False),now)
         self.assertEqual(result(conditional,osm)["action"],"arbitrer")
+
+    def test_2026_fallback_only_for_annual_opening_without_newer_information(self):
+        src = dict(type="office",lieu=20,origine="office",observation=0)
+        now = date(2027,6,1)
+        def proof(value, when=now, **extra):
+            return evidence("seasonal",value,dict(src,**extra),when)
+        def result(*obs):
+            return decide("seasonal",None,candidates("seasonal",obs),"",scores={"seasonal":0})
+        past = proof("Toute l’année 2026")
+        self.assertTrue(result(past)["implicite"])
+        self.assertTrue(result(proof("Toute l’année",validite="2026"))["implicite"])
+        for old in (proof("Toute l’année 2026",date(2028,1,1)), proof("Toute l’année 2025"),
+                    proof("Toute l’année 2026",extrait="Fermé le dimanche"),
+                    proof("Du 1 avril 2026 au 31 octobre 2026")):
+            self.assertEqual(result(old)["action"],"arbitrer")
+        for new in (proof("Du 1 avril 2027 au 31 octobre 2027",observation=1),
+                    proof("Apr-Oct",revision="2027-01-12",observation=1),
+                    proof("Toute l’année 2027",observation=1),
+                    proof("Toute l’année 2027",extrait="Sauf le dimanche",observation=1)):
+            for pair in ((past,new),(new,past)):
+                decision = result(*pair)
+                self.assertEqual(decision["action"],result(new)["action"])
+                option, = decision["valeurs"]
+                self.assertEqual(option["preuves"],[new])
+                self.assertEqual(option["remplacees"],[past])
+                self.assertEqual(option["score"],new["score"])
+                group = confirmed_facts(dict(facts=[dict(tag="review"),dict(tag="review")],tags={"review":2}),
+                                        [dict(decisions={"seasonal":decision})])
+                self.assertEqual(group["facts"][0]["tag"],"archive")
 
     def test_annual_opening_and_overnight_parking_are_independent(self):
         url = "https://www.bretagne-cotedegranitrose.com/aire/"

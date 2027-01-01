@@ -17,6 +17,7 @@ function link(url, label="") {
     return esc(url);
 }
 const labels = {
+    archive:"Archive",
     gps:"Rapprochement en attente",
     all:"Tous", enrich:"Enrichissement", correct:"Correction", spot:"Nouveau spot",
     service:"Nouveau service", restrict:"Restriction", conflict:"Contradiction",
